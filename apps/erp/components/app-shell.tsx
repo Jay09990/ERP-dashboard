@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronRight,
+  CircleHelp,
   Loader2,
   LogOut,
   Menu,
@@ -572,6 +573,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
 
           <div className="altrex-topbar-end">
+            <Link
+              href="/guide"
+              className="altrex-icon-button"
+              aria-label="User guide"
+              title="User guide"
+              aria-current={pathname === "/guide" ? "page" : undefined}
+            >
+              <CircleHelp size={20} />
+            </Link>
             <ThemeDropdown />
 
             <button
