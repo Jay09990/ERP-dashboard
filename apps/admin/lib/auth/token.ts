@@ -10,10 +10,21 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+// Used only when the token carries no `exp` claim.
+const DEFAULT_MARKER_MAX_AGE_SECONDS = 12 * 60 * 60;
+
+/** Marker lifetime follows the token's own expiry so middleware never
+ *  redirects to /login while the stored token is still valid. */
+export function markerMaxAgeSeconds(token: string, nowMs = Date.now()): number {
+  const exp = decodeTokenPayload(token)?.exp;
+  if (typeof exp !== "number") return DEFAULT_MARKER_MAX_AGE_SECONDS;
+  return Math.max(0, Math.floor(exp - nowMs / 1000));
+}
+
 export function setToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
-  // Marker only — short-lived, non-httpOnly is fine since it carries no secret.
-  document.cookie = `${MARKER_COOKIE}=1; path=/; max-age=900; SameSite=Lax`;
+  // Marker only — non-httpOnly is fine since it carries no secret.
+  document.cookie = `${MARKER_COOKIE}=1; path=/; max-age=${markerMaxAgeSeconds(token)}; SameSite=Lax`;
 }
 
 export function clearToken() {
