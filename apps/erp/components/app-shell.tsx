@@ -29,6 +29,7 @@ import {
   NavSubGroup,
   navigationConfig,
 } from "@/config/navigation";
+import { PageRequirements } from "@/features/guide/components/PageRequirements";
 import { seedModeEnabled } from "@/config/seed-mode";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -603,7 +604,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="altrex-content">{children}</main>
+        <main className="altrex-content">
+          <PageRequirements />
+          {children}
+        </main>
       </div>
     </div>
   );
