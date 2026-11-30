@@ -11,30 +11,30 @@ export default function FinancialYearsPage() {
       eyebrow="Financial Master"
       idField="financial_year_id"
       columns={[
-        { key: "year_name", label: "Year Name" },
+        { key: "fy_name", label: "Year Name" },
         { key: "start_date", label: "Start Date" },
         { key: "end_date", label: "End Date" },
         {
-          key: "is_active",
+          key: "is_current",
           label: "Status",
           render: (row: any) =>
-            row.is_active === true || row.is_active === 1 || row.is_active === "1" || row.is_active === "true"
-              ? "Active"
-              : "Inactive",
+            row.is_current === true || row.is_current === 1 || row.is_current === "1" || row.is_current === "true"
+              ? "Current"
+              : "Not current",
         },
       ]}
       fields={[
-        { name: "year_name", label: "Year Name", required: true, placeholder: "e.g. FY 2025-26" },
+        { name: "fy_name", label: "Year Name", required: true, placeholder: "e.g. 2025-26 (max 20 chars)" },
         { name: "start_date", label: "Start Date", type: "date", required: true },
         { name: "end_date", label: "End Date", type: "date", required: true },
         {
-          name: "is_active",
-          label: "Active Status",
+          name: "is_current",
+          label: "Current Year",
           type: "select",
           required: true,
           options: [
-            { label: "Active", value: "true" },
-            { label: "Inactive", value: "false" },
+            { label: "Yes (only one year can be current)", value: "true" },
+            { label: "No", value: "false" },
           ],
         },
       ]}

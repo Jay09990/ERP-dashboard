@@ -55,6 +55,17 @@ function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   return [];
 }
 
+/** Backend returns dates as UTC timestamps (e.g. 2026-03-31T18:30:00.000Z for
+ *  1 Apr IST); date inputs and the table need the local calendar date. */
+function toLocalDateValue(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function MasterListModal<T extends Record<string, any>>({
   title,
   subtitle,
@@ -119,7 +130,7 @@ export function MasterListModal<T extends Record<string, any>>({
           : f.name === "status"
             ? "active"
             : f.name === "form_type"
-              ? "both"
+              ? "" // DB only allows credit/debit, so the user must choose
               : "";
     });
     setFormData(initial);
@@ -130,6 +141,10 @@ export function MasterListModal<T extends Record<string, any>>({
     setActiveItem(item);
     const current: Record<string, any> = {};
     fields.forEach((f) => {
+      if (f.type === "date") {
+        current[f.name] = toLocalDateValue(item[f.name]);
+        return;
+      }
       current[f.name] =
         item[f.name] ??
         (f.name === "form_type"
@@ -165,6 +180,10 @@ export function MasterListModal<T extends Record<string, any>>({
   };
 
   const isPending = isCreating || isUpdating;
+  const dateKeys = useMemo(
+    () => new Set(fields.filter((f) => f.type === "date").map((f) => f.name)),
+    [fields],
+  );
 
   // Memoize table columns to maintain stable column reference and prevent object allocations on every render.
   const tableColumns = useMemo(
@@ -275,7 +294,11 @@ export function MasterListModal<T extends Record<string, any>>({
           columns={tableColumns.map((c) => ({
             key: c.key,
             label: c.label,
-            ...(c.render ? { render: c.render } : {}),
+            ...(c.render
+              ? { render: c.render }
+              : dateKeys.has(String(c.key))
+                ? { render: (row: T) => toLocalDateValue(row[c.key as string]) }
+                : {}),
           }))}
           data={filtered}
           rowKey={(row, idx) => getItemId(row) ?? idx}

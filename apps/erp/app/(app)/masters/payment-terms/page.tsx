@@ -12,12 +12,12 @@ export default function PaymentTermsPage() {
       idField="payment_term_id"
       columns={[
         { key: "term_name", label: "Term Name" },
-        { key: "due_days", label: "Due Days", render: (r: any) => `${r.due_days} Days` },
+        { key: "days", label: "Due Days", render: (r: any) => (r.days ?? r.due_days) == null ? "-" : `${r.days ?? r.due_days} Days` },
         { key: "description", label: "Description" },
       ]}
       fields={[
         { name: "term_name", label: "Term Name", required: true, placeholder: "e.g. Net 30 Days, Immediate Payment" },
-        { name: "due_days", label: "Due Days", type: "number", required: true, placeholder: "30" },
+        { name: "days", label: "Due Days", type: "number", required: true, placeholder: "30" },
         { name: "description", label: "Description", placeholder: "e.g. Payment due 30 days post invoice" },
       ]}
       useList={paymentTermsApi.useList}

@@ -1,13 +1,11 @@
 "use client";
 
 import { documentSeriesApi, documentTypeApi } from "@/features/masters/api";
+import { extractRecords } from "@/features/dashboard/utils";
 import { MasterListModal } from "@/features/masters/components/MasterListModal";
 
-function getRecords(value: any): any[] {
-  return Array.isArray(value)
-    ? value
-    : value?.data ?? value?.document_types ?? value?.types ?? [];
-}
+// Backend list keys vary (e.g. countryList, stateList), so find the array generically.
+const getRecords = (value: unknown): any[] => extractRecords(value);
 
 export default function DocumentSeriesPage() {
   const { data } = documentTypeApi.useList();

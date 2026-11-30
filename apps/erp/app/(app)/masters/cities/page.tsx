@@ -1,9 +1,11 @@
 "use client";
 
 import { cityApi, stateApi } from "@/features/masters/api";
+import { extractRecords } from "@/features/dashboard/utils";
 import { MasterListModal } from "@/features/masters/components/MasterListModal";
 
-function getRecords(value: any): any[] { return Array.isArray(value) ? value : value?.data ?? value?.states ?? value?.cities ?? []; }
+// Backend list keys vary (e.g. countryList, stateList), so find the array generically.
+const getRecords = (value: unknown): any[] => extractRecords(value);
 
 /** Provides city records, each assigned to a state. */
 export default function CitiesPage() {
