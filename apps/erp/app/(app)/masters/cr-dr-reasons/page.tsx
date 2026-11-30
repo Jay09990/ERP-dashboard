@@ -70,7 +70,6 @@ export default function CrDrReasonsPage() {
           options: [
             { label: "Credit", value: "credit" },
             { label: "Debit", value: "debit" },
-            { label: "Both", value: "both" },
           ],
         },
         {

@@ -187,22 +187,55 @@ export const holidayApi = {
     useMasterResource("holidays", endpoints.masters.holiday).useDelete(),
 };
 
+/** Backend columns are fy_name / is_current (boolean); the select yields strings. */
+function toFinancialYearPayload(body: any) {
+  const { year_name, is_active, ...rest } = body ?? {};
+  const current = rest.is_current ?? is_active;
+  return {
+    ...rest,
+    fy_name: rest.fy_name ?? year_name,
+    is_current: current === true || current === "true" || current === 1,
+  };
+}
+
 export const financialYearApi = {
   useList: (p?: any) =>
     useMasterResource(
       "financial-years",
       endpoints.masters.financialYears,
     ).useList(p),
-  useCreate: () =>
-    useMasterResource(
+  useCreate: () => {
+    const resource = useMasterResource(
       "financial-years",
       endpoints.masters.financialYears,
-    ).useCreate(),
-  useUpdate: () =>
-    useMasterResource(
+    ).useCreate();
+    return {
+      ...resource,
+      mutate: (body: any, opts?: any) =>
+        resource.mutate(toFinancialYearPayload(body), opts),
+      mutateAsync: (body: any, opts?: any) =>
+        resource.mutateAsync(toFinancialYearPayload(body), opts),
+    };
+  },
+  useUpdate: () => {
+    const resource = useMasterResource(
       "financial-years",
       endpoints.masters.financialYears,
-    ).useUpdate(),
+    ).useUpdate();
+    return {
+      ...resource,
+      mutate: (args: { id: string; body: any }, opts?: any) =>
+        resource.mutate(
+          { id: args.id, body: toFinancialYearPayload(args.body) },
+          opts,
+        ),
+      mutateAsync: (args: { id: string; body: any }, opts?: any) =>
+        resource.mutateAsync(
+          { id: args.id, body: toFinancialYearPayload(args.body) },
+          opts,
+        ),
+    };
+  },
   useDelete: () =>
     useMasterResource(
       "financial-years",
