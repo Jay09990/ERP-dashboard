@@ -18,19 +18,85 @@ export type GuideSection = {
   notes?: string[];
 };
 
-export const businessFlow: GuideLink[] = [
-  { label: "Masters", href: "/masters" },
-  { label: "Customers & Items", href: "/parties" },
-  { label: "Lead", href: "/crm/leads" },
-  { label: "Quotation", href: "/sales/quotations" },
-  { label: "Sales Order", href: "/sales/orders" },
-  { label: "Project", href: "/projects" },
-  { label: "Requisition", href: "/procurement/requisitions" },
-  { label: "Purchase Order", href: "/purchase/orders" },
-  { label: "GRN → Stock", href: "/procurement/grn" },
-  { label: "Site Issue", href: "/procurement/site-issues" },
-  { label: "Invoice", href: "/sales/invoices" },
-  { label: "Credit / Debit Note", href: "/sales/credit-notes" },
+export type FlowStage = "setup" | "sell" | "deliver" | "buy" | "bill";
+
+export type FlowStep = GuideLink & {
+  stage: FlowStage;
+  /** Guide section that explains this step. */
+  section: string;
+};
+
+export const flowStages: Record<FlowStage, string> = {
+  setup: "Set up",
+  sell: "Win the work",
+  deliver: "Deliver",
+  buy: "Buy & stock",
+  bill: "Bill",
+};
+
+export const businessFlow: FlowStep[] = [
+  { label: "Masters", href: "/masters", stage: "setup", section: "setup" },
+  {
+    label: "Customers & Items",
+    href: "/parties",
+    stage: "setup",
+    section: "parties",
+  },
+  { label: "Lead", href: "/crm/leads", stage: "sell", section: "crm" },
+  {
+    label: "Quotation",
+    href: "/sales/quotations",
+    stage: "sell",
+    section: "sales",
+  },
+  {
+    label: "Sales Order",
+    href: "/sales/orders",
+    stage: "sell",
+    section: "sales",
+  },
+  {
+    label: "Project",
+    href: "/projects",
+    stage: "deliver",
+    section: "projects",
+  },
+  {
+    label: "Requisition",
+    href: "/procurement/requisitions",
+    stage: "buy",
+    section: "procurement",
+  },
+  {
+    label: "Purchase Order",
+    href: "/purchase/orders",
+    stage: "buy",
+    section: "purchase",
+  },
+  {
+    label: "GRN → Stock",
+    href: "/procurement/grn",
+    stage: "buy",
+    section: "procurement",
+  },
+  {
+    label: "Site Issue",
+    href: "/procurement/site-issues",
+    stage: "deliver",
+    section: "procurement",
+  },
+  {
+    label: "Invoice",
+    href: "/sales/invoices",
+    stage: "bill",
+    section: "sales",
+  },
+  {
+    label: "Credit / Debit Note",
+    href: "/sales/credit-notes",
+    stage: "bill",
+    section: "sales",
+  },
 ];
 
 export const setupChecklist: GuideLink[] = [
@@ -321,6 +387,9 @@ export const guideSections: GuideSection[] = [
       {
         text: "During execution add Daily progress reports, manpower logs and equipment logs; costs roll into Actual cost.",
       },
+      {
+        text: "Watch the Overview tab: budget used, profit so far, schedule, collections, BOQ use and milestones in one view.",
+      },
       { text: "Finish with In progress → Completed → Closed." },
     ],
     notes: [
@@ -364,6 +433,10 @@ export const guideSections: GuideSection[] = [
         text: "Site Issue: pick the project, site and warehouse, then items with quantity and the BOQ line they are for; Approve to deduct stock.",
         href: "/procurement/site-issues",
       },
+      {
+        text: "Track every BOQ material from plan to site in Material Journey; it tells you what to request, order or issue next.",
+        href: "/procurement/materials",
+      },
     ],
     notes: [
       "All three go Draft → Approved, and can be Cancelled.",
@@ -396,7 +469,7 @@ export const guideSections: GuideSection[] = [
         href: "/hrms/employees",
       },
       {
-        text: "Record daily attendance (Submit Attendance).",
+        text: "Record daily attendance (Mark Attendance). The month heatmap shows gaps at a glance, and the HRMS overview shows who's in today.",
         href: "/hrms/attendance",
       },
       {
@@ -408,5 +481,64 @@ export const guideSections: GuideSection[] = [
         href: "/hrms/payroll",
       },
     ],
+  },
+];
+
+export type GuideFaq = {
+  question: string;
+  answer: string;
+  link?: GuideLink;
+};
+
+/** Answers to the problems people hit most often. */
+export const guideFaq: GuideFaq[] = [
+  {
+    question: "Why was I signed out?",
+    answer:
+      "Sessions last 15 minutes and are not renewed automatically. Sign in again and you return to the page you were on.",
+  },
+  {
+    question: "A dropdown in a form is empty.",
+    answer:
+      "The list it reads from has no records yet. The “What you need” panel at the top of every form page links to the master to fill in first.",
+    link: { label: "Masters", href: "/masters" },
+  },
+  {
+    question: "State or City shows no options.",
+    answer:
+      "Pick the Country first, then the State. Each list only loads once the one above it is chosen.",
+  },
+  {
+    question: "The tax total changed after I saved.",
+    answer:
+      "Totals on screen are a preview. The server calculates tax on save, and the saved document is the final amount.",
+  },
+  {
+    question: "Why can't I create a project from a sales order?",
+    answer: "The sales order has to be approved first.",
+    link: { label: "Sales Orders", href: "/sales/orders" },
+  },
+  {
+    question: "My site issue was rejected.",
+    answer:
+      "The project must be Approved or In progress, and the warehouse needs enough approved stock. Approve the GRN first, or check Material Journey to see what is short.",
+    link: { label: "Material Journey", href: "/procurement/materials" },
+  },
+  {
+    question: "A credit or debit note won't save.",
+    answer:
+      "It needs a Cr/Dr reason of the matching type (Credit for credit notes, Debit for debit notes).",
+    link: { label: "Cr/Dr Reasons", href: "/masters/cr-dr-reasons" },
+  },
+  {
+    question: "I can't see a menu item or button that others can.",
+    answer:
+      "Actions are hidden when your role doesn't have the permission. Ask an admin to update your role or your user permissions.",
+    link: { label: "Roles", href: "/roles" },
+  },
+  {
+    question: "The page says the server is unavailable.",
+    answer:
+      "The backend could not be reached or its database was busy. Wait a moment and reload; if it keeps happening, tell your administrator.",
   },
 ];
