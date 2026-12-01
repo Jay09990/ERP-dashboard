@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { sessionHasPermission } from "@/lib/auth/permissions";
 import { useSessionStore } from "@/stores/session-store";
-import { Button } from "@altrex/ui";
+import { Button, StatusPill } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
@@ -406,7 +406,11 @@ export function LeadWorkspace() {
   const hasPermission = useCallback(
     (permission: string) =>
       !session ||
-      sessionHasPermission(session.permissions, permission, session.isSuperAdmin),
+      sessionHasPermission(
+        session.permissions,
+        permission,
+        session.isSuperAdmin,
+      ),
     [session],
   );
   const [tab, setTab] = useState<Tab>("leads");
@@ -422,11 +426,11 @@ export function LeadWorkspace() {
     enabled: dialog === "lead",
     staleTime: 5 * 60 * 1000,
     select: (data) =>
-      referenceOptions(data, ["user_id", "id"], [
-        "full_name",
-        "fullName",
-        "name",
-      ]),
+      referenceOptions(
+        data,
+        ["user_id", "id"],
+        ["full_name", "fullName", "name"],
+      ),
   });
   const citiesQuery = useQuery({
     queryKey: ["crm", "lead-reference", "cities"],
@@ -568,16 +572,16 @@ export function LeadWorkspace() {
       ? "Industry list access is required"
       : industriesQuery.isError
         ? "Unable to load industries"
-      : industriesQuery.isLoading
-        ? "Loading industries..."
-        : "No industries available",
+        : industriesQuery.isLoading
+          ? "Loading industries..."
+          : "No industries available",
     lead_source_id: !hasPermission(permissions.leadSourcesRead)
       ? "Lead source list access is required"
       : sourcesQuery.isError
         ? "Unable to load lead sources"
-      : sourcesQuery.isLoading
-        ? "Loading lead sources..."
-        : "No lead sources available",
+        : sourcesQuery.isLoading
+          ? "Loading lead sources..."
+          : "No lead sources available",
     city_id: citiesQuery.isError
       ? "Unable to load cities"
       : citiesQuery.isLoading
@@ -773,7 +777,9 @@ export function LeadWorkspace() {
                       <strong>{lead.company_name}</strong>
                       {lead.industry_id ? (
                         <small style={{ display: "block" }}>
-                          Industry #{lead.industry_id}
+                          {leadOptions.industry_id.find(
+                            (o) => o.value === String(lead.industry_id),
+                          )?.label ?? "Industry not found"}
                         </small>
                       ) : null}
                     </td>
@@ -801,7 +807,9 @@ export function LeadWorkspace() {
                             maximumFractionDigits: 0,
                           }).format(lead.estimated_value)}
                     </td>
-                    <td>{titleCase(lead.status)}</td>
+                    <td>
+                      <StatusPill status={lead.status} />
+                    </td>
                     <td>
                       <div
                         style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
@@ -902,7 +910,9 @@ export function LeadWorkspace() {
                   <td>{lead.company_name}</td>
                   <td>{lead.contact_name}</td>
                   <td>{friendlyDate(lead.next_follow_up_date)}</td>
-                  <td>{titleCase(lead.status)}</td>
+                  <td>
+                    <StatusPill status={lead.status} />
+                  </td>
                 </tr>
               ))}
             {(tab === "sources" || tab === "industries") &&

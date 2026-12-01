@@ -357,39 +357,47 @@
   }
 }
 
-/* ── Status Pills & Badges ── */
+/* ── Status Pills & Badges ──
+   Each tone mixes its hue with the theme's text colour, so labels stay
+   readable in light (darker hue) and dark (lighter hue) themes. */
 .altrex-status {
+  --tone: #64748b;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   height: 24px;
   border-radius: 9999px;
-  padding: 0 10px;
+  padding: 0 10px 0 8px;
   font-size: 11.5px;
-  font-weight: 700;
-  text-transform: capitalize;
-  letter-spacing: 0.02em;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tone) 72%, var(--altrex-text, #0f172a));
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
 }
 
-.altrex-status-active,
-.altrex-status-success {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+.altrex-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  flex-shrink: 0;
 }
 
-.altrex-status-pending,
-.altrex-status-warning {
-  background: rgba(234, 179, 8, 0.15);
-  color: #facc15;
-  border: 1px solid rgba(234, 179, 8, 0.3);
-}
+.altrex-status-tone-neutral { --tone: #64748b; }
+.altrex-status-tone-info { --tone: #0284c7; }
+.altrex-status-tone-progress { --tone: #2563eb; }
+.altrex-status-tone-success { --tone: #16a34a; }
+.altrex-status-tone-warning { --tone: #d97706; }
+.altrex-status-tone-danger { --tone: #dc2626; }
+.altrex-status-tone-closed { --tone: #7c3aed; }
 
-.altrex-status-inactive,
-.altrex-status-danger {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
+/* Legacy class names kept for any markup that sets them directly. */
+.altrex-status-success { --tone: #16a34a; }
+.altrex-status-warning { --tone: #d97706; }
+.altrex-status-danger { --tone: #dc2626; }
 
 /* ── Auth Forms ── */
 .altrex-auth-page {

@@ -25,18 +25,14 @@ import {
   CalendarRange,
   Clock,
   Coins,
-  FileCheck,
-  LayoutDashboard,
   MapPin,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  Settings,
   Trash2,
-  UserCheck,
-  Users,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
 export type HrmsTab =
@@ -47,6 +43,41 @@ export type HrmsTab =
   | "payroll"
   | "work-locations"
   | "settings";
+
+const TAB_META: Record<HrmsTab, { title: string; description: string }> = {
+  overview: {
+    title: "HR Overview",
+    description:
+      "Headcount, today's attendance, pending leave and payroll at a glance.",
+  },
+  employees: {
+    title: "Employees",
+    description:
+      "Workforce directory with department, designation and work location.",
+  },
+  attendance: {
+    title: "Attendance",
+    description:
+      "Daily check-ins, worked hours and this month's attendance summary.",
+  },
+  leaves: {
+    title: "Leave Requests",
+    description: "Apply for leave and approve or reject pending requests.",
+  },
+  payroll: {
+    title: "Payroll",
+    description: "Generate, review and approve monthly payroll runs.",
+  },
+  "work-locations": {
+    title: "Work Locations",
+    description: "Offices and sites used for location-based attendance.",
+  },
+  settings: {
+    title: "HR Settings",
+    description:
+      "Shift timings, grace minutes, overtime and probation policies.",
+  },
+};
 
 interface HrmsWorkspaceProps {
   initialTab?: HrmsTab;
@@ -179,7 +210,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
     [session],
   );
 
-  const [activeTab, setActiveTab] = useState<HrmsTab>(initialTab);
+  const router = useRouter();
+  const activeTab = initialTab;
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [employeeStatusFilter, setEmployeeStatusFilter] = useState("all");
 
@@ -597,27 +629,16 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   return (
     <div className="altrex-workspace-container" style={{ padding: "24px" }}>
       {/* Header */}
-      <header
-        className="altrex-page-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "20px",
-          borderBottom: "1px solid var(--border)",
-          paddingBottom: "16px",
-        }}
-      >
+      <header className="altrex-page-header hrms-page-header">
         <div>
-          <h1 style={{ fontSize: "24px", fontWeight: "bold", margin: 0 }}>
-            Human Resource Management (HRMS)
-          </h1>
-          <p style={{ color: "var(--muted-foreground)", margin: "4px 0 0" }}>
-            Manage workforce directory, daily attendance, leaves, payroll
-            processing, and HR policies.
-          </p>
+          <span className="dashboard-eyebrow">HUMAN RESOURCES</span>
+          <h1>{TAB_META[activeTab].title}</h1>
+          <p>{TAB_META[activeTab].description}</p>
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div
+          className="hrms-header-actions"
+          style={{ display: "flex", gap: "8px" }}
+        >
           {activeTab === "employees" && (
             <Button
               onClick={() => {
@@ -729,57 +750,6 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         />
       </section>
 
-      {/* Module Navigation Tabs */}
-      <nav
-        style={{
-          display: "flex",
-          gap: "8px",
-          borderBottom: "1px solid var(--border)",
-          marginBottom: "20px",
-          overflowX: "auto",
-        }}
-      >
-        {[
-          { id: "overview", label: "Overview", icon: LayoutDashboard },
-          { id: "employees", label: "Employees", icon: Users },
-          { id: "attendance", label: "Attendance", icon: Clock },
-          { id: "leaves", label: "Leaves", icon: CalendarRange },
-          { id: "payroll", label: "Payroll", icon: Coins },
-          { id: "work-locations", label: "Work Locations", icon: MapPin },
-          { id: "settings", label: "HR Settings", icon: Settings },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as HrmsTab)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "10px 16px",
-                border: "none",
-                background: "transparent",
-                borderBottom: isActive
-                  ? "2px solid var(--primary, #2563eb)"
-                  : "2px solid transparent",
-                fontWeight: isActive ? 600 : 400,
-                color: isActive
-                  ? "var(--primary, #2563eb)"
-                  : "var(--muted-foreground)",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Icon size={16} />
-              {tab.label}
-            </button>
-          );
-        })}
-      </nav>
-
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
         <div
@@ -811,7 +781,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               </h3>
               <Button
                 variant="outline"
-                onClick={() => setActiveTab("employees")}
+                onClick={() => router.push("/hrms/employees")}
               >
                 View All
               </Button>
@@ -883,7 +853,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold" }}>
                 Pending Leaves
               </h3>
-              <Button variant="outline" onClick={() => setActiveTab("leaves")}>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/hrms/leaves")}
+              >
                 Manage Leaves
               </Button>
             </div>

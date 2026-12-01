@@ -3,7 +3,9 @@
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, FilterBar } from "@altrex/ui";
+import { useSessionStore } from "@/stores/session-store";
+import { Button, DataTable, FilterBar, StatusPill } from "@altrex/ui";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpDown,
   CheckCircle,
@@ -12,22 +14,19 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Clock,
-  CreditCard,
   FileText,
-  Mail,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSessionStore } from "@/stores/session-store";
 import {
+  type SavedDocumentDraft,
   createDocumentDraftId,
   deleteDocumentDraft,
   getDocumentDrafts,
   saveDocumentDraft,
-  type SavedDocumentDraft,
 } from "../document-drafts";
 import {
   DocumentForm,
@@ -142,8 +141,9 @@ function getDocDueDate(doc: any): string {
   );
 }
 
-function getDocPartyName(doc: any): string {
+function getDocPartyName(doc: any, names?: Map<string, string>): string {
   const party = doc?.party;
+  const partyId = doc?.party_id ?? doc?.customer_id ?? doc?.vendor_id;
   return String(
     doc?.party_name ??
       doc?.company_name ??
@@ -151,9 +151,28 @@ function getDocPartyName(doc: any): string {
       doc?.vendor_name ??
       party?.company_name ??
       party?.party_name ??
-      "N/A",
+      (partyId != null ? names?.get(String(partyId)) : undefined) ??
+      "—",
   );
 }
+
+const SINGULAR_LABEL: Record<DocumentType, string> = {
+  quotation: "Quotation",
+  sales_order: "Sales Order",
+  proforma: "Proforma Invoice",
+  delivery_challan: "Delivery Challan",
+  sales_invoice: "Sales Invoice",
+  purchase_order: "Purchase Order",
+  purchase_invoice: "Purchase Invoice",
+  credit_note: "Credit Note",
+  debit_note: "Debit Note",
+};
+
+const PURCHASE_SIDE = new Set<DocumentType>([
+  "purchase_order",
+  "purchase_invoice",
+  "debit_note",
+]);
 
 function getDocTaxAmount(doc: any): number {
   if (doc?.total_tax_amount != null) return Number(doc.total_tax_amount);
@@ -1159,6 +1178,32 @@ export function DocumentList({
   }, [draftScope, docType]);
 
   const { data: responseData, isLoading, error } = useList();
+  const singular = SINGULAR_LABEL[docType] ?? title;
+  const isPurchaseSide = PURCHASE_SIDE.has(docType);
+  // Documents often carry only party_id; resolve it to the party's name.
+  const partiesQuery = useQuery({
+    queryKey: ["document-parties", isPurchaseSide ? "vendors" : "customers"],
+    queryFn: () =>
+      apiClient.get<unknown>(
+        isPurchaseSide ? endpoints.party.vendors : endpoints.party.customers,
+      ),
+    staleTime: 5 * 60 * 1000,
+  });
+  const partyNames = useMemo(() => {
+    const map = new Map<string, string>();
+    const rows = extractList(partiesQuery.data, [
+      "customers",
+      "vendors",
+      "parties",
+      "data",
+    ]) as Record<string, unknown>[];
+    for (const row of rows) {
+      const id = row.party_id ?? row.id;
+      const name = row.party_name ?? row.company_name ?? row.name;
+      if (id != null && name) map.set(String(id), String(name));
+    }
+    return map;
+  }, [partiesQuery.data]);
   const docs = useMemo(
     () =>
       extractList(responseData, [
@@ -1200,13 +1245,13 @@ export function DocumentList({
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter((d) =>
-        [getDocNo(d), getDocPartyName(d), d.notes, d.status].some(
+        [getDocNo(d), getDocPartyName(d, partyNames), d.notes, d.status].some(
           (val) => val && String(val).toLowerCase().includes(q),
         ),
       );
     }
     return result;
-  }, [docs, search, statusFilter]);
+  }, [docs, search, statusFilter, partyNames]);
 
   // Sort
   const sorted = useMemo(() => {
@@ -1222,8 +1267,8 @@ export function DocumentList({
         valA = getDocNo(a);
         valB = getDocNo(b);
       } else if (sortField === "party") {
-        valA = getDocPartyName(a);
-        valB = getDocPartyName(b);
+        valA = getDocPartyName(a, partyNames);
+        valB = getDocPartyName(b, partyNames);
       } else if (sortField === "dueDate") {
         valA = getDocDueDate(a);
         valB = getDocDueDate(b);
@@ -1246,7 +1291,7 @@ export function DocumentList({
       return 0;
     });
     return list;
-  }, [filtered, sortField, sortAsc]);
+  }, [filtered, sortField, sortAsc, partyNames]);
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
@@ -1355,7 +1400,7 @@ export function DocumentList({
       {
         key: "party",
         label: partyLabel,
-        transform: (_: unknown, d: any) => getDocPartyName(d),
+        transform: (_: unknown, d: any) => getDocPartyName(d, partyNames),
       },
       {
         key: "due_date",
@@ -1643,7 +1688,7 @@ export function DocumentList({
                   color: "var(--altrex-text)",
                 }}
               >
-                <option value="">Filter {title}</option>
+                <option value="">All statuses</option>
                 <option value="draft">Draft</option>
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
@@ -1691,7 +1736,7 @@ export function DocumentList({
                   cursor: "pointer",
                 }}
               >
-                <Plus size={14} /> + New
+                <Plus size={14} /> New
               </button>
             </div>
 
@@ -1737,7 +1782,7 @@ export function DocumentList({
                   const docNo = getDocNo(d);
                   const amount = getDocGrandTotal(d);
                   const dateStr = fmtTableDate(getDocDate(d));
-                  const partyName = getDocPartyName(d);
+                  const partyName = getDocPartyName(d, partyNames);
                   const docTag =
                     docType === "credit_note"
                       ? "CN"
@@ -1935,6 +1980,25 @@ export function DocumentList({
         </div>
       ) : (
         <>
+          <header className="altrex-page-header doc-page-header">
+            <div>
+              <span className="dashboard-eyebrow">{eyebrow.toUpperCase()}</span>
+              <h1>{title}</h1>
+              <p>{subtitle}</p>
+            </div>
+            <Button
+              onClick={() => {
+                setActiveDoc(null);
+                setActiveDraft(null);
+                setShowDrafts(false);
+                setIsOpenForm(true);
+              }}
+            >
+              <Plus size={16} />
+              New {singular}
+            </Button>
+          </header>
+
           {/* Top Controls Toolbar matching user screenshot */}
           <div
             style={{
@@ -1974,7 +2038,7 @@ export function DocumentList({
                   color: "var(--altrex-text)",
                 }}
               >
-                <option value="">Filter {title}</option>
+                <option value="">All statuses</option>
                 <option value="draft">Draft</option>
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
@@ -2025,54 +2089,9 @@ export function DocumentList({
                 Drafts ({savedDrafts.length})
               </Button>
 
-              {/* Green + New Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveDoc(null);
-                  setActiveDraft(null);
-                  setShowDrafts(false);
-                  setIsOpenForm(true);
-                }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  backgroundColor: "#10b981",
-                  color: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  padding: "7px 16px",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                }}
-              >
-                <Plus size={16} />
-                New
-              </button>
-
-              {/* Export Button */}
-              <button
-                type="button"
-                onClick={exportCsv}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  backgroundColor: "var(--altrex-raised)",
-                  color: "var(--altrex-text)",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  padding: "7px 16px",
-                  borderRadius: "6px",
-                  border: "1px solid var(--altrex-border)",
-                  cursor: "pointer",
-                }}
-              >
+              <Button variant="outline" onClick={exportCsv}>
                 Export
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -2317,9 +2336,6 @@ export function DocumentList({
                     const isSelected = selectedIds.has(idStr);
                     const docNo = getDocNo(doc);
                     const stats = getDocStats(doc);
-                    const isApproved =
-                      (doc.status || "draft") === "approved" ||
-                      (doc.status || "draft") === "sent";
 
                     return (
                       <tr
@@ -2381,38 +2397,7 @@ export function DocumentList({
                         <td
                           style={{ padding: "10px 12px", whiteSpace: "nowrap" }}
                         >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "6px",
-                            }}
-                          >
-                            <span
-                              title={isApproved ? "Sent" : "Not Sent"}
-                              style={{ display: "inline-flex" }}
-                            >
-                              <Mail
-                                size={14}
-                                style={{
-                                  color: isApproved ? "#10b981" : "#ef4444",
-                                  cursor: "pointer",
-                                }}
-                              />
-                            </span>
-                            <span
-                              title={isApproved ? "Paid / Approved" : "Unpaid"}
-                              style={{ display: "inline-flex" }}
-                            >
-                              <CreditCard
-                                size={14}
-                                style={{
-                                  color: isApproved ? "#10b981" : "#ef4444",
-                                  cursor: "pointer",
-                                }}
-                              />
-                            </span>
-                          </div>
+                          <StatusPill status={doc.status || "draft"} />
                         </td>
                         <td
                           style={{
@@ -2429,9 +2414,9 @@ export function DocumentList({
                               textOverflow: "ellipsis",
                               whiteSpace: "nowrap",
                             }}
-                            title={getDocPartyName(doc)}
+                            title={getDocPartyName(doc, partyNames)}
                           >
-                            {getDocPartyName(doc)}
+                            {getDocPartyName(doc, partyNames)}
                           </span>
                         </td>
                         <td
@@ -2823,10 +2808,10 @@ export function DocumentList({
           docType={docType}
           title={
             activeDraft
-              ? `Continue ${title} draft`
+              ? `Continue ${singular} draft`
               : activeDoc
-                ? `Edit ${title}`
-                : `Create New ${title}`
+                ? `Edit ${singular}`
+                : `New ${singular}`
           }
           subtitle={subtitle}
           initialData={activeDoc}

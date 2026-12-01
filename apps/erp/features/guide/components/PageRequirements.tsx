@@ -7,40 +7,47 @@ import { useEffect, useId, useState } from "react";
 
 import { findPageRequirement } from "../page-requirements";
 
-const STORAGE_KEY = "altrex_requirements_open";
+const SEEN_KEY = "altrex_requirements_seen";
 
-function readOpenPref(): boolean {
+/** Same key for /projects/12 and /projects/34. */
+function pageKey(pathname: string) {
+  return pathname.replace(/\/\d+(?=\/|$)/g, "/[id]");
+}
+
+/** Returns whether this page was seen before, and marks it as seen. */
+function markSeen(key: string): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) !== "0";
+    const seen = new Set<string>(
+      JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]"),
+    );
+    const before = seen.has(key);
+    if (!before) {
+      seen.add(key);
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+    }
+    return before;
   } catch {
+    // Storage unavailable: show the panel collapsed rather than every time.
     return true;
   }
 }
 
-/** Collapsible "what you need first" tab shown above pages that create records. */
+/** Collapsible "what you need first" tab shown above pages that create records.
+ *  Open on a person's first visit to each page, collapsed after that. */
 export function PageRequirements() {
   const pathname = usePathname();
   const requirement = findPageRequirement(pathname);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
 
   useEffect(() => {
-    setOpen(readOpenPref());
-  }, []);
+    if (!findPageRequirement(pathname)) return;
+    setOpen(!markSeen(pageKey(pathname)));
+  }, [pathname]);
 
   if (!requirement) return null;
 
-  const toggle = () => {
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        // Preference is a convenience only.
-      }
-      return next;
-    });
-  };
+  const toggle = () => setOpen((prev) => !prev);
 
   const { creates, heading, needs, steps, notes, guide } = requirement;
 

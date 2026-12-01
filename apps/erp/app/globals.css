@@ -592,7 +592,8 @@ h1 { margin: 4px 0 0; color: var(--altrex-text); font-size: 26px; font-weight: 8
 .altrex-button:disabled,
 .altrex-btn:disabled,
 .altrex-btn[disabled] {
-  opacity: 0.55;
+  opacity: 0.42;
+  filter: saturate(0.2);
   cursor: not-allowed;
   pointer-events: none;
   box-shadow: none !important;
@@ -613,13 +614,15 @@ h1 { margin: 4px 0 0; color: var(--altrex-text); font-size: 26px; font-weight: 8
               0 2px 4px -2px color-mix(in srgb, var(--altrex-primary, #2563eb) 30%, transparent);
 }
 
+/* Secondary: raised fill + clearly visible border so it never reads as disabled
+   when it sits on a card of the same surface color. */
 .altrex-button-secondary,
 .altrex-button-outline,
 .altrex-button-neutral,
 .altrex-btn-outline {
-  background: var(--altrex-surface, #ffffff) !important;
+  background: var(--altrex-bg-subtle, #f1f5f9) !important;
   color: var(--altrex-text, #0f172a) !important;
-  border: 1px solid var(--altrex-border, #cbd5e1) !important;
+  border: 1px solid color-mix(in srgb, var(--altrex-text, #0f172a) 24%, transparent) !important;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
@@ -634,9 +637,9 @@ h1 { margin: 4px 0 0; color: var(--altrex-text); font-size: 26px; font-weight: 8
 }
 
 .altrex-btn-secondary {
-  background: var(--altrex-raised, #f1f5f9) !important;
+  background: var(--altrex-bg-subtle, #f1f5f9) !important;
   color: var(--altrex-text, #0f172a) !important;
-  border: 1px solid var(--altrex-border, #cbd5e1) !important;
+  border: 1px solid color-mix(in srgb, var(--altrex-text, #0f172a) 24%, transparent) !important;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
 }
 
@@ -1290,3 +1293,63 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 .page-req-notes { margin: 0; padding: 8px 12px 8px 26px; list-style: disc; border-radius: 8px; background: var(--altrex-bg-subtle); color: var(--altrex-muted); font-size: 12px; line-height: 1.5; }
 .page-req-guide { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
 @media (max-width: 680px) { .page-req-toggle { flex-wrap: wrap; } .page-req-summary { margin-left: 26px; } .page-req-body { padding-left: 14px; } }
+
+/* ── Mobile navigation drawer (≤ 768px) ──────────────────────────────── */
+.altrex-sidebar-backdrop { display: none; }
+@media (max-width: 768px) {
+  .altrex-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(296px, 86vw);
+    flex-basis: auto;
+    height: 100dvh;
+    transform: translateX(-102%);
+    transition: transform 200ms ease-out;
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.35);
+    z-index: 60;
+  }
+  .altrex-shell-mobile-open .altrex-sidebar { transform: translateX(0); }
+  .altrex-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    background: rgba(2, 6, 23, 0.5);
+    cursor: pointer;
+  }
+  .altrex-main { width: 100%; }
+  .altrex-topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .altrex-sidebar { transition: none; }
+}
+
+/* ── Shared page header (lists, HRMS, documents) ─────────────────────── */
+.doc-page-header,
+.hrms-page-header { margin-bottom: 16px; padding: 8px 2px 0; align-items: flex-end; }
+.doc-page-header h1,
+.hrms-page-header h1 { margin: 4px 0; color: var(--altrex-text); font-size: clamp(22px, 2.4vw, 30px); font-weight: 750; letter-spacing: -0.04em; line-height: 1.15; }
+.doc-page-header p,
+.hrms-page-header p { margin: 0; color: var(--altrex-muted); font-size: 13px; max-width: 70ch; }
+.doc-page-header .altrex-button,
+.hrms-page-header .altrex-button { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .doc-page-header, .hrms-page-header { align-items: stretch; }
+  .doc-page-header > .altrex-button, .hrms-page-header .hrms-header-actions { width: 100%; }
+}
+
+/* ── Money tones: good / bad / warn, readable in both themes ─────────── */
+.money-good { color: color-mix(in srgb, #16a34a 78%, var(--altrex-text)) !important; }
+.money-bad { color: color-mix(in srgb, #dc2626 80%, var(--altrex-text)) !important; }
+.money-warn { color: color-mix(in srgb, #d97706 80%, var(--altrex-text)) !important; }
+.money-hint { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; }
+.altrex-demo-badge { white-space: nowrap; }
+@media (max-width: 640px) {
+  .altrex-topbar-title { display: none; }
+  .altrex-demo-badge { margin-right: auto; font-size: 11px !important; }
+}
+@media (max-width: 640px) {
+  .altrex-page-header > * { min-width: 0; max-width: 100%; }
+  .altrex-page-header > div { flex-wrap: wrap; }
+}
