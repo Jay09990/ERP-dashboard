@@ -1240,7 +1240,7 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 @media (max-width: 680px) { .dashboard-header { align-items: flex-start; flex-direction: column; } .dashboard-actions { width: 100%; } .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-main-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "money" "invoice" "network" "projects" "stock" "activity" "attention"; } .dashboard-attention-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-stock-item { grid-template-columns: 1fr; gap: 6px; } }
 
 /* ── User guide (/guide) ─────────────────────────────────────────────── */
-.guide-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; align-items: start; max-width: 1180px; margin: 0 auto; }
+.guide-layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 20px; align-items: start; width: 100%; }
 .guide-sidebar { position: sticky; top: 12px; display: grid; gap: 12px; }
 .guide-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--altrex-border); border-radius: 10px; color: var(--altrex-muted); background: var(--altrex-surface); }
 .guide-search:focus-within { border-color: var(--altrex-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--altrex-primary) 18%, transparent); }
