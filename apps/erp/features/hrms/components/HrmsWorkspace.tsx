@@ -1,24 +1,26 @@
 "use client";
 
-import { permissions } from "@/config/permissions";
 import { hrmsApi } from "@/features/hrms/api";
 import type {
   AttendanceRecord,
+  AttendanceSummary,
   Employee,
   HrSettings,
+  HrmsAnalytics,
   LeaveRequest,
+  LeaveType,
   PayrollRun,
   WorkLocation,
 } from "@/features/hrms/schema";
+import {
+  branchApi,
+  departmentApi,
+  designationApi,
+  shiftApi,
+} from "@/features/masters/api";
 import { sessionHasPermission } from "@/lib/auth/permissions";
 import { useSessionStore } from "@/stores/session-store";
-import {
-  Button,
-  DataTable,
-  FilterBar,
-  StatCard,
-  StatusPill,
-} from "@altrex/ui";
+import { Button, DataTable, FilterBar, StatCard, StatusPill } from "@altrex/ui";
 import {
   CalendarRange,
   Clock,
@@ -66,6 +68,108 @@ function titleCase(text?: string) {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+/** Local calendar date (YYYY-MM-DD); toISOString() would give the UTC date. */
+function localDate(date = new Date()) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Normalises a date or timestamp to YYYY-MM-DD in local time. */
+function toLocalDay(value?: string | null) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : localDate(parsed);
+}
+
+/** First array found in a list response, whatever its key. */
+function extractList<T>(value: unknown, depth = 0): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (!value || typeof value !== "object" || depth > 2) return [];
+  for (const nested of Object.values(value)) {
+    const list = extractList<T>(nested, depth + 1);
+    if (list.length > 0) return list;
+  }
+  return [];
+}
+
+/** A single-object response, unwrapped from { data } / { settings } style envelopes. */
+function extractObject<T extends object>(value: unknown, keys: string[]): T {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {} as T;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of [...keys, "data"]) {
+    const nested = record[key];
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      return nested as T;
+    }
+  }
+  return record as T;
+}
+
+/** Map of numeric id → display name for a master list. */
+function nameLookup(
+  rows: Record<string, unknown>[],
+  idKeys: string[],
+  nameKeys: string[],
+) {
+  const map = new Map<string, string>();
+  for (const row of rows) {
+    const id = idKeys.map((k) => row[k]).find((v) => v != null);
+    const name = nameKeys.map((k) => row[k]).find((v) => v != null);
+    if (id != null && name != null) map.set(String(id), String(name));
+  }
+  return map;
+}
+
+function lookupName(map: Map<string, string>, id: unknown) {
+  return id == null || id === "" ? undefined : map.get(String(id));
+}
+
+function inclusiveDays(from?: string, to?: string, halfDay?: boolean) {
+  if (halfDay) return 0.5;
+  if (!from || !to) return undefined;
+  const start = new Date(toLocalDay(from));
+  const end = new Date(toLocalDay(to));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return undefined;
+  }
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
+const monthName = (month: number) =>
+  new Date(2000, month - 1, 1).toLocaleString("default", { month: "long" });
+
+const SETTINGS_FIELDS: {
+  key: keyof HrSettings;
+  label: string;
+  type: "text" | "time" | "number";
+  step?: string;
+}[] = [
+  { key: "timezone", label: "Timezone", type: "text" },
+  { key: "default_shift_start", label: "Default Shift Start", type: "time" },
+  { key: "default_shift_end", label: "Default Shift End", type: "time" },
+  {
+    key: "standard_daily_hours",
+    label: "Standard Daily Hours",
+    type: "number",
+  },
+  { key: "late_grace_minutes", label: "Late Grace Minutes", type: "number" },
+  {
+    key: "probation_months",
+    label: "Probation Period (Months)",
+    type: "number",
+  },
+  { key: "default_notice_days", label: "Notice Period (Days)", type: "number" },
+  {
+    key: "ot_multiplier",
+    label: "Overtime Multiplier",
+    type: "number",
+    step: "0.1",
+  },
+];
+
 export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   const session = useSessionStore((state) => state.session);
   const hasPerm = useCallback(
@@ -81,7 +185,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
 
   // Dialog states
   const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null,
+  );
   const [isAttendanceDialogOpen, setIsAttendanceDialogOpen] = useState(false);
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isPayrollDialogOpen, setIsPayrollDialogOpen] = useState(false);
@@ -97,6 +203,11 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   const workLocationsQuery = hrmsApi.useWorkLocations();
   const hrSettingsQuery = hrmsApi.useHrSettings();
   const analyticsQuery = hrmsApi.useAnalytics();
+  const leaveTypesQuery = hrmsApi.useLeaveTypes();
+  const departmentsQuery = departmentApi.useList();
+  const designationsQuery = designationApi.useList();
+  const branchesQuery = branchApi.useList();
+  const shiftsQuery = shiftApi.useList();
 
   // Mutations
   const createEmployeeMutation = hrmsApi.useCreateEmployee();
@@ -168,8 +279,211 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
     return [];
   }, [rawLocations]);
 
-  // Form states for modals
-  const [empForm, setEmpForm] = useState<Partial<Employee>>({
+  // Reference data from masters / HRMS setup (no hard-coded fallbacks)
+  const leaveTypes = useMemo(
+    () =>
+      extractList<LeaveType>(leaveTypesQuery.data).filter(
+        (t) => t.is_active !== false,
+      ),
+    [leaveTypesQuery.data],
+  );
+  const departments = useMemo(
+    () => extractList<Record<string, unknown>>(departmentsQuery.data),
+    [departmentsQuery.data],
+  );
+  const designations = useMemo(
+    () => extractList<Record<string, unknown>>(designationsQuery.data),
+    [designationsQuery.data],
+  );
+  const branches = useMemo(
+    () => extractList<Record<string, unknown>>(branchesQuery.data),
+    [branchesQuery.data],
+  );
+  const shifts = useMemo(
+    () => extractList<Record<string, unknown>>(shiftsQuery.data),
+    [shiftsQuery.data],
+  );
+  const departmentNames = useMemo(
+    () =>
+      nameLookup(
+        departments,
+        ["department_id", "id"],
+        ["department_name", "name"],
+      ),
+    [departments],
+  );
+  const designationNames = useMemo(
+    () =>
+      nameLookup(
+        designations,
+        ["designation_id", "id"],
+        ["designation_name", "name"],
+      ),
+    [designations],
+  );
+  const branchNames = useMemo(
+    () => nameLookup(branches, ["branch_id", "id"], ["branch_name", "name"]),
+    [branches],
+  );
+  const shiftNames = useMemo(
+    () => nameLookup(shifts, ["shift_id", "id"], ["shift_name", "name"]),
+    [shifts],
+  );
+  const locationNames = useMemo(
+    () =>
+      nameLookup(
+        workLocations as unknown as Record<string, unknown>[],
+        ["location_id", "work_location_id", "id"],
+        ["location_name", "name"],
+      ),
+    [workLocations],
+  );
+  const leaveTypeNames = useMemo(
+    () =>
+      nameLookup(
+        leaveTypes as unknown as Record<string, unknown>[],
+        ["leave_type_id", "id"],
+        ["name", "leave_type_name"],
+      ),
+    [leaveTypes],
+  );
+  const employeeNames = useMemo(
+    () =>
+      new Map(
+        employees.map((e) => [
+          String(e.employee_id ?? e.employeeId ?? e.id),
+          `${e.first_name ?? e.firstName ?? ""} ${e.last_name ?? e.lastName ?? ""}`.trim(),
+        ]),
+      ),
+    [employees],
+  );
+
+  const employeeLabel = (id?: number | null, name?: string) =>
+    name ??
+    lookupName(employeeNames, id) ??
+    (id != null ? `Employee #${id}` : "—");
+
+  const departmentOf = (emp: Employee) =>
+    emp.department_name ??
+    lookupName(departmentNames, emp.department_id ?? emp.departmentId) ??
+    "—";
+  const designationOf = (emp: Employee) =>
+    emp.designation_name ??
+    lookupName(designationNames, emp.designation_id ?? emp.designationId) ??
+    "—";
+  const locationOf = (emp: Employee) =>
+    emp.workLocation ??
+    lookupName(locationNames, emp.work_location_id) ??
+    emp.branch_name ??
+    lookupName(branchNames, emp.branch_id ?? emp.branchId) ??
+    "—";
+
+  const analytics = useMemo(
+    () => extractObject<HrmsAnalytics>(analyticsQuery.data, ["analytics"]),
+    [analyticsQuery.data],
+  );
+
+  // Attendance KPIs: server summary when provided, else computed from this month's logs.
+  const attendanceStats = useMemo(() => {
+    const summary = extractObject<AttendanceSummary>(
+      attendanceSummaryQuery.data,
+      ["summary", "attendanceSummary"],
+    );
+    const monthPrefix = localDate().slice(0, 7);
+    const thisMonth = attendanceList.filter((a) =>
+      toLocalDay(a.date).startsWith(monthPrefix),
+    );
+    const computedHours = thisMonth.reduce(
+      (sum, a) => sum + (Number(a.worked_hours) || 0),
+      0,
+    );
+    return {
+      present:
+        summary.present_days ??
+        thisMonth.filter((a) => a.status === "present" || a.status === "late")
+          .length,
+      workedHours: summary.worked_hours ?? computedHours,
+      late:
+        summary.late_marks ??
+        thisMonth.filter((a) => a.status === "late").length,
+      overtime: summary.overtime_hours,
+    };
+  }, [attendanceSummaryQuery.data, attendanceList]);
+
+  const today = localDate();
+  const presentToday =
+    analytics.present_today ??
+    attendanceList.filter(
+      (a) =>
+        toLocalDay(a.date) === today &&
+        (a.status === "present" || a.status === "late"),
+    ).length;
+  const pendingLeaves =
+    analytics.pending_leave_requests ??
+    leaveRequests.filter((l) => l.status === "pending").length;
+  const activeEmployees =
+    analytics.active_employees ??
+    employees.filter((e) => e.status === "active").length;
+  const latestPayroll = useMemo(
+    () =>
+      [...payrollRuns].sort(
+        (a, b) => b.year * 12 + b.month - (a.year * 12 + a.month),
+      )[0],
+    [payrollRuns],
+  );
+
+  // HR settings: loaded from the server, edited locally, saved with PUT.
+  const serverSettings = useMemo(
+    () =>
+      extractObject<HrSettings>(hrSettingsQuery.data, [
+        "settings",
+        "hrSettings",
+      ]),
+    [hrSettingsQuery.data],
+  );
+  const [settingsDraft, setSettingsDraft] = useState<Partial<HrSettings>>({});
+  const [settingsMessage, setSettingsMessage] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+  const settingValue = (key: keyof HrSettings) => {
+    const value =
+      key in settingsDraft ? settingsDraft[key] : serverSettings[key];
+    if (value == null) return "";
+    const text = String(value);
+    // Server may return HH:MM:SS; time inputs need HH:MM.
+    return /^\d{2}:\d{2}:\d{2}$/.test(text) ? text.slice(0, 5) : text;
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSettingsMessage(null);
+    const body: Partial<HrSettings> = {};
+    for (const field of SETTINGS_FIELDS) {
+      if (!(field.key in settingsDraft)) continue;
+      const raw = settingsDraft[field.key];
+      (body as Record<string, unknown>)[field.key] =
+        field.type === "number" ? Number(raw) : raw;
+    }
+    if (Object.keys(body).length === 0) {
+      setSettingsMessage({ tone: "success", text: "No changes to save." });
+      return;
+    }
+    try {
+      await updateSettingsMutation.mutateAsync(body);
+      setSettingsDraft({});
+      setSettingsMessage({ tone: "success", text: "HR settings saved." });
+    } catch (error) {
+      setSettingsMessage({
+        tone: "error",
+        text:
+          (error as { message?: string })?.message ??
+          "Could not save HR settings.",
+      });
+    }
+  };
+
+  const emptyEmployeeForm = (): Partial<Employee> => ({
     first_name: "",
     last_name: "",
     email: "",
@@ -178,21 +492,24 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
     employee_category: "staff",
     employment_type: "permanent",
     status: "active",
-    joining_date: new Date().toISOString().slice(0, 10),
+    joining_date: localDate(),
   });
 
+  // Form states for modals
+  const [empForm, setEmpForm] = useState<Partial<Employee>>(emptyEmployeeForm);
+
   const [attForm, setAttForm] = useState({
-    employee_id: 1,
-    date: new Date().toISOString().slice(0, 10),
+    employee_id: "",
+    date: localDate(),
     status: "present",
-    worked_hours: 8,
+    worked_hours: "" as number | "",
     remarks: "",
   });
 
   const [leaveForm, setLeaveForm] = useState({
-    leave_type_id: 1,
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date().toISOString().slice(0, 10),
+    leave_type_id: "",
+    start_date: localDate(),
+    end_date: localDate(),
     reason: "",
     is_half_day: false,
   });
@@ -213,7 +530,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   // Filtered employees
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
-      const name = `${emp.first_name ?? emp.firstName ?? ""} ${emp.last_name ?? emp.lastName ?? ""}`.toLowerCase();
+      const name =
+        `${emp.first_name ?? emp.firstName ?? ""} ${emp.last_name ?? emp.lastName ?? ""}`.toLowerCase();
       const email = (emp.email ?? "").toLowerCase();
       const phone = emp.phone ?? "";
       const matchesSearch =
@@ -230,7 +548,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   const handleSaveEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedEmployee) {
-      const id = selectedEmployee.employee_id ?? selectedEmployee.employeeId ?? selectedEmployee.id;
+      const id =
+        selectedEmployee.employee_id ??
+        selectedEmployee.employeeId ??
+        selectedEmployee.id;
       if (id) {
         await updateEmployeeMutation.mutateAsync({ id, body: empForm });
       }
@@ -243,13 +564,21 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
 
   const handleSaveAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
-    await markAttendanceMutation.mutateAsync(attForm);
+    const { worked_hours, ...rest } = attForm;
+    await markAttendanceMutation.mutateAsync({
+      ...rest,
+      employee_id: Number(attForm.employee_id),
+      ...(worked_hours === "" ? {} : { worked_hours: Number(worked_hours) }),
+    });
     setIsAttendanceDialogOpen(false);
   };
 
   const handleSaveLeave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await createLeaveMutation.mutateAsync(leaveForm);
+    await createLeaveMutation.mutateAsync({
+      ...leaveForm,
+      leave_type_id: Number(leaveForm.leave_type_id),
+    });
     setIsLeaveDialogOpen(false);
   };
 
@@ -284,7 +613,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             Human Resource Management (HRMS)
           </h1>
           <p style={{ color: "var(--muted-foreground)", margin: "4px 0 0" }}>
-            Manage workforce directory, daily attendance, leaves, payroll processing, and HR policies.
+            Manage workforce directory, daily attendance, leaves, payroll
+            processing, and HR policies.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
@@ -292,17 +622,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             <Button
               onClick={() => {
                 setSelectedEmployee(null);
-                setEmpForm({
-                  first_name: "",
-                  last_name: "",
-                  email: "",
-                  phone: "",
-                  gender: "male",
-                  employee_category: "staff",
-                  employment_type: "permanent",
-                  status: "active",
-                  joining_date: new Date().toISOString().slice(0, 10),
-                });
+                setEmpForm(emptyEmployeeForm());
                 setIsEmployeeDialogOpen(true);
               }}
             >
@@ -315,26 +635,51 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 variant="outline"
                 onClick={() =>
                   reprocessAttendanceMutation.mutate({
-                    from: new Date().toISOString().slice(0, 7) + "-01",
-                    to: new Date().toISOString().slice(0, 10),
+                    from: `${localDate().slice(0, 7)}-01`,
+                    to: localDate(),
                   })
                 }
               >
                 <RefreshCw size={16} style={{ marginRight: 6 }} /> Reprocess
               </Button>
-              <Button onClick={() => setIsAttendanceDialogOpen(true)}>
+              <Button
+                onClick={() => {
+                  setAttForm({
+                    employee_id: "",
+                    date: localDate(),
+                    status: "present",
+                    worked_hours: "",
+                    remarks: "",
+                  });
+                  setIsAttendanceDialogOpen(true);
+                }}
+              >
                 <Clock size={16} style={{ marginRight: 6 }} /> Mark Attendance
               </Button>
             </>
           )}
           {activeTab === "leaves" && (
-            <Button onClick={() => setIsLeaveDialogOpen(true)}>
+            <Button
+              onClick={() => {
+                setLeaveForm({
+                  leave_type_id: String(
+                    leaveTypes[0]?.leave_type_id ?? leaveTypes[0]?.id ?? "",
+                  ),
+                  start_date: localDate(),
+                  end_date: localDate(),
+                  reason: "",
+                  is_half_day: false,
+                });
+                setIsLeaveDialogOpen(true);
+              }}
+            >
               <CalendarRange size={16} style={{ marginRight: 6 }} /> Apply Leave
             </Button>
           )}
           {activeTab === "payroll" && (
             <Button onClick={() => setIsPayrollDialogOpen(true)}>
-              <Coins size={16} style={{ marginRight: 6 }} /> Generate Payroll Run
+              <Coins size={16} style={{ marginRight: 6 }} /> Generate Payroll
+              Run
             </Button>
           )}
           {activeTab === "work-locations" && (
@@ -357,28 +702,28 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <StatCard
           label="Total Employees"
           value={String(employees.length)}
-          detail={`${employees.filter((e) => e.status === "active").length} active`}
+          detail={`${activeEmployees} active`}
         />
         <StatCard
           label="Present Today"
-          value={String(
-            attendanceList.filter((a) => a.status === "present").length,
-          )}
-          detail="Daily check-in logs"
+          value={String(presentToday)}
+          detail={
+            analytics.on_leave_today != null
+              ? `${analytics.on_leave_today} on leave today`
+              : `Check-ins for ${today}`
+          }
         />
         <StatCard
           label="Pending Leaves"
-          value={String(
-            leaveRequests.filter((l) => l.status === "pending").length,
-          )}
+          value={String(pendingLeaves)}
           detail="Awaiting HR approval"
         />
         <StatCard
           label="Payroll Runs"
           value={String(payrollRuns.length)}
           detail={
-            payrollRuns[0]
-              ? `Latest: ${formatINR(payrollRuns[0].total_net ?? payrollRuns[0].totalNet)}`
+            latestPayroll
+              ? `Latest (${monthName(latestPayroll.month)} ${latestPayroll.year}): ${formatINR(latestPayroll.total_net ?? latestPayroll.totalNet)}`
               : "No payroll runs"
           }
         />
@@ -421,7 +766,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   ? "2px solid var(--primary, #2563eb)"
                   : "2px solid transparent",
                 fontWeight: isActive ? 600 : 400,
-                color: isActive ? "var(--primary, #2563eb)" : "var(--muted-foreground)",
+                color: isActive
+                  ? "var(--primary, #2563eb)"
+                  : "var(--muted-foreground)",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
@@ -435,7 +782,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
 
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "24px",
+          }}
+        >
           {/* Recent Employees */}
           <section
             className="altrex-card"
@@ -456,7 +809,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold" }}>
                 Recent Employees
               </h3>
-              <Button variant="outline" onClick={() => setActiveTab("employees")}>
+              <Button
+                variant="outline"
+                onClick={() => setActiveTab("employees")}
+              >
                 View All
               </Button>
             </div>
@@ -477,11 +833,16 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                           {emp.first_name ?? emp.firstName}{" "}
                           {emp.last_name ?? emp.lastName}
                         </strong>
-                        <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
+                        <div
+                          style={{
+                            fontSize: "12px",
+                            color: "var(--muted-foreground)",
+                          }}
+                        >
                           {emp.email}
                         </div>
                       </td>
-                      <td>{emp.department_name ?? emp.departmentId ?? "Engineering"}</td>
+                      <td>{departmentOf(emp)}</td>
                       <td>
                         <StatusPill status={emp.status} />
                       </td>
@@ -489,7 +850,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   ))}
                   {employees.length === 0 && (
                     <tr>
-                      <td colSpan={3} style={{ textAlign: "center", padding: "16px" }}>
+                      <td
+                        colSpan={3}
+                        style={{ textAlign: "center", padding: "16px" }}
+                      >
                         No employees recorded.
                       </td>
                     </tr>
@@ -534,22 +898,33 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {leaveRequests.slice(0, 5).map((req, i) => (
-                    <tr key={req.leave_id ?? req.id ?? i}>
-                      <td>{req.employee_name ?? `Employee #${req.employee_id}`}</td>
-                      <td>
-                        {req.start_date ?? req.fromDate} to{" "}
-                        {req.end_date ?? req.toDate}
-                      </td>
-                      <td>{req.reason ?? "—"}</td>
-                      <td>
-                        <StatusPill status={req.status} />
-                      </td>
-                    </tr>
-                  ))}
-                  {leaveRequests.length === 0 && (
+                  {leaveRequests
+                    .filter((req) => req.status === "pending")
+                    .slice(0, 5)
+                    .map((req, i) => (
+                      <tr key={req.leave_id ?? req.id ?? i}>
+                        <td>
+                          {employeeLabel(
+                            req.employee_id ?? req.employeeId,
+                            req.employee_name,
+                          )}
+                        </td>
+                        <td>
+                          {req.start_date ?? req.fromDate} to{" "}
+                          {req.end_date ?? req.toDate}
+                        </td>
+                        <td>{req.reason ?? "—"}</td>
+                        <td>
+                          <StatusPill status={req.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  {pendingLeaves === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ textAlign: "center", padding: "16px" }}>
+                      <td
+                        colSpan={4}
+                        style={{ textAlign: "center", padding: "16px" }}
+                      >
                         No pending leaves.
                       </td>
                     </tr>
@@ -637,8 +1012,15 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                           {emp.first_name ?? emp.firstName}{" "}
                           {emp.last_name ?? emp.lastName}
                         </strong>
-                        <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
-                          Joining: {emp.joining_date ?? emp.joiningDate ?? "—"}
+                        <div
+                          style={{
+                            fontSize: "12px",
+                            color: "var(--muted-foreground)",
+                          }}
+                        >
+                          Joining:{" "}
+                          {toLocalDay(emp.joining_date ?? emp.joiningDate) ||
+                            "—"}
                         </div>
                       </td>
                       <td>
@@ -648,13 +1030,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </small>
                       </td>
                       <td>
-                        <div>{emp.designation_name ?? emp.designationId ?? "Staff"}</div>
+                        <div>{designationOf(emp)}</div>
                         <small style={{ color: "var(--muted-foreground)" }}>
-                          {emp.department_name ?? emp.departmentId ?? "Operations"}
+                          {departmentOf(emp)}
                         </small>
                       </td>
-                      <td>{emp.workLocation ?? "Head Office"}</td>
-                      <td>{titleCase(emp.employee_category ?? "staff")}</td>
+                      <td>{locationOf(emp)}</td>
+                      <td>{titleCase(emp.employee_category)}</td>
                       <td>
                         <StatusPill status={emp.status} />
                       </td>
@@ -691,7 +1073,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 })}
                 {filteredEmployees.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "24px" }}>
+                    <td
+                      colSpan={7}
+                      style={{ textAlign: "center", padding: "24px" }}
+                    >
                       No employees match your search criteria.
                     </td>
                   </tr>
@@ -728,10 +1113,14 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 background: "var(--card)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
-                Present Days
+              <div
+                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+              >
+                Present Days (this month)
               </div>
-              <strong style={{ fontSize: "20px" }}>22</strong>
+              <strong style={{ fontSize: "20px" }}>
+                {attendanceStats.present}
+              </strong>
             </div>
             <div
               style={{
@@ -741,10 +1130,14 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 background: "var(--card)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
+              <div
+                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+              >
                 Worked Hours
               </div>
-              <strong style={{ fontSize: "20px" }}>176 hrs</strong>
+              <strong style={{ fontSize: "20px" }}>
+                {Math.round(attendanceStats.workedHours * 10) / 10} hrs
+              </strong>
             </div>
             <div
               style={{
@@ -754,10 +1147,14 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 background: "var(--card)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
+              <div
+                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+              >
                 Late Marks
               </div>
-              <strong style={{ fontSize: "20px" }}>2</strong>
+              <strong style={{ fontSize: "20px" }}>
+                {attendanceStats.late}
+              </strong>
             </div>
             <div
               style={{
@@ -767,10 +1164,16 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 background: "var(--card)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
+              <div
+                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+              >
                 Overtime Hours
               </div>
-              <strong style={{ fontSize: "20px" }}>8 hrs</strong>
+              <strong style={{ fontSize: "20px" }}>
+                {attendanceStats.overtime == null
+                  ? "—"
+                  : `${attendanceStats.overtime} hrs`}
+              </strong>
             </div>
           </div>
 
@@ -790,11 +1193,20 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <tbody>
                 {attendanceList.map((att, i) => (
                   <tr key={att.attendance_id ?? att.id ?? i}>
-                    <td>{att.employee_name ?? `Employee #${att.employee_id ?? att.employeeId}`}</td>
-                    <td>{att.date}</td>
+                    <td>
+                      {employeeLabel(
+                        att.employee_id ?? att.employeeId,
+                        att.employee_name ?? att.employeeName,
+                      )}
+                    </td>
+                    <td>{toLocalDay(att.date)}</td>
                     <td>{att.check_in ?? att.checkIn ?? "—"}</td>
                     <td>{att.check_out ?? att.checkOut ?? "—"}</td>
-                    <td>{att.worked_hours ?? 8} hrs</td>
+                    <td>
+                      {att.worked_hours == null
+                        ? "—"
+                        : `${att.worked_hours} hrs`}
+                    </td>
                     <td>
                       <StatusPill status={att.status} />
                     </td>
@@ -803,7 +1215,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 ))}
                 {attendanceList.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "24px" }}>
+                    <td
+                      colSpan={7}
+                      style={{ textAlign: "center", padding: "24px" }}
+                    >
                       No attendance logs recorded.
                     </td>
                   </tr>
@@ -824,7 +1239,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             borderRadius: "8px",
           }}
         >
-          <h3 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "12px" }}>
+          <h3
+            style={{
+              fontSize: "16px",
+              fontWeight: "bold",
+              marginBottom: "12px",
+            }}
+          >
             Leave Requests
           </h3>
           <div className="altrex-table-wrap">
@@ -846,11 +1267,29 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   const id = req.leave_id ?? req.leaveRequestId ?? req.id ?? i;
                   return (
                     <tr key={id}>
-                      <td>{req.employee_name ?? `Employee #${req.employee_id}`}</td>
-                      <td>{req.leave_type_name ?? req.leaveType ?? "Casual Leave"}</td>
-                      <td>{req.start_date ?? req.fromDate}</td>
-                      <td>{req.end_date ?? req.toDate}</td>
-                      <td>{req.days ?? 1}</td>
+                      <td>
+                        {employeeLabel(
+                          req.employee_id ?? req.employeeId,
+                          req.employee_name,
+                        )}
+                      </td>
+                      <td>
+                        {req.leave_type_name ??
+                          req.leaveType ??
+                          lookupName(leaveTypeNames, req.leave_type_id) ??
+                          "—"}
+                      </td>
+                      <td>{toLocalDay(req.start_date ?? req.fromDate)}</td>
+                      <td>{toLocalDay(req.end_date ?? req.toDate)}</td>
+                      <td>
+                        {req.days ??
+                          inclusiveDays(
+                            req.start_date ?? req.fromDate,
+                            req.end_date ?? req.toDate,
+                            req.is_half_day,
+                          ) ??
+                          "—"}
+                      </td>
                       <td>{req.reason ?? "—"}</td>
                       <td>
                         <StatusPill status={req.status} />
@@ -889,7 +1328,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 })}
                 {leaveRequests.length === 0 && (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: "center", padding: "24px" }}>
+                    <td
+                      colSpan={8}
+                      style={{ textAlign: "center", padding: "24px" }}
+                    >
                       No leave requests recorded.
                     </td>
                   </tr>
@@ -910,7 +1352,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             borderRadius: "8px",
           }}
         >
-          <h3 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "12px" }}>
+          <h3
+            style={{
+              fontSize: "16px",
+              fontWeight: "bold",
+              marginBottom: "12px",
+            }}
+          >
             Monthly Payroll Runs
           </h3>
           <div className="altrex-table-wrap">
@@ -933,18 +1381,19 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <tr key={id}>
                       <td>
                         <strong>
-                          {new Date(run.year, run.month - 1).toLocaleString("default", {
-                            month: "long",
-                          })}{" "}
-                          {run.year}
+                          {monthName(run.month)} {run.year}
                         </strong>
                       </td>
                       <td>{formatINR(run.total_gross ?? run.totalGross)}</td>
-                      <td>{formatINR(run.total_deductions ?? run.totalDeductions)}</td>
                       <td>
-                        <strong>{formatINR(run.total_net ?? run.totalNet)}</strong>
+                        {formatINR(run.total_deductions ?? run.totalDeductions)}
                       </td>
-                      <td>{run.employee_count ?? 2}</td>
+                      <td>
+                        <strong>
+                          {formatINR(run.total_net ?? run.totalNet)}
+                        </strong>
+                      </td>
+                      <td>{run.employee_count ?? "—"}</td>
                       <td>
                         <StatusPill status={run.status} />
                       </td>
@@ -962,7 +1411,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 })}
                 {payrollRuns.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "24px" }}>
+                    <td
+                      colSpan={7}
+                      style={{ textAlign: "center", padding: "24px" }}
+                    >
                       No payroll runs generated.
                     </td>
                   </tr>
@@ -1002,15 +1454,24 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     </td>
                     <td>{titleCase(loc.location_type)}</td>
                     <td>{loc.address ?? "—"}</td>
-                    <td>{loc.radius_meters ?? 200} meters</td>
                     <td>
-                      <StatusPill status={loc.is_active ? "active" : "inactive"} />
+                      {loc.radius_meters == null
+                        ? "—"
+                        : `${loc.radius_meters} meters`}
+                    </td>
+                    <td>
+                      <StatusPill
+                        status={loc.is_active ? "active" : "inactive"}
+                      />
                     </td>
                   </tr>
                 ))}
                 {workLocations.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: "center", padding: "24px" }}>
+                    <td
+                      colSpan={5}
+                      style={{ textAlign: "center", padding: "24px" }}
+                    >
                       No work locations added yet.
                     </td>
                   </tr>
@@ -1032,55 +1493,85 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             maxWidth: "800px",
           }}
         >
-          <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+          <h3
+            style={{
+              fontSize: "18px",
+              fontWeight: "bold",
+              marginBottom: "16px",
+            }}
+          >
             HR Company Settings & Policies
           </h3>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              alert("Settings updated successfully.");
-            }}
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}
-          >
-            <label className="altrex-field">
-              <span>Timezone</span>
-              <input
-                className="altrex-input"
-                defaultValue="Asia/Kolkata"
-              />
-            </label>
-            <label className="altrex-field">
-              <span>Default Shift Start</span>
-              <input className="altrex-input" type="time" defaultValue="09:30" />
-            </label>
-            <label className="altrex-field">
-              <span>Default Shift End</span>
-              <input className="altrex-input" type="time" defaultValue="18:30" />
-            </label>
-            <label className="altrex-field">
-              <span>Standard Daily Hours</span>
-              <input className="altrex-input" type="number" defaultValue="8" />
-            </label>
-            <label className="altrex-field">
-              <span>Late Grace Minutes</span>
-              <input className="altrex-input" type="number" defaultValue="15" />
-            </label>
-            <label className="altrex-field">
-              <span>Probation Period (Months)</span>
-              <input className="altrex-input" type="number" defaultValue="6" />
-            </label>
-            <label className="altrex-field">
-              <span>Notice Period (Days)</span>
-              <input className="altrex-input" type="number" defaultValue="30" />
-            </label>
-            <label className="altrex-field">
-              <span>Overtime Multiplier</span>
-              <input className="altrex-input" type="number" step="0.1" defaultValue="1.5" />
-            </label>
-            <div style={{ gridColumn: "1 / -1", marginTop: "12px" }}>
-              <Button type="submit">Save HR Settings</Button>
-            </div>
-          </form>
+          {hrSettingsQuery.isLoading ? (
+            <p style={{ color: "var(--muted-foreground)" }}>
+              Loading HR settings…
+            </p>
+          ) : hrSettingsQuery.isError ? (
+            <p role="alert" style={{ color: "#ef4444" }}>
+              Could not load HR settings from the server.
+            </p>
+          ) : (
+            <form
+              onSubmit={handleSaveSettings}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "16px",
+              }}
+            >
+              {SETTINGS_FIELDS.map((field) => (
+                <label key={field.key} className="altrex-field">
+                  <span>{field.label}</span>
+                  <input
+                    className="altrex-input"
+                    type={field.type}
+                    step={field.step}
+                    value={settingValue(field.key)}
+                    placeholder="Not set"
+                    onChange={(e) => {
+                      setSettingsMessage(null);
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        [field.key]: e.target.value,
+                      });
+                    }}
+                  />
+                </label>
+              ))}
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  marginTop: "12px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                }}
+              >
+                <Button
+                  type="submit"
+                  disabled={updateSettingsMutation.isPending}
+                >
+                  {updateSettingsMutation.isPending
+                    ? "Saving…"
+                    : "Save HR Settings"}
+                </Button>
+                {settingsMessage && (
+                  <span
+                    role={settingsMessage.tone === "error" ? "alert" : "status"}
+                    style={{
+                      fontSize: "13px",
+                      color:
+                        settingsMessage.tone === "error"
+                          ? "#ef4444"
+                          : "var(--muted-foreground)",
+                    }}
+                  >
+                    {settingsMessage.text}
+                  </span>
+                )}
+              </div>
+            </form>
+          )}
         </section>
       )}
 
@@ -1110,7 +1601,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               overflowY: "auto",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+              }}
+            >
               {selectedEmployee ? "Edit Employee" : "Add New Employee"}
             </h3>
             <form onSubmit={handleSaveEmployee}>
@@ -1150,7 +1647,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     type="email"
                     required
                     value={empForm.email ?? ""}
-                    onChange={(e) => setEmpForm({ ...empForm, email: e.target.value })}
+                    onChange={(e) =>
+                      setEmpForm({ ...empForm, email: e.target.value })
+                    }
                   />
                 </label>
                 <label className="altrex-field">
@@ -1159,7 +1658,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     className="altrex-input"
                     required
                     value={empForm.phone ?? ""}
-                    onChange={(e) => setEmpForm({ ...empForm, phone: e.target.value })}
+                    onChange={(e) =>
+                      setEmpForm({ ...empForm, phone: e.target.value })
+                    }
                   />
                 </label>
                 <label className="altrex-field">
@@ -1182,7 +1683,11 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <span>Employment Type</span>
                   <select
                     className="altrex-input"
-                    value={empForm.employment_type ?? empForm.employmentType ?? "permanent"}
+                    value={
+                      empForm.employment_type ??
+                      empForm.employmentType ??
+                      "permanent"
+                    }
                     onChange={(e) =>
                       setEmpForm({
                         ...empForm,
@@ -1212,7 +1717,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <select
                     className="altrex-input"
                     value={empForm.status ?? "active"}
-                    onChange={(e) => setEmpForm({ ...empForm, status: e.target.value })}
+                    onChange={(e) =>
+                      setEmpForm({ ...empForm, status: e.target.value })
+                    }
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -1220,6 +1727,98 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <option value="resigned">Resigned</option>
                   </select>
                 </label>
+                {(
+                  [
+                    {
+                      label: "Department",
+                      field: "department_id",
+                      alt: "departmentId",
+                      rows: departments,
+                      idKeys: ["department_id", "id"],
+                      nameKeys: ["department_name", "name"],
+                      master: "/masters/departments",
+                    },
+                    {
+                      label: "Designation",
+                      field: "designation_id",
+                      alt: "designationId",
+                      rows: designations,
+                      idKeys: ["designation_id", "id"],
+                      nameKeys: ["designation_name", "name"],
+                      master: "/masters/designations",
+                    },
+                    {
+                      label: "Branch",
+                      field: "branch_id",
+                      alt: "branchId",
+                      rows: branches,
+                      idKeys: ["branch_id", "id"],
+                      nameKeys: ["branch_name", "name"],
+                      master: "/masters/branches",
+                    },
+                    {
+                      label: "Shift",
+                      field: "shift_id",
+                      alt: "shiftId",
+                      rows: shifts,
+                      idKeys: ["shift_id", "id"],
+                      nameKeys: ["shift_name", "name"],
+                      master: "/masters/shifts",
+                    },
+                    {
+                      label: "Work Location",
+                      field: "work_location_id",
+                      alt: "work_location_id",
+                      rows: workLocations as unknown as Record<
+                        string,
+                        unknown
+                      >[],
+                      idKeys: ["location_id", "work_location_id", "id"],
+                      nameKeys: ["location_name", "name"],
+                      master: "/hrms/work-locations",
+                    },
+                  ] as const
+                ).map((ref) => {
+                  const form = empForm as Record<string, unknown>;
+                  const current = form[ref.field] ?? form[ref.alt];
+                  return (
+                    <label key={ref.field} className="altrex-field">
+                      <span>{ref.label}</span>
+                      <select
+                        className="altrex-input"
+                        value={current == null ? "" : String(current)}
+                        onChange={(e) =>
+                          setEmpForm({
+                            ...empForm,
+                            [ref.field]: e.target.value
+                              ? Number(e.target.value)
+                              : null,
+                          })
+                        }
+                      >
+                        <option value="">
+                          {ref.rows.length === 0
+                            ? `No ${ref.label.toLowerCase()}s yet — add in ${ref.master}`
+                            : `Select ${ref.label.toLowerCase()}…`}
+                        </option>
+                        {ref.rows.map((row) => {
+                          const id = ref.idKeys
+                            .map((k) => row[k])
+                            .find((v) => v != null);
+                          const name = ref.nameKeys
+                            .map((k) => row[k])
+                            .find((v) => v != null);
+                          if (id == null) return null;
+                          return (
+                            <option key={String(id)} value={String(id)}>
+                              {String(name ?? `#${id}`)}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                  );
+                })}
               </div>
 
               <div
@@ -1270,26 +1869,45 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               maxWidth: "480px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+              }}
+            >
               Mark Employee Attendance
             </h3>
             <form onSubmit={handleSaveAttendance}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
                 <label className="altrex-field">
                   <span>Employee</span>
                   <select
                     className="altrex-input"
+                    required
                     value={attForm.employee_id}
                     onChange={(e) =>
-                      setAttForm({ ...attForm, employee_id: Number(e.target.value) })
+                      setAttForm({ ...attForm, employee_id: e.target.value })
                     }
                   >
+                    <option value="">
+                      {employees.length === 0
+                        ? "No employees yet — add one first"
+                        : "Select employee…"}
+                    </option>
                     {employees.map((e) => (
                       <option
                         key={e.employee_id ?? e.id}
                         value={e.employee_id ?? e.id}
                       >
-                        {e.first_name ?? e.firstName} {e.last_name ?? e.lastName}
+                        {e.first_name ?? e.firstName}{" "}
+                        {e.last_name ?? e.lastName}
                       </option>
                     ))}
                   </select>
@@ -1300,7 +1918,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     className="altrex-input"
                     type="date"
                     value={attForm.date}
-                    onChange={(e) => setAttForm({ ...attForm, date: e.target.value })}
+                    onChange={(e) =>
+                      setAttForm({ ...attForm, date: e.target.value })
+                    }
                   />
                 </label>
                 <label className="altrex-field">
@@ -1308,7 +1928,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <select
                     className="altrex-input"
                     value={attForm.status}
-                    onChange={(e) => setAttForm({ ...attForm, status: e.target.value })}
+                    onChange={(e) =>
+                      setAttForm({ ...attForm, status: e.target.value })
+                    }
                   >
                     <option value="present">Present</option>
                     <option value="absent">Absent</option>
@@ -1321,11 +1943,19 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <input
                     className="altrex-input"
                     type="number"
+                    min={0}
+                    step="0.25"
+                    placeholder={
+                      serverSettings.standard_daily_hours != null
+                        ? `Standard: ${serverSettings.standard_daily_hours}`
+                        : "Leave blank to calculate from punches"
+                    }
                     value={attForm.worked_hours}
                     onChange={(e) =>
                       setAttForm({
                         ...attForm,
-                        worked_hours: Number(e.target.value),
+                        worked_hours:
+                          e.target.value === "" ? "" : Number(e.target.value),
                       })
                     }
                   />
@@ -1387,26 +2017,52 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               maxWidth: "480px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+              }}
+            >
               Apply for Leave
             </h3>
             <form onSubmit={handleSaveLeave}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
                 <label className="altrex-field">
                   <span>Leave Type</span>
                   <select
                     className="altrex-input"
+                    required
                     value={leaveForm.leave_type_id}
                     onChange={(e) =>
                       setLeaveForm({
                         ...leaveForm,
-                        leave_type_id: Number(e.target.value),
+                        leave_type_id: e.target.value,
                       })
                     }
                   >
-                    <option value={1}>Casual Leave (CL)</option>
-                    <option value={2}>Sick Leave (SL)</option>
-                    <option value={3}>Paid Leave (PL)</option>
+                    <option value="">
+                      {leaveTypesQuery.isLoading
+                        ? "Loading leave types…"
+                        : leaveTypes.length === 0
+                          ? "No leave types configured"
+                          : "Select leave type…"}
+                    </option>
+                    {leaveTypes.map((t) => {
+                      const id = t.leave_type_id ?? t.id;
+                      return (
+                        <option key={id} value={id}>
+                          {t.name}
+                          {t.code ? ` (${t.code})` : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
                 <label className="altrex-field">
@@ -1492,11 +2148,23 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               maxWidth: "400px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+              }}
+            >
               Generate Monthly Payroll
             </h3>
             <form onSubmit={handleSavePayroll}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
                 <label className="altrex-field">
                   <span>Year</span>
                   <input
@@ -1525,9 +2193,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => (
                       <option key={m} value={m}>
-                        {new Date(2026, m - 1).toLocaleString("default", {
-                          month: "long",
-                        })}
+                        {monthName(m)}
                       </option>
                     ))}
                   </select>
@@ -1579,11 +2245,23 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               maxWidth: "480px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+              }}
+            >
               Add Work Location
             </h3>
             <form onSubmit={handleSaveLocation}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
                 <label className="altrex-field">
                   <span>Location Name *</span>
                   <input
