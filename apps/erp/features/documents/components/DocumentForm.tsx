@@ -21,6 +21,24 @@ export type DocumentType =
   | "credit_note"
   | "debit_note";
 
+const DOC_PAPER_TITLE: Record<DocumentType, string> = {
+  quotation: "Quotation",
+  sales_order: "Sales Order",
+  proforma: "Proforma Invoice",
+  delivery_challan: "Delivery Challan",
+  sales_invoice: "Tax Invoice",
+  purchase_order: "Purchase Order",
+  purchase_invoice: "Purchase Invoice",
+  credit_note: "Credit Note",
+  debit_note: "Debit Note",
+};
+
+const paperMoney = (value: number) =>
+  `₹${(Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
 export type DocumentFormLineItemDraft = {
   quotation_item_id?: number;
   sales_order_item_id?: number;
@@ -996,7 +1014,7 @@ export function DocumentForm({
   return (
     <div className="altrex-dialog-backdrop" onClick={onClose}>
       <div
-        className="altrex-dialog altrex-dialog-lg altrex-document-dialog"
+        className="altrex-dialog altrex-dialog-lg altrex-document-dialog altrex-document-fullscreen"
         onClick={(e) => e.stopPropagation()}
         style={{
           maxHeight: "94vh",
@@ -1045,7 +1063,7 @@ export function DocumentForm({
 
         {/* Body */}
         <div
-          className="altrex-dialog-body altrex-document-body"
+          className="altrex-dialog-body altrex-document-body doc-editor-body"
           style={{ flex: 1, overflowY: "auto", padding: "20px", minWidth: 0 }}
         >
           <form
@@ -1705,6 +1723,134 @@ export function DocumentForm({
               </div>
             </div>
           </form>
+
+          <aside className="doc-paper-wrap" aria-label="Live document preview">
+            <p className="doc-paper-caption">Live preview</p>
+            <div className="doc-paper">
+              <header className="doc-paper-head">
+                <div>
+                  <strong>{session?.company?.name || "Your company"}</strong>
+                  {session?.company?.gstNo && (
+                    <small>GSTIN {session.company.gstNo}</small>
+                  )}
+                </div>
+                <div className="doc-paper-type">
+                  {DOC_PAPER_TITLE[docType]}
+                  <small>{status === "draft" ? "Draft" : status}</small>
+                </div>
+              </header>
+              <div className="doc-paper-meta">
+                <div>
+                  <span>{isVendorDoc ? "Vendor" : "Bill to"}</span>
+                  <strong>
+                    {(() => {
+                      const party = partiesData.find(
+                        (p: any) => String(p.party_id ?? p.id) === partyId,
+                      );
+                      return (
+                        party?.company_name ??
+                        party?.party_name ??
+                        party?.name ??
+                        "Select a party"
+                      );
+                    })()}
+                  </strong>
+                </div>
+                <div>
+                  <span>Date</span>
+                  <strong>{docDate || "—"}</strong>
+                  {validUntil && (
+                    <>
+                      <span>
+                        {docType === "quotation" || docType === "proforma"
+                          ? "Valid until"
+                          : "Due"}
+                      </span>
+                      <strong>{validUntil}</strong>
+                    </>
+                  )}
+                </div>
+              </div>
+              <table className="doc-paper-lines">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Rate</th>
+                    <th>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineItems.filter((l) => l.item_id || l.description)
+                    .length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="doc-paper-empty">
+                        Add line items to see them here.
+                      </td>
+                    </tr>
+                  ) : (
+                    lineItems
+                      .filter((l) => l.item_id || l.description)
+                      .map((line, index) => {
+                        const item = itemsData.find(
+                          (i: any) =>
+                            String(i.item_id ?? i.id) === line.item_id,
+                        );
+                        const amount =
+                          line.quantity * line.unit_rate -
+                          calculateLineDiscount(
+                            line.quantity,
+                            line.unit_rate,
+                            line.discount_type,
+                            line.discount_value,
+                          );
+                        return (
+                          <tr key={`${line.item_id}-${index}`}>
+                            <td>
+                              {item?.item_name ?? line.description ?? "Item"}
+                              {line.hsn_code && (
+                                <small>HSN {line.hsn_code}</small>
+                              )}
+                            </td>
+                            <td>{line.quantity}</td>
+                            <td>{paperMoney(line.unit_rate)}</td>
+                            <td>{paperMoney(amount)}</td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
+              <dl className="doc-paper-totals">
+                <div>
+                  <dt>Subtotal</dt>
+                  <dd>{paperMoney(subtotal)}</dd>
+                </div>
+                <div>
+                  <dt>Tax (estimate)</dt>
+                  <dd>{paperMoney(estimatedTax)}</dd>
+                </div>
+                <div className="doc-paper-grand">
+                  <dt>Total</dt>
+                  <dd>{paperMoney(Math.round(grandTotal))}</dd>
+                </div>
+              </dl>
+              {(terms || notes) && (
+                <footer className="doc-paper-notes">
+                  {terms && (
+                    <p>
+                      <b>Terms:</b> {terms}
+                    </p>
+                  )}
+                  {notes && <p>{notes}</p>}
+                </footer>
+              )}
+            </div>
+            <p className="doc-paper-hint">
+              Tax is calculated by the server on save; the saved document is the
+              final copy.
+            </p>
+          </aside>
         </div>
 
         {/* Footer */}
