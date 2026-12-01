@@ -71,7 +71,12 @@ vi.mock("@/lib/auth/permissions", () => ({
 
 vi.mock("@altrex/ui", async () => {
   const React = await import("react");
+  const statusLabel = (status?: string | null) =>
+    status ? status.replaceAll("_", " ") : "";
   return {
+    statusLabel,
+    StatusPill: ({ status }: { status?: string | null }) =>
+      React.createElement("span", null, statusLabel(status)),
     Button: ({
       children,
       variant: _variant,

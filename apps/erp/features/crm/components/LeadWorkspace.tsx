@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBoard } from "@/components/shared/StatusBoard";
 import { permissions } from "@/config/permissions";
 import { crmApi } from "@/features/crm/api";
 import type { Lead, LeadActivity, NamedCrmRecord } from "@/features/crm/schema";
@@ -9,7 +10,7 @@ import { sessionHasPermission } from "@/lib/auth/permissions";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type FormField = {
   name: string;
@@ -379,6 +380,42 @@ const LEAD_STATUS_TRANSITIONS: Record<string, string[]> = {
   converted: [],
 };
 
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+/** Compact rupee amounts for tight spaces: 2.5Cr, 85L, 32K. */
+function compactInr(value: number) {
+  const abs = Math.abs(value);
+  if (abs >= 1e7) return `₹${(value / 1e7).toFixed(abs >= 1e8 ? 0 : 1)}Cr`;
+  if (abs >= 1e5) return `₹${(value / 1e5).toFixed(abs >= 1e6 ? 0 : 1)}L`;
+  if (abs >= 1e3) return `₹${Math.round(value / 1e3)}K`;
+  return inr.format(value);
+}
+
+function daysUntil(value?: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  date.setHours(0, 0, 0, 0);
+  return Math.round((date.getTime() - today.getTime()) / 86_400_000);
+}
+
+function followUpLabel(value?: string) {
+  const days = daysUntil(value);
+  if (days == null) return null;
+  if (days < 0) return { text: `Overdue ${-days}d`, tone: "bad" as const };
+  if (days === 0) return { text: "Due today", tone: "warn" as const };
+  if (days === 1) return { text: "Tomorrow", tone: undefined };
+  return { text: `In ${days} days`, tone: undefined };
+}
+
+const LEAD_VIEW_KEY = "altrex_leads_view";
+
 function titleCase(value: string | undefined) {
   return (value ?? "—")
     .replaceAll("_", " ")
@@ -414,6 +451,22 @@ export function LeadWorkspace() {
     [session],
   );
   const [tab, setTab] = useState<Tab>("leads");
+  const [leadView, setLeadView] = useState<"pipeline" | "table">("pipeline");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(LEAD_VIEW_KEY) === "table") setLeadView("table");
+    } catch {
+      // optional preference
+    }
+  }, []);
+  const chooseLeadView = (next: "pipeline" | "table") => {
+    setLeadView(next);
+    try {
+      localStorage.setItem(LEAD_VIEW_KEY, next);
+    } catch {
+      // optional preference
+    }
+  };
   const [dialog, setDialog] = useState<
     "lead" | "activity" | "source" | "industry" | null
   >(null);
@@ -486,6 +539,13 @@ export function LeadWorkspace() {
   const followUps = useMemo(
     () => records<Lead>(followUpsQuery.data),
     [followUpsQuery.data],
+  );
+  const dueToday = useMemo(
+    () =>
+      followUps.filter(
+        (lead) => (daysUntil(lead.next_follow_up_date) ?? 1) <= 0,
+      ),
+    [followUps],
   );
   const activities = useMemo(
     () => records<LeadActivity>(activitiesQuery.data),
@@ -676,6 +736,24 @@ export function LeadWorkspace() {
           <h1>Leads</h1>
           <p>Track prospects, conversations, and follow-up commitments.</p>
         </div>
+        {tab === "leads" && (
+          <fieldset className="view-toggle" aria-label="Lead view">
+            <button
+              type="button"
+              aria-pressed={leadView === "pipeline"}
+              onClick={() => chooseLeadView("pipeline")}
+            >
+              Pipeline
+            </button>
+            <button
+              type="button"
+              aria-pressed={leadView === "table"}
+              onClick={() => chooseLeadView("table")}
+            >
+              Table
+            </button>
+          </fieldset>
+        )}
         {tab === "leads" && hasPermission(permissions.leadsCreate) && (
           <Button
             onClick={() => {
@@ -737,207 +815,380 @@ export function LeadWorkspace() {
           </select>
         </label>
       )}
-      <section className="altrex-card altrex-table-wrap">
-        <table className="altrex-table">
-          <thead>
-            <tr>
-              {tab === "leads" ? (
-                <>
-                  <th>Company</th>
-                  <th>Contact</th>
-                  <th>Phone / Email</th>
-                  <th>Next follow-up</th>
-                  <th>Potential value</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </>
-              ) : tab === "follow-ups" ? (
-                <>
-                  <th>Company</th>
-                  <th>Contact</th>
-                  <th>Follow-up date</th>
-                  <th>Status</th>
-                </>
+      {tab === "leads" && leadView === "pipeline" ? (
+        <div className="lead-pipeline">
+          {hasPermission(permissions.followUpsRead) && (
+            <section className="today-strip" aria-label="Follow-ups due">
+              <h2>Today</h2>
+              {dueToday.length === 0 ? (
+                <span className="today-empty">
+                  No follow-ups due. You are up to date.
+                </span>
               ) : (
-                <>
-                  <th>Name</th>
-                </>
+                <ul>
+                  {dueToday.slice(0, 8).map((lead, index) => {
+                    const due = followUpLabel(lead.next_follow_up_date);
+                    return (
+                      <li key={lead.lead_id ?? index}>
+                        <strong>{lead.company_name}</strong>
+                        <span>{lead.contact_name}</span>
+                        {lead.phone && <span>{lead.phone}</span>}
+                        {due && (
+                          <span
+                            className={
+                              due.tone ? `money-${due.tone}` : undefined
+                            }
+                          >
+                            {due.text}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-            </tr>
-          </thead>
-          <tbody>
-            {tab === "leads" &&
-              leads.map((lead, index) => {
-                const id = lead.lead_id ?? index;
-                const allowedTransitions =
-                  LEAD_STATUS_TRANSITIONS[lead.status] ?? [];
-                return (
-                  <tr key={id}>
-                    <td>
-                      <strong>{lead.company_name}</strong>
-                      {lead.industry_id ? (
-                        <small style={{ display: "block" }}>
-                          {leadOptions.industry_id.find(
-                            (o) => o.value === String(lead.industry_id),
-                          )?.label ?? "Industry not found"}
-                        </small>
-                      ) : null}
-                    </td>
-                    <td>
-                      {lead.contact_name}
-                      {lead.designation ? (
-                        <small style={{ display: "block" }}>
-                          {lead.designation}
-                        </small>
-                      ) : null}
-                    </td>
-                    <td>
-                      {lead.phone ?? "—"}
-                      <small style={{ display: "block" }}>
-                        {lead.email ?? "—"}
-                      </small>
-                    </td>
-                    <td>{friendlyDate(lead.next_follow_up_date)}</td>
-                    <td>
-                      {lead.estimated_value == null
-                        ? "—"
-                        : new Intl.NumberFormat("en-IN", {
-                            style: "currency",
-                            currency: "INR",
-                            maximumFractionDigits: 0,
-                          }).format(lead.estimated_value)}
-                    </td>
-                    <td>
-                      <StatusPill status={lead.status} />
-                    </td>
-                    <td>
-                      <div
-                        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+            </section>
+          )}
+          <StatusBoard<Lead>
+            columns={[
+              { id: "new" },
+              { id: "contacted" },
+              { id: "qualified" },
+              { id: "lost", compact: true },
+              { id: "converted", compact: true },
+            ]}
+            items={leads}
+            getId={(lead) => String(lead.lead_id ?? lead.company_name)}
+            getStatus={(lead) => lead.status}
+            getTitle={(lead) => lead.company_name}
+            transitions={
+              hasPermission(permissions.leadsStatusUpdate)
+                ? LEAD_STATUS_TRANSITIONS
+                : {}
+            }
+            emptyLabel="No leads"
+            renderColumnSummary={(items) => {
+              const total = items.reduce(
+                (sum, lead) => sum + Number(lead.estimated_value ?? 0),
+                0,
+              );
+              return total > 0 ? `${compactInr(total)} potential` : null;
+            }}
+            renderConfirmFields={(to, value, setValue) =>
+              to === "lost" ? (
+                <label className="altrex-field">
+                  <span>Why was this lead lost? *</span>
+                  <textarea
+                    className="altrex-input"
+                    rows={3}
+                    value={value}
+                    placeholder="e.g. Chose another contractor on price"
+                    onChange={(event) => setValue(event.target.value)}
+                  />
+                </label>
+              ) : null
+            }
+            onMove={(lead, to, reason) => {
+              if (lead.lead_id == null) {
+                return Promise.reject(new Error("Lead has no ID"));
+              }
+              if (to === "lost" && !reason.trim()) {
+                return Promise.reject(new Error("a reason is required"));
+              }
+              return changeStatus.mutateAsync({
+                id: lead.lead_id,
+                status: to,
+                body:
+                  to === "lost" ? { lost_reason: reason.trim() } : undefined,
+              });
+            }}
+            renderCard={(lead) => {
+              const rating = String(lead.rating ?? "").toLowerCase();
+              const due = followUpLabel(lead.next_follow_up_date);
+              const industry = lead.industry_id
+                ? leadOptions.industry_id.find(
+                    (o) => o.value === String(lead.industry_id),
+                  )?.label
+                : undefined;
+              return (
+                <div className={`lead-card rating-${rating || "none"}`}>
+                  <div className="lead-card-head">
+                    <strong>{lead.company_name}</strong>
+                    <small>
+                      {[lead.contact_name, industry]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </div>
+                  <div className="lead-card-meta">
+                    {rating && (
+                      <span className="lead-rating">{titleCase(rating)}</span>
+                    )}
+                    {lead.estimated_value != null && (
+                      <b>{compactInr(Number(lead.estimated_value))}</b>
+                    )}
+                  </div>
+                  {due && (
+                    <small
+                      className={
+                        due.tone ? `money-${due.tone}` : "lead-card-muted"
+                      }
+                    >
+                      Follow-up: {due.text}
+                    </small>
+                  )}
+                  <div className="lead-card-actions">
+                    {lead.status === "qualified" &&
+                      lead.lead_id != null &&
+                      hasPermission(permissions.leadsConvert) && (
+                        <Button
+                          onClick={() => {
+                            if (
+                              lead.lead_id &&
+                              window.confirm(
+                                `Convert ${lead.company_name} into a customer?`,
+                              )
+                            )
+                              convertLead.mutate(lead.lead_id);
+                          }}
+                        >
+                          Convert to customer
+                        </Button>
+                      )}
+                    {lead.lead_id != null &&
+                      hasPermission(permissions.leadActivitiesRead) && (
+                        <button
+                          type="button"
+                          className="lead-card-link"
+                          onClick={() => setActiveLead(lead.lead_id ?? null)}
+                        >
+                          Activities
+                        </button>
+                      )}
+                    {hasPermission(permissions.leadsUpdate) && (
+                      <button
+                        type="button"
+                        className="lead-card-link"
+                        onClick={() => {
+                          setEditing(lead);
+                          setDialog("lead");
+                        }}
                       >
-                        {lead.lead_id != null &&
-                          hasPermission(permissions.leadActivitiesRead) && (
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }}
+          />
+        </div>
+      ) : (
+        <section className="altrex-card altrex-table-wrap">
+          <table className="altrex-table">
+            <thead>
+              <tr>
+                {tab === "leads" ? (
+                  <>
+                    <th>Company</th>
+                    <th>Contact</th>
+                    <th>Phone / Email</th>
+                    <th>Next follow-up</th>
+                    <th>Potential value</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </>
+                ) : tab === "follow-ups" ? (
+                  <>
+                    <th>Company</th>
+                    <th>Contact</th>
+                    <th>Follow-up date</th>
+                    <th>Status</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Name</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {tab === "leads" &&
+                leads.map((lead, index) => {
+                  const id = lead.lead_id ?? index;
+                  const allowedTransitions =
+                    LEAD_STATUS_TRANSITIONS[lead.status] ?? [];
+                  return (
+                    <tr key={id}>
+                      <td>
+                        <strong>{lead.company_name}</strong>
+                        {lead.industry_id ? (
+                          <small style={{ display: "block" }}>
+                            {leadOptions.industry_id.find(
+                              (o) => o.value === String(lead.industry_id),
+                            )?.label ?? "Industry not found"}
+                          </small>
+                        ) : null}
+                      </td>
+                      <td>
+                        {lead.contact_name}
+                        {lead.designation ? (
+                          <small style={{ display: "block" }}>
+                            {lead.designation}
+                          </small>
+                        ) : null}
+                      </td>
+                      <td>
+                        {lead.phone ?? "—"}
+                        <small style={{ display: "block" }}>
+                          {lead.email ?? "—"}
+                        </small>
+                      </td>
+                      <td>{friendlyDate(lead.next_follow_up_date)}</td>
+                      <td>
+                        {lead.estimated_value == null
+                          ? "—"
+                          : new Intl.NumberFormat("en-IN", {
+                              style: "currency",
+                              currency: "INR",
+                              maximumFractionDigits: 0,
+                            }).format(lead.estimated_value)}
+                      </td>
+                      <td>
+                        <StatusPill status={lead.status} />
+                      </td>
+                      <td>
+                        <div
+                          style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                        >
+                          {lead.lead_id != null &&
+                            hasPermission(permissions.leadActivitiesRead) && (
+                              <Button
+                                variant="outline"
+                                onClick={() =>
+                                  setActiveLead(lead.lead_id ?? null)
+                                }
+                              >
+                                Activities
+                              </Button>
+                            )}
+                          {hasPermission(permissions.leadsUpdate) && (
                             <Button
                               variant="outline"
-                              onClick={() =>
-                                setActiveLead(lead.lead_id ?? null)
-                              }
+                              onClick={() => {
+                                setEditing(lead);
+                                setDialog("lead");
+                              }}
                             >
-                              Activities
+                              Edit
                             </Button>
                           )}
-                        {hasPermission(permissions.leadsUpdate) && (
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              setEditing(lead);
-                              setDialog("lead");
-                            }}
-                          >
-                            Edit
-                          </Button>
-                        )}
-                        {hasPermission(permissions.leadsStatusUpdate) && (
-                          <select
-                            aria-label={`Change ${lead.company_name} status`}
-                            className="altrex-input"
-                            value=""
-                            onChange={(event) => {
-                              const status = event.target.value;
-                              if (!status || !lead.lead_id) return;
-                              const body =
-                                status === "lost"
-                                  ? {
-                                      lost_reason:
-                                        window.prompt(
-                                          "Why was this lead lost?",
-                                        ) ?? "",
-                                    }
-                                  : undefined;
-                              if (status !== "lost" || body?.lost_reason)
-                                changeStatus.mutate({
-                                  id: lead.lead_id,
-                                  status,
-                                  body,
-                                });
-                            }}
-                          >
-                            <option value="">Change status</option>
-                            {allowedTransitions.map((status) => (
-                              <option key={status} value={status}>
-                                {titleCase(status)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {lead.status === "qualified" &&
-                          hasPermission(permissions.leadsConvert) && (
+                          {hasPermission(permissions.leadsStatusUpdate) && (
+                            <select
+                              aria-label={`Change ${lead.company_name} status`}
+                              className="altrex-input"
+                              value=""
+                              onChange={(event) => {
+                                const status = event.target.value;
+                                if (!status || !lead.lead_id) return;
+                                const body =
+                                  status === "lost"
+                                    ? {
+                                        lost_reason:
+                                          window.prompt(
+                                            "Why was this lead lost?",
+                                          ) ?? "",
+                                      }
+                                    : undefined;
+                                if (status !== "lost" || body?.lost_reason)
+                                  changeStatus.mutate({
+                                    id: lead.lead_id,
+                                    status,
+                                    body,
+                                  });
+                              }}
+                            >
+                              <option value="">Change status</option>
+                              {allowedTransitions.map((status) => (
+                                <option key={status} value={status}>
+                                  {titleCase(status)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {lead.status === "qualified" &&
+                            hasPermission(permissions.leadsConvert) && (
+                              <Button
+                                onClick={() => {
+                                  if (
+                                    lead.lead_id &&
+                                    window.confirm(
+                                      `Convert ${lead.company_name} into a customer?`,
+                                    )
+                                  )
+                                    convertLead.mutate(lead.lead_id);
+                                }}
+                              >
+                                Convert
+                              </Button>
+                            )}
+                          {hasPermission(permissions.leadsDelete) && (
                             <Button
+                              variant="outline"
                               onClick={() => {
                                 if (
                                   lead.lead_id &&
-                                  window.confirm(
-                                    `Convert ${lead.company_name} into a customer?`,
-                                  )
+                                  window.confirm(`Remove ${lead.company_name}?`)
                                 )
-                                  convertLead.mutate(lead.lead_id);
+                                  deleteLead.mutate(lead.lead_id);
                               }}
                             >
-                              Convert
+                              Delete
                             </Button>
                           )}
-                        {hasPermission(permissions.leadsDelete) && (
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              if (
-                                lead.lead_id &&
-                                window.confirm(`Remove ${lead.company_name}?`)
-                              )
-                                deleteLead.mutate(lead.lead_id);
-                            }}
-                          >
-                            Delete
-                          </Button>
-                        )}
-                      </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              {tab === "follow-ups" &&
+                followUps.map((lead, index) => (
+                  <tr key={lead.lead_id ?? index}>
+                    <td>{lead.company_name}</td>
+                    <td>{lead.contact_name}</td>
+                    <td>{friendlyDate(lead.next_follow_up_date)}</td>
+                    <td>
+                      <StatusPill status={lead.status} />
                     </td>
                   </tr>
-                );
-              })}
-            {tab === "follow-ups" &&
-              followUps.map((lead, index) => (
-                <tr key={lead.lead_id ?? index}>
-                  <td>{lead.company_name}</td>
-                  <td>{lead.contact_name}</td>
-                  <td>{friendlyDate(lead.next_follow_up_date)}</td>
-                  <td>
-                    <StatusPill status={lead.status} />
+                ))}
+              {(tab === "sources" || tab === "industries") &&
+                (visibleRecords as NamedCrmRecord[]).map((item, index) => (
+                  <tr
+                    key={
+                      item.id ??
+                      item.lead_source_id ??
+                      item.industry_id ??
+                      index
+                    }
+                  >
+                    <td>{item.source_name ?? item.industry_name ?? "—"}</td>
+                  </tr>
+                ))}
+              {!visibleRecords.length && (
+                <tr>
+                  <td
+                    colSpan={tab === "leads" ? 7 : tab === "follow-ups" ? 4 : 1}
+                    style={{ textAlign: "center", padding: 28 }}
+                  >
+                    No {tab} to show.
                   </td>
                 </tr>
-              ))}
-            {(tab === "sources" || tab === "industries") &&
-              (visibleRecords as NamedCrmRecord[]).map((item, index) => (
-                <tr
-                  key={
-                    item.id ?? item.lead_source_id ?? item.industry_id ?? index
-                  }
-                >
-                  <td>{item.source_name ?? item.industry_name ?? "—"}</td>
-                </tr>
-              ))}
-            {!visibleRecords.length && (
-              <tr>
-                <td
-                  colSpan={tab === "leads" ? 7 : tab === "follow-ups" ? 4 : 1}
-                  style={{ textAlign: "center", padding: 28 }}
-                >
-                  No {tab} to show.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </section>
+              )}
+            </tbody>
+          </table>
+        </section>
+      )}
       {activeLead != null && (
         <section className="altrex-card" style={{ marginTop: 16 }}>
           <div className="altrex-page-header">

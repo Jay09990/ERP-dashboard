@@ -1,12 +1,21 @@
 "use client";
 
+import { StatusBoard } from "@/components/shared/StatusBoard";
 import { projectApi } from "@/features/projects/api";
 import { useProjectHeaderLookups } from "@/features/projects/lookups";
 import type { Project, ProjectStatus } from "@/features/projects/schema";
 import { Button, TableSkeleton } from "@altrex/ui";
-import { ArrowRight, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Columns3,
+  List,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   EntityFormDialog,
   type FieldDefinition,
@@ -225,7 +234,12 @@ const projectFields: FieldDefinition[] = [
         min: 0,
         max: 100,
       },
-      { name: "payment_amount", label: "Payment amount", type: "number", min: 0 },
+      {
+        name: "payment_amount",
+        label: "Payment amount",
+        type: "number",
+        min: 0,
+      },
       { name: "sort_order", label: "Order", type: "number", min: 1 },
       {
         name: "status",
@@ -290,7 +304,94 @@ function statusLabel(value: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const VIEW_KEY = "altrex_projects_view";
+
+function ProjectCard({
+  project,
+  id,
+  customer,
+}: {
+  project: Project;
+  id: string | number | undefined;
+  customer: string;
+}) {
+  const progress = Math.max(
+    0,
+    Math.min(100, Number(project.progress_percent ?? 0)),
+  );
+  const estimate = Number(project.estimated_cost ?? 0);
+  const actual = Number(project.actual_cost ?? 0);
+  const budgetUsed =
+    estimate > 0 ? Math.round((actual / estimate) * 100) : null;
+  const overBudget = budgetUsed != null && budgetUsed > 100;
+  const end = project.planned_end_date
+    ? new Date(project.planned_end_date)
+    : null;
+  const overdue =
+    end != null &&
+    !Number.isNaN(end.getTime()) &&
+    end.getTime() < Date.now() &&
+    !["completed", "closed", "cancelled"].includes(project.status);
+  return (
+    <div className={`project-card ${overBudget || overdue ? "is-risk" : ""}`}>
+      <div className="project-card-head">
+        <strong>{project.project_name}</strong>
+        <small>
+          {project.project_code ?? (id != null ? `Project ${id}` : "")}
+        </small>
+        <small>{customer}</small>
+      </div>
+      <div className="project-card-meter" title={`${progress}% complete`}>
+        <span>Progress</span>
+        <div className="meter">
+          <i style={{ width: `${progress}%` }} />
+        </div>
+        <b>{progress}%</b>
+      </div>
+      {budgetUsed != null && (
+        <div
+          className={`project-card-meter ${overBudget ? "is-over" : ""}`}
+          title={`${money(actual)} of ${money(estimate)} estimated cost`}
+        >
+          <span>Budget</span>
+          <div className="meter">
+            <i style={{ width: `${Math.min(100, budgetUsed)}%` }} />
+          </div>
+          <b>{budgetUsed}%</b>
+        </div>
+      )}
+      <div className="project-card-foot">
+        <span className={overdue ? "money-bad" : undefined}>
+          {overdue ? "Past due " : "Ends "}
+          {dateLabel(project.planned_end_date)}
+        </span>
+        {id != null && (
+          <Link href={`/projects/${id}`} className="project-card-open">
+            Open <ArrowRight size={12} />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProjectList() {
+  const [view, setView] = useState<"board" | "table">("board");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(VIEW_KEY) === "table") setView("table");
+    } catch {
+      // view preference is optional
+    }
+  }, []);
+  const chooseView = (next: "board" | "table") => {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // view preference is optional
+    }
+  };
   const [status, setStatus] = useState("");
   const [partyId, setPartyId] = useState("");
   const [dialog, setDialog] = useState<"create" | "from-order" | "edit" | null>(
@@ -315,6 +416,12 @@ export function ProjectList() {
   const updateProject = projectApi.useUpdate();
   const deleteProject = projectApi.useDelete();
   const changeStatus = projectApi.useChangeStatus();
+  const customerName = (project: Project) =>
+    project.party_name ??
+    lookups.options.party_id?.find(
+      (option) => option.value === String(project.party_id),
+    )?.label ??
+    "—";
 
   const closeDialog = () => {
     setDialog(null);
@@ -366,6 +473,22 @@ export function ProjectList() {
           <p>Plan delivery, manage project execution, and track financials.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <fieldset className="view-toggle" aria-label="Project view">
+            <button
+              type="button"
+              aria-pressed={view === "board"}
+              onClick={() => chooseView("board")}
+            >
+              <Columns3 size={14} /> Board
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "table"}
+              onClick={() => chooseView("table")}
+            >
+              <List size={14} /> Table
+            </button>
+          </fieldset>
           <Button variant="outline" onClick={() => projectsQuery.refetch()}>
             <RefreshCw size={15} /> Refresh
           </Button>
@@ -426,6 +549,60 @@ export function ProjectList() {
         <TableSkeleton columns={7} message="Loading projects..." />
       ) : projectsQuery.error ? (
         <MutationError error={projectsQuery.error} />
+      ) : view === "board" ? (
+        <StatusBoard<Project>
+          columns={statuses
+            .filter((value) => !status || value === status)
+            .map((value) => ({
+              id: value,
+              compact: ["on_hold", "delayed", "closed", "cancelled"].includes(
+                value,
+              ),
+            }))}
+          items={projects}
+          getId={(project) =>
+            String(
+              recordId(project as unknown as Record<string, unknown>, [
+                "project_id",
+                "id",
+              ]) ?? project.project_name,
+            )
+          }
+          getStatus={(project) => project.status}
+          getTitle={(project) => project.project_name}
+          transitions={transitions}
+          confirmStatuses={["cancelled", "closed"]}
+          emptyLabel="No projects"
+          renderColumnSummary={(items) =>
+            items.length > 0
+              ? money(
+                  items.reduce(
+                    (sum, project) => sum + Number(project.contract_value ?? 0),
+                    0,
+                  ),
+                )
+              : null
+          }
+          renderCard={(project) => (
+            <ProjectCard
+              project={project}
+              id={recordId(project as unknown as Record<string, unknown>, [
+                "project_id",
+                "id",
+              ])}
+              customer={customerName(project)}
+            />
+          )}
+          onMove={(project, to) => {
+            const id = recordId(project as unknown as Record<string, unknown>, [
+              "project_id",
+              "id",
+            ]);
+            if (id == null)
+              return Promise.reject(new Error("Project has no ID"));
+            return changeStatus.mutateAsync({ id, status: to });
+          }}
+        />
       ) : (
         <div className="altrex-card altrex-table-wrap">
           <table className="altrex-table">
@@ -458,12 +635,7 @@ export function ProjectList() {
                         {project.project_code ?? `Project #${id ?? "—"}`}
                       </small>
                     </td>
-                    <td>
-                      {project.party_name ??
-                        (project.party_id == null
-                          ? "—"
-                          : `Customer #${project.party_id}`)}
-                    </td>
+                    <td>{customerName(project)}</td>
                     <td>
                       {dateLabel(project.start_date)} –{" "}
                       {dateLabel(project.planned_end_date)}

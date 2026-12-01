@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBoard } from "@/components/shared/StatusBoard";
 import { exportToCSV } from "@/lib/export-csv";
 import { Button, DataTable, TableSkeleton } from "@altrex/ui";
 import {
@@ -13,7 +14,8 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowRight as RouteArrow } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { transferApi } from "../api";
 import type { StockTransfer } from "../schema";
 import { TransferFormDrawer } from "./TransferFormDrawer";
@@ -49,7 +51,32 @@ function notifyError(err: unknown, fallback: string) {
   alert(message);
 }
 
+const TRANSFER_TRANSITIONS: Record<string, string[]> = {
+  draft: ["in_transit", "cancelled"],
+  in_transit: ["completed", "cancelled"],
+  completed: [],
+  cancelled: [],
+};
+
+const TRANSFER_VIEW_KEY = "altrex_transfers_view";
+
 export function TransferList() {
+  const [view, setView] = useState<"board" | "table">("board");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(TRANSFER_VIEW_KEY) === "table") setView("table");
+    } catch {
+      // optional preference
+    }
+  }, []);
+  const chooseView = (next: "board" | "table") => {
+    setView(next);
+    try {
+      localStorage.setItem(TRANSFER_VIEW_KEY, next);
+    } catch {
+      // optional preference
+    }
+  };
   const {
     data: responseData,
     isLoading,
@@ -63,8 +90,11 @@ export function TransferList() {
 
   const { mutate: createTransfer, isPending: isCreating } =
     transferApi.useCreate();
-  const { mutate: updateStatus, isPending: isUpdatingStatus } =
-    transferApi.useUpdateStatus();
+  const {
+    mutate: updateStatus,
+    mutateAsync: updateStatusAsync,
+    isPending: isUpdatingStatus,
+  } = transferApi.useUpdateStatus();
   const { mutate: deleteTransfer, isPending: isDeleting } =
     transferApi.useDelete();
 
@@ -419,7 +449,30 @@ export function TransferList() {
             Manage and track inter-warehouse inventory dispatch and receipt.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "10px",
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <fieldset className="view-toggle" aria-label="Transfer view">
+            <button
+              type="button"
+              aria-pressed={view === "board"}
+              onClick={() => chooseView("board")}
+            >
+              Board
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "table"}
+              onClick={() => chooseView("table")}
+            >
+              Table
+            </button>
+          </fieldset>
           <Button variant="outline" onClick={() => refetch()}>
             <RefreshCw size={15} />
             Refresh
@@ -503,6 +556,60 @@ export function TransferList() {
         <div className="altrex-table-state altrex-table-state-error">
           Failed to load stock transfer data from backend server.
         </div>
+      ) : view === "board" ? (
+        <StatusBoard<StockTransfer>
+          columns={[
+            { id: "draft" },
+            { id: "in_transit" },
+            { id: "completed" },
+            { id: "cancelled", compact: true },
+          ]}
+          items={filteredTransfers}
+          getId={(t) => String(getId(t) ?? t.transfer_no)}
+          getStatus={(t) => (t.status || "draft").toLowerCase()}
+          getTitle={(t) => t.transfer_no || `Transfer ${getId(t) ?? ""}`}
+          transitions={TRANSFER_TRANSITIONS}
+          confirmStatuses={["in_transit", "completed", "cancelled"]}
+          renderConfirmFields={(to) =>
+            to === "completed" ? (
+              <p style={{ margin: 0, color: "var(--altrex-muted)" }}>
+                Completing moves the stock into the destination warehouse.
+              </p>
+            ) : to === "in_transit" ? (
+              <p style={{ margin: 0, color: "var(--altrex-muted)" }}>
+                Stock leaves the source warehouse and is marked as in transit.
+              </p>
+            ) : null
+          }
+          emptyLabel="No transfers"
+          onMove={(t, to) => {
+            const id = getId(t);
+            if (id == null)
+              return Promise.reject(new Error("Transfer has no ID"));
+            return updateStatusAsync({ id, status: to });
+          }}
+          renderCard={(t) => {
+            const count = Array.isArray(t.itemsDetails)
+              ? t.itemsDetails.length
+              : 0;
+            return (
+              <div className="transfer-card">
+                <strong>{t.transfer_no || `Transfer ${getId(t) ?? ""}`}</strong>
+                <div className="transfer-route">
+                  <span>{t.from_warehouse_name || "Source warehouse"}</span>
+                  <RouteArrow size={13} aria-label="to" />
+                  <span>{t.to_warehouse_name || "Destination warehouse"}</span>
+                </div>
+                <small>
+                  {count} item{count === 1 ? "" : "s"}
+                  {t.transfer_date
+                    ? ` · ${String(t.transfer_date).slice(0, 10)}`
+                    : ""}
+                </small>
+              </div>
+            );
+          }}
+        />
       ) : (
         <DataTable
           columns={columns.map((c) => ({

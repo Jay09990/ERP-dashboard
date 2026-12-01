@@ -28,6 +28,7 @@ import {
   getDocumentDrafts,
   saveDocumentDraft,
 } from "../document-drafts";
+import { DocumentChain } from "./DocumentChain";
 import {
   DocumentForm,
   type DocumentFormDraft,
@@ -1957,6 +1958,7 @@ export function DocumentList({
 
           {/* Right Column: Inline Document Preview Pane */}
           <div style={{ flex: 1, minWidth: 0 }}>
+            <DocumentChain docType={docType} doc={previewDoc} />
             <DocumentPreviewModal
               inline
               doc={previewDoc}

@@ -42,6 +42,58 @@ function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   return [];
 }
 
+/** Stock as a level bar with the reorder point marked: green with headroom,
+ *  amber when getting close, red at or below the reorder level. */
+function StockLevel({
+  quantity,
+  reorder,
+  unit,
+}: {
+  quantity: number;
+  reorder: number;
+  unit: string;
+}) {
+  const hasReorder = reorder > 0;
+  const scale = Math.max(quantity, hasReorder ? reorder * 2.5 : quantity, 1);
+  const tone = !hasReorder
+    ? "neutral"
+    : quantity <= reorder
+      ? "bad"
+      : quantity <= reorder * 1.5
+        ? "warn"
+        : "good";
+  const label = !hasReorder
+    ? "No reorder level set"
+    : tone === "bad"
+      ? `Reorder now (level ${reorder.toLocaleString("en-IN")})`
+      : tone === "warn"
+        ? `Close to reorder level ${reorder.toLocaleString("en-IN")}`
+        : `Reorder at ${reorder.toLocaleString("en-IN")}`;
+  return (
+    <div className={`stock-level tone-${tone}`}>
+      <div className="stock-level-top">
+        <strong>
+          {quantity.toLocaleString("en-IN")} {unit}
+        </strong>
+        <small>{label}</small>
+      </div>
+      <div
+        className="stock-level-bar"
+        role="img"
+        aria-label={`${quantity} ${unit} in stock. ${label}.`}
+      >
+        <i style={{ width: `${Math.min(100, (quantity / scale) * 100)}%` }} />
+        {hasReorder && (
+          <span
+            className="stock-level-marker"
+            style={{ left: `${Math.min(100, (reorder / scale) * 100)}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function StockSummaryView() {
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -100,8 +152,8 @@ export function StockSummaryView() {
   const lowStockCount = useMemo(() => {
     return filteredStock.filter((curr) => {
       const qty = Number(curr.current_stock ?? curr.quantity ?? 0);
-      const minLevel = Number(curr.reorder_level ?? 5);
-      return qty <= minLevel;
+      const minLevel = Number(curr.reorder_level ?? 0);
+      return minLevel > 0 && qty <= minLevel;
     }).length;
   }, [filteredStock]);
 
@@ -193,45 +245,13 @@ export function StockSummaryView() {
     {
       key: "current_stock" as const,
       label: "Current Stock Quantity",
-      render: (s: StockSummary) => {
-        const qty = Number(s.current_stock ?? s.quantity ?? 0);
-        const minLevel = Number(s.reorder_level ?? 5);
-        const isLow = qty <= minLevel;
-        const uomStr = s.uom || s.unit_name || "NOS";
-
-        return (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span
-              style={{
-                fontWeight: 700,
-                fontSize: "14px",
-                color: isLow ? "#ef4444" : "var(--altrex-text, #0f172a)",
-              }}
-            >
-              {qty.toLocaleString("en-IN")} {uomStr}
-            </span>
-            {isLow && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: "2px 6px",
-                  borderRadius: "4px",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  backgroundColor: "rgba(239, 68, 68, 0.1)",
-                  color: "#ef4444",
-                  border: "1px solid rgba(239, 68, 68, 0.2)",
-                }}
-              >
-                <AlertTriangle size={11} />
-                Low Stock
-              </span>
-            )}
-          </div>
-        );
-      },
+      render: (s: StockSummary) => (
+        <StockLevel
+          quantity={Number(s.current_stock ?? s.quantity ?? 0)}
+          reorder={Number(s.reorder_level ?? 0)}
+          unit={s.uom || s.unit_name || ""}
+        />
+      ),
     },
   ];
 
