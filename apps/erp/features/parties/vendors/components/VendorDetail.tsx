@@ -12,6 +12,7 @@ import {
   Phone,
   User,
 } from "lucide-react";
+import { PartyInsights } from "@/features/parties/shared/components/PartyInsights";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -99,7 +100,10 @@ export function VendorDetail({ id }: VendorDetailProps) {
         </button>
       </div>
 
+      <PartyInsights kind="vendor" partyId={String(id)} />
+
       <div
+        className="party-detail-grid"
         style={{
           display: "grid",
           gridTemplateColumns: "1fr 340px",

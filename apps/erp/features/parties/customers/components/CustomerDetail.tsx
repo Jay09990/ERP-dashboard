@@ -13,6 +13,7 @@ import {
   Phone,
   User,
 } from "lucide-react";
+import { PartyInsights } from "@/features/parties/shared/components/PartyInsights";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -103,7 +104,10 @@ export function CustomerDetail({ id }: CustomerDetailProps) {
         </button>
       </div>
 
+      <PartyInsights kind="customer" partyId={String(id)} />
+
       <div
+        className="party-detail-grid"
         style={{
           display: "grid",
           gridTemplateColumns: "1fr 340px",
@@ -645,26 +649,6 @@ export function CustomerDetail({ id }: CustomerDetailProps) {
                 </span>
               </div>
             </div>
-          </div>
-
-          {/* Quick Links */}
-          <div className="altrex-card">
-            <h3
-              style={{
-                margin: "0 0 12px",
-                fontSize: 14,
-                fontWeight: 800,
-                color: "var(--altrex-text)",
-              }}
-            >
-              Related Documents
-            </h3>
-            <p
-              style={{ margin: 0, fontSize: 12, color: "var(--altrex-muted)" }}
-            >
-              Quotations, Sales Orders, and Invoices linked to this customer
-              will appear here once those modules are available.
-            </p>
           </div>
         </div>
       </div>

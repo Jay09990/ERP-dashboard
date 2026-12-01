@@ -21,6 +21,8 @@ export {
 } from "./components";
 export type { StatusTone } from "./components";
 export { LoadingState, TableSkeleton } from "./components/loading";
+export { BentoGrid, BentoTile } from "./bento";
+export type { BentoSize } from "./bento";
 
 // cn utility (re-exported so consumers can use it without a separate import)
 export { cn } from "./lib/utils";

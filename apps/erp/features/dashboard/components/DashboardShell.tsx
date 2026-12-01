@@ -31,7 +31,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useDashboardOverview } from "../hooks/use-dashboard-overview";
+import { SetupChecklist } from "@/features/guide/components/SetupChecklist";
+import {
+  type MoneyFlowStage,
+  useDashboardOverview,
+} from "../hooks/use-dashboard-overview";
 import { formatINR } from "../utils";
 
 const currencyTick = (value: number) =>
@@ -62,6 +66,41 @@ function Panel({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Quoted -> ordered -> invoiced -> collected, each bar scaled to the largest
+ * stage so a drop-off between stages shows where money is waiting.
+ */
+function MoneyFlow({
+  stages,
+  money,
+}: {
+  stages: MoneyFlowStage[];
+  money: (value: number) => string;
+}) {
+  const max = Math.max(1, ...stages.map((s) => s.amount));
+  return (
+    <ol className="money-flow">
+      {stages.map((stage, index) => (
+        <li key={stage.key} className={`money-flow-stage is-${stage.key}`}>
+          <Link href={stage.href}>
+            <span className="money-flow-label">
+              {stage.label}
+              {index < stages.length - 1 && (
+                <ArrowRight size={12} aria-hidden="true" />
+              )}
+            </span>
+            <strong>{money(stage.amount)}</strong>
+            <span className="money-flow-bar" aria-hidden="true">
+              <i style={{ width: `${(stage.amount / max) * 100}%` }} />
+            </span>
+            <small>{stage.note}</small>
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -160,6 +199,8 @@ export function DashboardShell() {
         </output>
       )}
 
+      <SetupChecklist variant="dashboard" />
+
       <section className="dashboard-metrics" aria-label="Key business figures">
         <Metric
           icon={CircleDollarSign}
@@ -210,6 +251,14 @@ export function DashboardShell() {
           href="/inventory/stock"
         />
       </section>
+
+      <Panel
+        title="Where your money is"
+        detail="Open quotations and orders, then invoices and what has been collected"
+        className="dashboard-flow-panel"
+      >
+        <MoneyFlow stages={data.moneyFlow} money={money} />
+      </Panel>
 
       <section className="dashboard-main-grid">
         <Panel

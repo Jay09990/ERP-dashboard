@@ -1,4 +1,5 @@
 import {
+  Route,
   ArrowRightLeft,
   BookOpen,
   Boxes,
@@ -190,6 +191,12 @@ export const navigationConfig: NavParentItem[] = [
         label: "Site Issues",
         href: "/procurement/site-issues",
         icon: Truck,
+      },
+      {
+        id: "project-materials",
+        label: "Material Journey",
+        href: "/procurement/materials",
+        icon: Route,
       },
       {
         id: "project-equipment",

@@ -23,45 +23,8 @@ import {
   Ruler,
   Target,
 } from "lucide-react";
+import { SetupChecklist } from "@/features/guide/components/SetupChecklist";
 import Link from "next/link";
-
-const metricSummary = [
-  {
-    label: "Organization & HR",
-    count: 5,
-    foot: "5 masters",
-    tone: "blue",
-    icon: Network,
-  },
-  {
-    label: "Financial & Banking",
-    count: 6,
-    foot: "6 masters",
-    tone: "green",
-    icon: Coins,
-  },
-  {
-    label: "Tax & Measurement",
-    count: 3,
-    foot: "3 masters",
-    tone: "amber",
-    icon: Percent,
-  },
-  {
-    label: "Locations",
-    count: 3,
-    foot: "3 masters",
-    tone: "cyan",
-    icon: Globe,
-  },
-  {
-    label: "Document Numbering",
-    count: 2,
-    foot: "2 masters",
-    tone: "violet",
-    icon: Hash,
-  },
-];
 
 const masterGroups = [
   {
@@ -155,23 +118,7 @@ export function MastersOverview() {
         </div>
       </header>
 
-      <section className="dashboard-metrics" aria-label="Master categories summary">
-        {metricSummary.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <div key={metric.label} className="dashboard-metric dashboard-panel">
-              <div className="dashboard-metric-top">
-                <span>{metric.label}</span>
-                <i className={`dashboard-icon ${metric.tone}`}>
-                  <Icon size={17} />
-                </i>
-              </div>
-              <strong>{metric.count}</strong>
-              <small>{metric.foot}</small>
-            </div>
-          );
-        })}
-      </section>
+      <SetupChecklist />
 
       <section className="dashboard-main-grid">
         {masterGroups.map((group) => (

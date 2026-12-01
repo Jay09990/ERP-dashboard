@@ -38,8 +38,19 @@ export type DashboardActivityItem = {
   amountLabel?: string;
 };
 
+export type MoneyFlowStage = {
+  key: "quoted" | "ordered" | "invoiced" | "collected";
+  label: string;
+  amount: number;
+  count: number;
+  href: string;
+  /** Plain-language note on what is waiting at this stage. */
+  note: string;
+};
+
 export type DashboardOverview = {
   isLoading: boolean;
+  moneyFlow: MoneyFlowStage[];
   hasError: boolean;
   monthlySales: number;
   monthlySalesLabel: string;
@@ -411,9 +422,79 @@ export function useDashboardOverview(): DashboardOverview {
 
     // Quotations & Challans Quick Counts
     let activeQuotations = 0;
+    let quotedValue = 0;
     for (const q of quotations) {
-      if (isActiveQuotation(q)) activeQuotations++;
+      if (isActiveQuotation(q)) {
+        activeQuotations++;
+        quotedValue += getDocumentAmount(q);
+      }
     }
+
+    // Money flow: open quotes -> open orders -> invoiced -> collected.
+    let orderedValue = 0;
+    let openOrders = 0;
+    for (const order of salesOrders) {
+      const status = String(order.status ?? "").toLowerCase();
+      if (CLOSED.has(status) || status === "completed" || status === "invoiced")
+        continue;
+      openOrders++;
+      orderedValue += getDocumentAmount(order);
+    }
+    let invoicedValue = 0;
+    let collectedValue = 0;
+    let liveInvoices = 0;
+    let collectedCount = 0;
+    for (const doc of invoices) {
+      const status = String(doc.status ?? "").toLowerCase();
+      if (CLOSED.has(status)) continue;
+      liveInvoices++;
+      const amount = getDocumentAmount(doc);
+      invoicedValue += amount;
+      const paid = PAID.has(status)
+        ? amount
+        : Math.min(
+            amount,
+            toNumber(doc.paid_amount ?? doc.amount_paid ?? doc.received_amount),
+          );
+      collectedValue += paid;
+      if (paid > 0) collectedCount++;
+    }
+    const moneyFlow: MoneyFlowStage[] = [
+      {
+        key: "quoted",
+        label: "Quoted",
+        amount: quotedValue,
+        count: activeQuotations,
+        href: "/sales/quotations",
+        note: `${activeQuotations} open quotation${activeQuotations === 1 ? "" : "s"}`,
+      },
+      {
+        key: "ordered",
+        label: "Ordered",
+        amount: orderedValue,
+        count: openOrders,
+        href: "/sales/orders",
+        note: `${openOrders} order${openOrders === 1 ? "" : "s"} to deliver or bill`,
+      },
+      {
+        key: "invoiced",
+        label: "Invoiced",
+        amount: invoicedValue,
+        count: liveInvoices,
+        href: "/sales/invoices",
+        note: `${formatINR(Math.max(0, invoicedValue - collectedValue))} still to collect`,
+      },
+      {
+        key: "collected",
+        label: "Collected",
+        amount: collectedValue,
+        count: collectedCount,
+        href: "/sales/invoices",
+        note: invoicedValue
+          ? `${Math.round((collectedValue / invoicedValue) * 100)}% of invoiced`
+          : "Nothing invoiced yet",
+      },
+    ];
 
     let pendingDeliveries = 0;
     for (const c of challans) {
@@ -462,6 +543,7 @@ export function useDashboardOverview(): DashboardOverview {
     return {
       isLoading,
       hasError,
+      moneyFlow,
       monthlySales,
       monthlySalesLabel: formatINR(monthlySales),
       monthlySalesCount,
