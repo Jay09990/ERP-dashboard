@@ -1,5 +1,6 @@
 "use client";
 
+import { AttendanceHeatmap, WhoIsInToday } from "./AttendanceHeatmap";
 import { hrmsApi } from "@/features/hrms/api";
 import type {
   AttendanceRecord,
@@ -752,6 +753,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
 
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
+        <section className="altrex-card whos-in-card">
+          <h2>Who's in today</h2>
+          <WhoIsInToday employees={employees} />
+        </section>
+      )}
+
+      {activeTab === "overview" && (
         <div
           style={{
             display: "grid",
@@ -1150,6 +1158,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             </div>
           </div>
 
+          <AttendanceHeatmap employees={employees} />
+
+          <h3 className="hrms-subhead">Attendance log</h3>
           <div className="altrex-table-wrap">
             <table className="altrex-table" style={{ width: "100%" }}>
               <thead>

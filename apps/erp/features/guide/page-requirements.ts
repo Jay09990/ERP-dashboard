@@ -219,6 +219,20 @@ export const pageRequirements: Record<string, PageRequirement> = {
     notes: ["Draft → Approved, or Cancelled."],
     guide: "procurement",
   },
+  "/procurement/materials": {
+    creates: "a material journey",
+    heading: "What feeds this view",
+    needs: [L.projects, L.items, L.warehouses],
+    steps: [
+      "Add material lines to the project's BOQ.",
+      "Raise and approve requisitions for those items.",
+      "Approve goods receipts so stock is available, then issue it to site.",
+    ],
+    notes: [
+      "Each item shows planned → requested → issued → consumed, and the next action.",
+    ],
+    guide: "procurement",
+  },
   "/procurement/grn": {
     creates: "a goods receipt (GRN)",
     needs: [

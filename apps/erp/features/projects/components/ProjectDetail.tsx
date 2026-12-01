@@ -20,6 +20,8 @@ import { Button, LoadingState } from "@altrex/ui";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { MaterialJourney } from "./MaterialJourney";
+import { ProjectCockpit } from "./ProjectCockpit";
 import {
   EntityFormDialog,
   type FieldDefinition,
@@ -34,6 +36,7 @@ type Section =
   | "overview"
   | "sites"
   | "boq"
+  | "materials"
   | "milestones"
   | "tasks"
   | "manpower"
@@ -309,6 +312,7 @@ const sectionLabels: Record<Section, string> = {
   overview: "Overview",
   sites: "Sites",
   boq: "BOQ & budget",
+  materials: "Material journey",
   milestones: "Milestones",
   tasks: "Tasks",
   manpower: "Manpower logs",
@@ -754,64 +758,13 @@ export function ProjectDetail({ id }: { id: string }) {
 
       {section === "overview" ? (
         <>
-          <div className="project-financial-grid">
-            {(
-              [
-                [
-                  "Contract value",
-                  financials?.contract_value ?? project.contract_value,
-                  "plain",
-                ],
-                [
-                  "Estimated cost",
-                  financials?.estimated_cost ?? project.estimated_cost,
-                  "plain",
-                ],
-                [
-                  "Actual cost",
-                  financials?.actual_cost ?? project.actual_cost,
-                  "plain",
-                ],
-                // API: variance = actual − estimate, so negative means under budget.
-                ["Cost variance", financials?.cost_variance, "variance"],
-                ["Billed amount", financials?.billed_amount, "plain"],
-                ["Received amount", financials?.received_amount, "plain"],
-                ["Outstanding", financials?.outstanding_amount, "outstanding"],
-                ["Expected profit", financials?.expected_profit, "profit"],
-                ["Current profit", financials?.current_profit, "profit"],
-              ] as const
-            ).map(([label, raw, kind]) => {
-              const amount = raw == null ? null : Number(raw);
-              let tone: "good" | "bad" | "warn" | undefined;
-              let hint: string | undefined;
-              if (amount != null && Number.isFinite(amount) && amount !== 0) {
-                if (kind === "variance") {
-                  tone = amount > 0 ? "bad" : "good";
-                  hint = amount > 0 ? "Over budget" : "Under budget";
-                } else if (kind === "profit") {
-                  tone = amount > 0 ? "good" : "bad";
-                  hint = amount > 0 ? undefined : "Loss";
-                } else if (kind === "outstanding" && amount > 0) {
-                  tone = "warn";
-                  hint = "Still to collect";
-                }
-              }
-              return (
-                <div className="altrex-card" key={label}>
-                  <span className="altrex-eyebrow">{label}</span>
-                  <strong
-                    className={tone ? `money-${tone}` : undefined}
-                    style={{ display: "block", fontSize: 20 }}
-                  >
-                    {amount == null ? "—" : currency(amount)}
-                  </strong>
-                  {hint && (
-                    <small className={`money-hint money-${tone}`}>{hint}</small>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <ProjectCockpit
+            project={projectRecord}
+            financials={financials as Record<string, unknown> | null}
+            boqItems={childRows(projectRecord, sectionKeys.boq ?? [])}
+            milestones={childRows(projectRecord, sectionKeys.milestones ?? [])}
+            onOpenSection={setSection}
+          />
           {financialsQuery.error && (
             <MutationError error={financialsQuery.error} />
           )}
@@ -862,6 +815,21 @@ export function ProjectDetail({ id }: { id: string }) {
             {project.notes && <p>{project.notes}</p>}
           </section>
         </>
+      ) : section === "materials" ? (
+        <section className="altrex-card">
+          <div className="altrex-page-header" style={{ marginBottom: 12 }}>
+            <div>
+              <h2>Material journey</h2>
+              <p>
+                Each BOQ material from plan to site, with what to do next.
+              </p>
+            </div>
+          </div>
+          <MaterialJourney
+            projectId={String(project.project_id ?? id)}
+            boqItems={childRows(projectRecord, sectionKeys.boq ?? [])}
+          />
+        </section>
       ) : (
         <section className="altrex-card">
           <div className="altrex-page-header" style={{ marginBottom: 12 }}>
