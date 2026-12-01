@@ -14,9 +14,12 @@ export {
   AuthCard,
   DataTable,
   StatusPill,
+  statusLabel,
+  statusTone,
   FilterBar,
   StatCard,
 } from "./components";
+export type { StatusTone } from "./components";
 export { LoadingState, TableSkeleton } from "./components/loading";
 
 // cn utility (re-exported so consumers can use it without a separate import)

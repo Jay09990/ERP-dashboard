@@ -10,7 +10,7 @@ import type {
   PurchaseRequisition,
   SiteIssue,
 } from "@/features/projects/schema";
-import { Button, LoadingState } from "@altrex/ui";
+import { Button, LoadingState, StatusPill } from "@altrex/ui";
 import { Eye, Plus, RefreshCw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -505,7 +505,9 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                     <td>{String(projectOrWarehouse)}</td>
                     <td>{dateLabel(date)}</td>
                     <td>{items}</td>
-                    <td>{formatLabel(status)}</td>
+                    <td>
+                      <StatusPill status={status} />
+                    </td>
                     <td>
                       <div
                         style={{ display: "flex", gap: 6, flexWrap: "wrap" }}

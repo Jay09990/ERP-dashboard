@@ -227,9 +227,15 @@ const sectionFields: Partial<Record<Section, FieldDefinition[]>> = {
       label: "Weather",
       type: "select",
       placeholder: "Select weather",
-      options: ["Clear", "Sunny", "Cloudy", "Rainy", "Windy", "Stormy", "Other"].map(
-        (value) => ({ value, label: value }),
-      ),
+      options: [
+        "Clear",
+        "Sunny",
+        "Cloudy",
+        "Rainy",
+        "Windy",
+        "Stormy",
+        "Other",
+      ].map((value) => ({ value, label: value })),
     },
     {
       name: "manpower_count",
@@ -250,7 +256,12 @@ const sectionFields: Partial<Record<Section, FieldDefinition[]>> = {
       rows: 2,
       required: true,
     },
-    { name: "material_used", label: "Material used", type: "textarea", rows: 2 },
+    {
+      name: "material_used",
+      label: "Material used",
+      type: "textarea",
+      rows: 2,
+    },
     {
       name: "material_shortage",
       label: "Material shortage",
@@ -271,7 +282,12 @@ const sectionFields: Partial<Record<Section, FieldDefinition[]>> = {
       max: 100,
     },
     { name: "issues", label: "Issues", type: "textarea", rows: 2 },
-    { name: "safety_issues", label: "Safety issues", type: "textarea", rows: 2 },
+    {
+      name: "safety_issues",
+      label: "Safety issues",
+      type: "textarea",
+      rows: 2,
+    },
     {
       name: "client_instructions",
       label: "Client instructions",
@@ -468,13 +484,11 @@ export function ProjectDetail({ id }: { id: string }) {
     [financialsQuery.data],
   );
   const manpowerLogs = useMemo(
-    () =>
-      extractRecords<Record<string, unknown>>(manpowerQuery.data),
+    () => extractRecords<Record<string, unknown>>(manpowerQuery.data),
     [manpowerQuery.data],
   );
   const equipmentLogs = useMemo(
-    () =>
-      extractRecords<Record<string, unknown>>(equipmentQuery.data),
+    () => extractRecords<Record<string, unknown>>(equipmentQuery.data),
     [equipmentQuery.data],
   );
   const reports = useMemo(
@@ -671,7 +685,13 @@ export function ProjectDetail({ id }: { id: string }) {
     if (section === "documents") deleteDocument.mutate({ id, childId });
   };
 
-  const editable = ["boq", "milestones", "tasks", "manpower", "equipment"].includes(section);
+  const editable = [
+    "boq",
+    "milestones",
+    "tasks",
+    "manpower",
+    "equipment",
+  ].includes(section);
   const deletable = [
     "sites",
     "boq",
@@ -734,33 +754,63 @@ export function ProjectDetail({ id }: { id: string }) {
 
       {section === "overview" ? (
         <>
-          <div
-            className="project-financial-grid"
-          >
-            {[
+          <div className="project-financial-grid">
+            {(
               [
-                "Contract value",
-                financials?.contract_value ?? project.contract_value,
-              ],
-              [
-                "Estimated cost",
-                financials?.estimated_cost ?? project.estimated_cost,
-              ],
-              ["Actual cost", financials?.actual_cost ?? project.actual_cost],
-              ["Cost variance", financials?.cost_variance],
-              ["Billed amount", financials?.billed_amount],
-              ["Received amount", financials?.received_amount],
-              ["Outstanding", financials?.outstanding_amount],
-              ["Expected profit", financials?.expected_profit],
-              ["Current profit", financials?.current_profit],
-            ].map(([label, amount]) => (
-              <div className="altrex-card" key={String(label)}>
-                <span className="altrex-eyebrow">{label}</span>
-                <strong style={{ display: "block", fontSize: 20 }}>
-                  {amount == null ? "—" : currency(amount)}
-                </strong>
-              </div>
-            ))}
+                [
+                  "Contract value",
+                  financials?.contract_value ?? project.contract_value,
+                  "plain",
+                ],
+                [
+                  "Estimated cost",
+                  financials?.estimated_cost ?? project.estimated_cost,
+                  "plain",
+                ],
+                [
+                  "Actual cost",
+                  financials?.actual_cost ?? project.actual_cost,
+                  "plain",
+                ],
+                // API: variance = actual − estimate, so negative means under budget.
+                ["Cost variance", financials?.cost_variance, "variance"],
+                ["Billed amount", financials?.billed_amount, "plain"],
+                ["Received amount", financials?.received_amount, "plain"],
+                ["Outstanding", financials?.outstanding_amount, "outstanding"],
+                ["Expected profit", financials?.expected_profit, "profit"],
+                ["Current profit", financials?.current_profit, "profit"],
+              ] as const
+            ).map(([label, raw, kind]) => {
+              const amount = raw == null ? null : Number(raw);
+              let tone: "good" | "bad" | "warn" | undefined;
+              let hint: string | undefined;
+              if (amount != null && Number.isFinite(amount) && amount !== 0) {
+                if (kind === "variance") {
+                  tone = amount > 0 ? "bad" : "good";
+                  hint = amount > 0 ? "Over budget" : "Under budget";
+                } else if (kind === "profit") {
+                  tone = amount > 0 ? "good" : "bad";
+                  hint = amount > 0 ? undefined : "Loss";
+                } else if (kind === "outstanding" && amount > 0) {
+                  tone = "warn";
+                  hint = "Still to collect";
+                }
+              }
+              return (
+                <div className="altrex-card" key={label}>
+                  <span className="altrex-eyebrow">{label}</span>
+                  <strong
+                    className={tone ? `money-${tone}` : undefined}
+                    style={{ display: "block", fontSize: 20 }}
+                  >
+                    {amount == null ? "—" : currency(amount)}
+                  </strong>
+                  {hint && (
+                    <small className={`money-hint money-${tone}`}>{hint}</small>
+                  )}
+                </div>
+              );
+            })}
           </div>
           {financialsQuery.error && (
             <MutationError error={financialsQuery.error} />
@@ -851,7 +901,9 @@ export function ProjectDetail({ id }: { id: string }) {
               ))}
             </div>
           )}
-          {["reports", "documents", "manpower", "equipment"].some((key) => key === section) &&
+          {["reports", "documents", "manpower", "equipment"].some(
+            (key) => key === section,
+          ) &&
             (section === "reports"
               ? dprQuery.isLoading
               : section === "documents"
@@ -893,9 +945,7 @@ export function ProjectDetail({ id }: { id: string }) {
                       const rh = Number(r.regular_hours ?? 0);
                       const oh = Number(r.overtime_hours ?? 0);
                       const rate = Number(r.rate_per_hour ?? 0);
-                      const otRate = Number(
-                        r.ot_rate_per_hour ?? rate * 1.5,
-                      );
+                      const otRate = Number(r.ot_rate_per_hour ?? rate * 1.5);
                       return sum + hc * rh * rate + hc * oh * otRate;
                     }, 0),
                   )}
@@ -904,10 +954,7 @@ export function ProjectDetail({ id }: { id: string }) {
               <div className="altrex-stat-card">
                 <strong>Total Worker Shifts</strong>
                 <div>
-                  {rows.reduce(
-                    (sum, r) => sum + Number(r.headcount ?? 1),
-                    0,
-                  )}{" "}
+                  {rows.reduce((sum, r) => sum + Number(r.headcount ?? 1), 0)}{" "}
                   workers
                 </div>
               </div>
@@ -938,10 +985,7 @@ export function ProjectDetail({ id }: { id: string }) {
               <div className="altrex-stat-card">
                 <strong>Total Hours Logged</strong>
                 <div>
-                  {rows.reduce(
-                    (sum, r) => sum + Number(r.hours_used ?? 0),
-                    0,
-                  )}{" "}
+                  {rows.reduce((sum, r) => sum + Number(r.hours_used ?? 0), 0)}{" "}
                   hrs
                 </div>
               </div>

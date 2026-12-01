@@ -5,7 +5,7 @@ import { taxTypesApi } from "@/features/masters/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { useSessionStore } from "@/stores/session-store";
-import { Button } from "@altrex/ui";
+import { Button, StatusPill } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Plus, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -341,13 +341,13 @@ export function DocumentForm({
   );
   const [status, setStatus] = useState<
     "draft" | "approved" | "sent" | "cancelled"
-  >(draftData?.status ?? initialData?.status ?? "draft");
+  >(initialData ? (initialData.status ?? "draft") : "draft");
   const [draftError, setDraftError] = useState("");
 
   // Line items state
   const [lineItems, setLineItems] = useState<DocumentFormLineItemDraft[]>(
     (draftData?.lineItems.length ? draftData.lineItems : undefined) ??
-      (initialData?.itemsDetails?.map((item: any, itemIndex: number) => ({
+      initialData?.itemsDetails?.map((item: any, itemIndex: number) => ({
         quotation_item_id: item.quotation_item_id,
         sales_order_item_id: item.sales_order_item_id,
         proforma_item_id: item.proforma_item_id,
@@ -363,8 +363,7 @@ export function DocumentForm({
         hsn_code: item.hsn_code || "",
         unit_id: item.unit_id?.toString() || "",
         unit_rate: Number(item.unit_rate || 0),
-        discount_type:
-          Number(item.discount_flat || 0) > 0 ? "flat" : "percent",
+        discount_type: Number(item.discount_flat || 0) > 0 ? "flat" : "percent",
         discount_value:
           Number(item.discount_flat || 0) > 0
             ? Number(item.discount_flat || 0)
@@ -424,7 +423,7 @@ export function DocumentForm({
           discount_value: 0,
           selected_taxes: [],
         },
-      ]),
+      ],
   );
 
   const handleSaveDraft = () => {
@@ -1130,27 +1129,47 @@ export function DocumentForm({
                 />
               </label>
 
-              <label className="altrex-field">
-                <span>Status</span>
-                <select
-                  className="altrex-input altrex-select"
-                  value={status}
-                  onChange={(e) =>
-                    setStatus(
-                      e.target.value as
-                        | "draft"
-                        | "approved"
-                        | "sent"
-                        | "cancelled",
-                    )
-                  }
-                >
-                  <option value="draft">Draft</option>
-                  <option value="approved">Approved</option>
-                  <option value="sent">Sent</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </label>
+              {!initialData ? (
+                <div className="altrex-field">
+                  <span>Status</span>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      minHeight: 40,
+                    }}
+                  >
+                    <StatusPill status="draft" />
+                    <small style={{ color: "var(--altrex-muted)" }}>
+                      New documents start as Draft. Approve it from the list
+                      when final.
+                    </small>
+                  </div>
+                </div>
+              ) : (
+                <label className="altrex-field">
+                  <span>Status</span>
+                  <select
+                    className="altrex-input altrex-select"
+                    value={status}
+                    onChange={(e) =>
+                      setStatus(
+                        e.target.value as
+                          | "draft"
+                          | "approved"
+                          | "sent"
+                          | "cancelled",
+                      )
+                    }
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="approved">Approved</option>
+                    <option value="sent">Sent</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
+              )}
 
               {docType === "sales_order" && (
                 <>
@@ -1443,11 +1462,11 @@ export function DocumentForm({
                                   i === idx
                                     ? {
                                         ...l,
-                                      discount_type:
-                                        e.target.value === "flat"
-                                          ? "flat"
-                                          : "percent",
-                                    }
+                                        discount_type:
+                                          e.target.value === "flat"
+                                            ? "flat"
+                                            : "percent",
+                                      }
                                     : l,
                                 ),
                               )

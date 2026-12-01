@@ -107,11 +107,91 @@ export function DataTable<T extends Record<string, any>>({
   );
 }
 
-export function StatusPill({ status }: { status?: string }) {
+export type StatusTone =
+  | "neutral"
+  | "info"
+  | "progress"
+  | "success"
+  | "warning"
+  | "danger"
+  | "closed";
+
+/** One colour family per lifecycle state, shared by every module. */
+const STATUS_TONES: Record<string, StatusTone> = {
+  draft: "neutral",
+  new: "neutral",
+  planning: "neutral",
+  inactive: "neutral",
+  scheduled: "neutral",
+  sent: "info",
+  contacted: "info",
+  submitted: "info",
+  in_transit: "progress",
+  in_progress: "progress",
+  under_review: "progress",
+  estimating: "progress",
+  approved: "success",
+  active: "success",
+  paid: "success",
+  completed: "success",
+  qualified: "success",
+  converted: "success",
+  received: "success",
+  present: "success",
+  won: "success",
+  success: "success",
+  pending: "warning",
+  on_hold: "warning",
+  delayed: "warning",
+  partially_paid: "warning",
+  part_paid: "warning",
+  late: "warning",
+  half_day: "warning",
+  warning: "warning",
+  cancelled: "danger",
+  canceled: "danger",
+  rejected: "danger",
+  lost: "danger",
+  overdue: "danger",
+  absent: "danger",
+  terminated: "danger",
+  danger: "danger",
+  closed: "closed",
+  invoiced: "closed",
+  resigned: "closed",
+  leave: "closed",
+  no_bid: "closed",
+};
+
+export function statusTone(status?: string | null): StatusTone {
+  if (!status) return "neutral";
+  const key = status
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
+  return STATUS_TONES[key] ?? "neutral";
+}
+
+export function statusLabel(status?: string | null): string {
+  if (!status) return "";
+  const text = status.replace(/[_-]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+}
+
+export function StatusPill({
+  status,
+  label,
+}: {
+  status?: string | null;
+  /** Overrides the text shown; the colour still comes from `status`. */
+  label?: string;
+}) {
   if (!status) return null;
   return (
-    <span className={`altrex-status altrex-status-${status.toLowerCase()}`}>
-      {status}
+    <span
+      className={`altrex-status altrex-status-tone-${statusTone(status)} altrex-status-${status.toLowerCase()}`}
+    >
+      {label ?? statusLabel(status)}
     </span>
   );
 }

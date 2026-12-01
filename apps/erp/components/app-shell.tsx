@@ -29,8 +29,8 @@ import {
   NavSubGroup,
   navigationConfig,
 } from "@/config/navigation";
-import { PageRequirements } from "@/features/guide/components/PageRequirements";
 import { seedModeEnabled } from "@/config/seed-mode";
+import { PageRequirements } from "@/features/guide/components/PageRequirements";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { getPermissionSet } from "@/lib/auth/permissions";
@@ -38,24 +38,40 @@ import { clearToken } from "@/lib/auth/token";
 import { useSessionStore } from "@/stores/session-store";
 import { useUiStore } from "@/stores/ui-store";
 
-// Static module-scoped helpers for route matching to preserve reference identity across renders
-function isRouteActive(pathname: string, href: string, exact?: boolean) {
-  if (exact || href === "/") {
-    return pathname === href;
+// Every link in the navigation, flattened once.
+const allNavHrefs: string[] = navigationConfig.flatMap((parent) => [
+  ...(parent.href ? [parent.href] : []),
+  ...(parent.children?.map((c) => c.href) ?? []),
+  ...(parent.subGroups?.flatMap((sg) => sg.items.map((i) => i.href)) ?? []),
+]);
+
+const MOBILE_QUERY = "(max-width: 768px)";
+
+/** The single most specific nav link for a path, so only one item is ever active
+ *  (e.g. /sales/invoices highlights Invoices, not also Sales Overview). */
+function activeNavHref(pathname: string): string | undefined {
+  let best: string | undefined;
+  for (const href of allNavHrefs) {
+    const matches =
+      pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+    if (matches && (!best || href.length > best.length)) best = href;
   }
-  return pathname.startsWith(href);
+  return best;
 }
 
-function isParentActive(pathname: string, parent: NavParentItem) {
-  if (parent.href) {
-    return isRouteActive(pathname, parent.href, true);
-  }
+function isRouteActive(activeHref: string | undefined, href: string) {
+  return activeHref === href;
+}
+
+function isParentActive(activeHref: string | undefined, parent: NavParentItem) {
+  if (!activeHref) return false;
+  if (parent.href) return parent.href === activeHref;
   if (parent.children) {
-    return parent.children.some((child) => isRouteActive(pathname, child.href));
+    return parent.children.some((child) => child.href === activeHref);
   }
   if (parent.subGroups) {
     return parent.subGroups.some((sg) =>
-      sg.items.some((child) => isRouteActive(pathname, child.href)),
+      sg.items.some((child) => child.href === activeHref),
     );
   }
   return false;
@@ -65,8 +81,41 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const collapsed = useUiStore((state) => state.sidebarCollapsed);
+  const collapsedPreference = useUiStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // On phones the sidebar is a drawer and always shows labels.
+  const collapsed = collapsedPreference && !isMobile;
+  const activeHref = useMemo(() => activeNavHref(pathname), [pathname]);
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY);
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  // Close the mobile drawer after navigating.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on route change
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileNavOpen]);
+
+  const handleMenuButton = () => {
+    if (isMobile) setMobileNavOpen((open) => !open);
+    else toggleSidebar();
+  };
   const setSession = useSessionStore((state) => state.setSession);
   const session = useSessionStore((state) => state.session);
 
@@ -96,7 +145,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
 
         event.preventDefault();
-        if (collapsed) {
+        if (isMobile) {
+          setMobileNavOpen(true);
+        } else if (collapsed) {
           toggleSidebar();
         }
         setTimeout(() => {
@@ -108,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [collapsed, toggleSidebar]);
+  }, [collapsed, isMobile, toggleSidebar]);
 
   // Close flyout on Escape key press
   useEffect(() => {
@@ -127,11 +178,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Auto-expand the parent that contains the active route on pathname change
   useEffect(() => {
     for (const parent of navigationConfig) {
-      if (isParentActive(pathname, parent)) {
+      if (isParentActive(activeHref, parent)) {
         setOpenGroups((prev) => ({ ...prev, [parent.id]: true }));
       }
     }
-  }, [pathname]);
+  }, [activeHref]);
 
   const toggleGroup = (groupId: string) => {
     setOpenGroups((prev) => ({
@@ -232,9 +283,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`altrex-shell ${collapsed ? "altrex-shell-collapsed" : ""}`}
+      className={`altrex-shell ${collapsed ? "altrex-shell-collapsed" : ""} ${
+        mobileNavOpen ? "altrex-shell-mobile-open" : ""
+      }`}
     >
-      <aside className="altrex-sidebar">
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="altrex-sidebar-backdrop"
+          aria-label="Close menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <aside className="altrex-sidebar" id="altrex-sidebar">
         {/* Brand bar */}
         <div className="altrex-brand">
           <span className="altrex-brand-mark">A</span>
@@ -294,12 +355,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             {filteredNav.map((parent) => {
               const Icon = parent.icon;
               const isDirectLink = Boolean(parent.href);
-              const parentActive = isParentActive(pathname, parent);
+              const parentActive = isParentActive(activeHref, parent);
               const isExpanded = Boolean(openGroups[parent.id] || searchQuery);
 
               // Standalone direct link (e.g. Dashboard)
               if (isDirectLink && parent.href) {
-                const active = isRouteActive(pathname, parent.href, true);
+                const active = isRouteActive(activeHref, parent.href);
                 return (
                   <Link
                     key={parent.id}
@@ -463,7 +524,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {/* Standard direct children */}
                       {parent.children?.map((child) => {
                         const ChildIcon = child.icon;
-                        const childActive = isRouteActive(pathname, child.href);
+                        const childActive = isRouteActive(
+                          activeHref,
+                          child.href,
+                        );
                         return (
                           <Link
                             key={child.id}
@@ -502,7 +566,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           {sg.items.map((child) => {
                             const ChildIcon = child.icon;
                             const childActive = isRouteActive(
-                              pathname,
+                              activeHref,
                               child.href,
                             );
                             return (
@@ -548,11 +612,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="altrex-icon-button"
-            aria-label="Toggle sidebar"
-            aria-expanded={!collapsed}
-            onClick={toggleSidebar}
+            aria-label={isMobile ? "Open menu" : "Toggle sidebar"}
+            aria-controls="altrex-sidebar"
+            aria-expanded={isMobile ? mobileNavOpen : !collapsed}
+            onClick={handleMenuButton}
           >
-            {collapsed ? <Menu size={20} /> : <PanelLeft size={20} />}
+            {isMobile || collapsed ? (
+              <Menu size={20} />
+            ) : (
+              <PanelLeft size={20} />
+            )}
           </button>
 
           <span className="altrex-topbar-title">Enterprise Operations</span>
@@ -560,6 +629,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {seedModeEnabled && (
             <span
               role="status"
+              className="altrex-demo-badge"
               style={{
                 borderRadius: 999,
                 padding: "4px 10px",
