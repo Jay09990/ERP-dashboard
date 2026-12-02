@@ -1,7 +1,12 @@
 "use client";
 
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
-import { bankApi } from "@/features/masters/api";
+import {
+  bankApi,
+  currencyApi,
+  financialYearApi,
+} from "@/features/masters/api";
+import { toOptions } from "@/features/masters/options";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, LoadingState } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -209,6 +214,18 @@ export function ProfileForm({
   const { data: banksData, isLoading: isBanksLoading } = bankApi.useList();
   const bankList = extractBankList(banksData);
 
+  // Company defaults: currency and financial year for new documents.
+  const { data: currencyData } = currencyApi.useList();
+  const { data: yearData } = financialYearApi.useList();
+  const currencyOptions = toOptions(currencyData, ["currency_id"], (row) =>
+    [row.currency_code, row.currency_name].filter(Boolean).join(" · "),
+  );
+  const yearOptions = toOptions(
+    yearData,
+    ["financial_year_id", "fy_id"],
+    ["fy_name", "year_name", "name"],
+  );
+
   const getBankId = (b: Record<string, any>) => String(b.bank_id ?? b.id ?? "");
   const getBankName = (b: Record<string, any>) =>
     String(b.bank_name ?? b.name ?? b.title ?? `Bank #${getBankId(b)}`);
@@ -245,6 +262,8 @@ export function ProfileForm({
       branch_name: "",
       upi_no: "",
       opening_balance: null,
+      currency_id: null,
+      financial_year_id: null,
     },
   });
 
@@ -269,6 +288,14 @@ export function ProfileForm({
       opening_balance:
         values.opening_balance != null && values.opening_balance !== ""
           ? String(values.opening_balance)
+          : null,
+      currency_id:
+        values.currency_id != null && values.currency_id !== ""
+          ? Number(values.currency_id)
+          : null,
+      financial_year_id:
+        values.financial_year_id != null && values.financial_year_id !== ""
+          ? Number(values.financial_year_id)
           : null,
     };
     updateProfile(payload as ProfileValues, {
@@ -833,6 +860,50 @@ export function ProfileForm({
                   {...form.register("opening_balance")}
                 />
               </label>
+              <div className="altrex-field">
+                <label htmlFor="profile-currency_id">Default Currency</label>
+                <Controller
+                  control={form.control}
+                  name="currency_id"
+                  render={({ field }) => (
+                    <select
+                      id="profile-currency_id"
+                      className="altrex-input altrex-select"
+                      value={field.value != null ? String(field.value) : ""}
+                      onChange={(e) => field.onChange(e.target.value || null)}
+                    >
+                      <option value="">-- Select Currency --</option>
+                      {currencyOptions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                />
+              </div>
+              <div className="altrex-field">
+                <label htmlFor="profile-financial_year_id">Financial Year</label>
+                <Controller
+                  control={form.control}
+                  name="financial_year_id"
+                  render={({ field }) => (
+                    <select
+                      id="profile-financial_year_id"
+                      className="altrex-input altrex-select"
+                      value={field.value != null ? String(field.value) : ""}
+                      onChange={(e) => field.onChange(e.target.value || null)}
+                    >
+                      <option value="">-- Select Financial Year --</option>
+                      {yearOptions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                />
+              </div>
             </div>
           </section>
         )}

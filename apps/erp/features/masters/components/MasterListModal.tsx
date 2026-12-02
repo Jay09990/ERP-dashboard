@@ -1,19 +1,54 @@
 "use client";
 
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  StatusPill,
+  TableSkeleton,
+} from "@altrex/ui";
 import { Edit, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 export type FieldConfig = {
   name: string;
   label: string;
-  type?: "text" | "number" | "select" | "date";
+  /**
+   * `status` = Active/Inactive select; `boolean` = checkbox; `time` = HH:MM
+   * picker (backend TIME columns reject values like "9.00").
+   */
+  type?: "text" | "number" | "select" | "date" | "time" | "boolean" | "status";
   placeholder?: string;
   getLabel?: (formData: Record<string, any>) => string;
   getPlaceholder?: (formData: Record<string, any>) => string | undefined;
+  /** Small text under the input, e.g. a live preview. */
+  getHint?: (formData: Record<string, any>) => string | undefined;
   required?: boolean;
   options?: { label: string; value: string }[];
+  /** Shown and sent only when editing (backend accepts it on update only). */
+  editOnly?: boolean;
+  /** Value for new records; numbers default to 0, status to "active". */
+  defaultValue?: unknown;
+  /** Send the selected option as a number (foreign keys). */
+  numeric?: boolean;
+  /** `step` for number inputs, e.g. "0.0001" for exchange rates. */
+  step?: string;
 };
+
+const STATUS_OPTIONS = [
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+];
+
+/** "09:00:00" or "09:00" -> "09:00" for time inputs and the table. */
+function toTimeValue(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const match = value.match(/^(\d{1,2}):(\d{2})/);
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : value;
+}
+
+const truthy = (value: unknown) =>
+  value === true || value === 1 || value === "true" || value === "1";
 
 interface MasterListModalProps<T extends Record<string, any>> {
   title: string;
@@ -124,14 +159,19 @@ export function MasterListModal<T extends Record<string, any>>({
     setActiveItem(null);
     const initial: Record<string, any> = {};
     fields.forEach((f) => {
+      if (f.editOnly) return;
       initial[f.name] =
-        f.type === "number"
-          ? 0
-          : f.name === "status"
-            ? "active"
-            : f.name === "form_type"
-              ? "" // DB only allows credit/debit, so the user must choose
-              : "";
+        f.defaultValue !== undefined
+          ? f.defaultValue
+          : f.type === "number"
+            ? 0
+            : f.type === "boolean"
+              ? false
+              : f.type === "status" || f.name === "status"
+                ? "active"
+                : f.name === "form_type"
+                  ? "" // DB only allows credit/debit, so the user must choose
+                  : "";
     });
     setFormData(initial);
     setIsOpenModal(true);
@@ -143,6 +183,22 @@ export function MasterListModal<T extends Record<string, any>>({
     fields.forEach((f) => {
       if (f.type === "date") {
         current[f.name] = toLocalDateValue(item[f.name]);
+        return;
+      }
+      if (f.type === "time") {
+        current[f.name] = toTimeValue(item[f.name]);
+        return;
+      }
+      if (f.type === "boolean") {
+        current[f.name] = truthy(item[f.name]);
+        return;
+      }
+      if (f.type === "status") {
+        current[f.name] = String(item[f.name] ?? "active").toLowerCase();
+        return;
+      }
+      if (f.type === "select" && item[f.name] != null) {
+        current[f.name] = String(item[f.name]);
         return;
       }
       current[f.name] =
@@ -157,12 +213,30 @@ export function MasterListModal<T extends Record<string, any>>({
     setIsOpenModal(true);
   };
 
+  /** Drops edit-only fields on create and converts numeric dropdowns. */
+  const toBody = (editing: boolean) => {
+    const body: Record<string, any> = { ...formData };
+    for (const f of fields) {
+      if (f.editOnly && !editing) {
+        delete body[f.name];
+        continue;
+      }
+      if (f.numeric && f.type === "select") {
+        body[f.name] =
+          body[f.name] === "" || body[f.name] == null
+            ? null
+            : Number(body[f.name]);
+      }
+    }
+    return body;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (activeItem) {
       const id = getItemId(activeItem).toString();
       updateItem(
-        { id, body: formData },
+        { id, body: toBody(true) },
         {
           onSuccess: () => {
             setIsOpenModal(false);
@@ -171,7 +245,7 @@ export function MasterListModal<T extends Record<string, any>>({
         },
       );
     } else {
-      createItem(formData, {
+      createItem(toBody(false), {
         onSuccess: () => {
           setIsOpenModal(false);
         },
@@ -184,11 +258,31 @@ export function MasterListModal<T extends Record<string, any>>({
     () => new Set(fields.filter((f) => f.type === "date").map((f) => f.name)),
     [fields],
   );
+  const fieldTypes = useMemo(
+    () => new Map(fields.map((f) => [f.name, f.type])),
+    [fields],
+  );
+  const statusField = fields.find((f) => f.type === "status");
 
   // Memoize table columns to maintain stable column reference and prevent object allocations on every render.
   const tableColumns = useMemo(
     () => [
       ...columns,
+      ...(statusField && !columns.some((c) => c.key === statusField.name)
+        ? [
+            {
+              key: statusField.name as keyof T,
+              label: "Status",
+              render: (row: T) => (
+                <StatusPill
+                  status={String(
+                    row[statusField.name] ?? "active",
+                  ).toLowerCase()}
+                />
+              ),
+            },
+          ]
+        : []),
       {
         key: idField as keyof T,
         label: "Actions",
@@ -229,7 +323,7 @@ export function MasterListModal<T extends Record<string, any>>({
         },
       },
     ],
-    [columns, idField, isDeleting, deleteItem, fields],
+    [columns, idField, isDeleting, deleteItem, fields, statusField],
   );
 
   return (
@@ -298,7 +392,14 @@ export function MasterListModal<T extends Record<string, any>>({
               ? { render: c.render }
               : dateKeys.has(String(c.key))
                 ? { render: (row: T) => toLocalDateValue(row[c.key as string]) }
-                : {}),
+                : fieldTypes.get(String(c.key)) === "time"
+                  ? { render: (row: T) => toTimeValue(row[c.key as string]) }
+                  : fieldTypes.get(String(c.key)) === "boolean"
+                    ? {
+                        render: (row: T) =>
+                          truthy(row[c.key as string]) ? "Yes" : "No",
+                      }
+                    : {}),
           }))}
           data={filtered}
           rowKey={(row, idx) => getItemId(row) ?? idx}
@@ -344,55 +445,87 @@ export function MasterListModal<T extends Record<string, any>>({
                 className="altrex-dialog-body"
                 style={{ display: "grid", gap: "18px" }}
               >
-                {fields.map((f) => (
-                  <label key={f.name} className="altrex-field">
-                    <span>
-                      {f.getLabel?.(formData) ?? f.label} {f.required && "*"}
-                    </span>
-                    {f.type === "select" ? (
-                      <select
-                        className="altrex-input altrex-select"
-                        value={formData[f.name] ?? ""}
-                        onChange={(e) =>
-                          setFormData({ ...formData, [f.name]: e.target.value })
-                        }
-                        required={f.required}
-                      >
-                        <option value="">Select {f.label}...</option>
-                        {f.options?.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type={
-                          f.type === "number"
-                            ? "number"
-                            : f.type === "date"
-                              ? "date"
-                              : "text"
-                        }
-                        className="altrex-input"
-                        placeholder={
-                          f.getPlaceholder?.(formData) ?? f.placeholder
-                        }
-                        value={formData[f.name] ?? ""}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            [f.name]:
+                {fields
+                  .filter((f) => !f.editOnly || activeItem)
+                  .map((f) => {
+                    const hint = f.getHint?.(formData);
+                    const set = (value: unknown) =>
+                      setFormData((prev) => ({ ...prev, [f.name]: value }));
+                    if (f.type === "boolean") {
+                      return (
+                        <label
+                          key={f.name}
+                          className="altrex-field master-checkbox"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(formData[f.name])}
+                            onChange={(e) => set(e.target.checked)}
+                          />
+                          <span>{f.getLabel?.(formData) ?? f.label}</span>
+                          {hint && (
+                            <small className="master-hint">{hint}</small>
+                          )}
+                        </label>
+                      );
+                    }
+                    const options =
+                      f.type === "status" ? STATUS_OPTIONS : f.options;
+                    return (
+                      <label key={f.name} className="altrex-field">
+                        <span>
+                          {f.getLabel?.(formData) ?? f.label}{" "}
+                          {f.required && "*"}
+                        </span>
+                        {f.type === "select" || f.type === "status" ? (
+                          <select
+                            className="altrex-input altrex-select"
+                            value={formData[f.name] ?? ""}
+                            onChange={(e) => set(e.target.value)}
+                            required={f.required || f.type === "status"}
+                          >
+                            {f.type !== "status" && (
+                              <option value="">Select {f.label}...</option>
+                            )}
+                            {options?.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={
                               f.type === "number"
-                                ? Number(e.target.value)
-                                : e.target.value,
-                          })
-                        }
-                        required={f.required}
-                      />
-                    )}
-                  </label>
-                ))}
+                                ? "number"
+                                : f.type === "date"
+                                  ? "date"
+                                  : f.type === "time"
+                                    ? "time"
+                                    : "text"
+                            }
+                            step={f.type === "number" ? f.step : undefined}
+                            className="altrex-input"
+                            placeholder={
+                              f.getPlaceholder?.(formData) ?? f.placeholder
+                            }
+                            value={formData[f.name] ?? ""}
+                            onChange={(e) =>
+                              set(
+                                f.type === "number"
+                                  ? e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                  : e.target.value,
+                              )
+                            }
+                            required={f.required}
+                          />
+                        )}
+                        {hint && <small className="master-hint">{hint}</small>}
+                      </label>
+                    );
+                  })}
               </div>
               <div className="altrex-dialog-footer">
                 <Button
