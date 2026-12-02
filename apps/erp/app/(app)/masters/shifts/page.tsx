@@ -16,9 +16,15 @@ export default function ShiftsPage() {
         { key: "end_time", label: "End Time" },
       ]}
       fields={[
-        { name: "shift_name", label: "Shift Name", required: true, placeholder: "e.g. General, Night" },
-        { name: "start_time", label: "Start Time", required: true, placeholder: "e.g. 09:00" },
-        { name: "end_time", label: "End Time", required: true, placeholder: "e.g. 18:00" },
+        {
+          name: "shift_name",
+          label: "Shift Name",
+          required: true,
+          placeholder: "e.g. General, Night",
+        },
+        // Backend columns are TIME, so send "09:00", never "9.00".
+        { name: "start_time", label: "Start Time", type: "time", required: true },
+        { name: "end_time", label: "End Time", type: "time", required: true },
       ]}
       useList={shiftApi.useList}
       useCreate={shiftApi.useCreate}

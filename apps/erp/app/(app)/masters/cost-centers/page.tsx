@@ -1,9 +1,17 @@
 "use client";
 
-import { costCenterApi } from "@/features/masters/api";
+import { costCenterApi, departmentApi } from "@/features/masters/api";
 import { MasterListModal } from "@/features/masters/components/MasterListModal";
+import { lookupLabel, toOptions } from "@/features/masters/options";
 
 export default function CostCentersPage() {
+  const { data: departmentData } = departmentApi.useList();
+  const departments = toOptions(
+    departmentData,
+    ["department_id"],
+    ["department_name", "name"],
+  );
+
   return (
     <MasterListModal
       title="Cost Centers"
@@ -12,13 +20,34 @@ export default function CostCentersPage() {
       idField="cost_center_id"
       columns={[
         { key: "cost_center_name", label: "Cost Center Name" },
-        { key: "cost_center_code", label: "Code" },
+        {
+          key: "department_id",
+          label: "Department",
+          render: (row: any) =>
+            lookupLabel(row, "department_name", "department_id", departments),
+        },
         { key: "description", label: "Description" },
       ]}
       fields={[
-        { name: "cost_center_name", label: "Cost Center Name", required: true, placeholder: "e.g. Marketing" },
-        { name: "cost_center_code", label: "Cost Center Code", required: true, placeholder: "e.g. CC-MKT" },
-        { name: "description", label: "Description", placeholder: "Optional short description" },
+        {
+          name: "cost_center_name",
+          label: "Cost Center Name",
+          required: true,
+          placeholder: "e.g. Marketing",
+        },
+        {
+          name: "department_id",
+          label: "Department",
+          type: "select",
+          numeric: true,
+          options: departments,
+        },
+        {
+          name: "description",
+          label: "Description",
+          placeholder: "Optional short description",
+        },
+        { name: "status", label: "Status", type: "status", editOnly: true },
       ]}
       useList={costCenterApi.useList}
       useCreate={costCenterApi.useCreate}

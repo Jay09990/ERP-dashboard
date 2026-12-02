@@ -15,8 +15,19 @@ export default function HolidaysPage() {
         { key: "holiday_date", label: "Date" },
       ]}
       fields={[
-        { name: "holiday_name", label: "Holiday Name", required: true, placeholder: "e.g. Republic Day" },
-        { name: "holiday_date", label: "Holiday Date", type: "date", required: true },
+        {
+          name: "holiday_name",
+          label: "Holiday Name",
+          required: true,
+          placeholder: "e.g. Republic Day",
+        },
+        {
+          name: "holiday_date",
+          label: "Holiday Date",
+          type: "date",
+          required: true,
+        },
+        { name: "status", label: "Status", type: "status", editOnly: true },
       ]}
       useList={holidayApi.useList}
       useCreate={holidayApi.useCreate}

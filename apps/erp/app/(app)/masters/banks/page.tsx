@@ -3,22 +3,26 @@
 import { bankApi } from "@/features/masters/api";
 import { MasterListModal } from "@/features/masters/components/MasterListModal";
 
+/**
+ * Bank names only: this master feeds bank dropdowns. IFSC and branch belong
+ * to the company's own account, entered on the Company Profile.
+ */
 export default function BanksPage() {
   return (
     <MasterListModal
       title="Bank Master"
-      subtitle="Manage corporate bank accounts, IFSC codes, and branch details."
+      subtitle="Manage the list of banks offered in bank dropdowns across the software."
       eyebrow="Banking Master"
       idField="bank_id"
-      columns={[
-        { key: "bank_name", label: "Bank Name" },
-        { key: "ifsc_code", label: "IFSC Code" },
-        { key: "branch_name", label: "Branch Name" },
-      ]}
+      columns={[{ key: "bank_name", label: "Bank Name" }]}
       fields={[
-        { name: "bank_name", label: "Bank Name", required: true, placeholder: "e.g. HDFC Bank, ICICI Bank" },
-        { name: "ifsc_code", label: "IFSC Code", placeholder: "e.g. HDFC0001234" },
-        { name: "branch_name", label: "Branch Name", placeholder: "e.g. Connaught Place Branch" },
+        {
+          name: "bank_name",
+          label: "Bank Name",
+          required: true,
+          placeholder: "e.g. HDFC Bank, ICICI Bank",
+        },
+        { name: "status", label: "Status", type: "status", editOnly: true },
       ]}
       useList={bankApi.useList}
       useCreate={bankApi.useCreate}

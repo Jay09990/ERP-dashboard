@@ -53,6 +53,7 @@ export default function TaxTypesPage() {
             { label: "Both Sales & Purchase", value: "both" },
           ],
         },
+        { name: "status", label: "Status", type: "status", editOnly: true },
       ]}
       useList={taxTypesApi.useList}
       useCreate={taxTypesApi.useCreate}

@@ -31,6 +31,10 @@ export const profileSchema = z.object({
   branch_name: z.string().optional(),
   upi_no: z.string().optional(),
   opening_balance: z.string().or(z.number()).nullable().optional(),
+
+  // Defaults for new documents
+  currency_id: z.string().or(z.number()).nullable().optional(),
+  financial_year_id: z.string().or(z.number()).nullable().optional(),
 });
 
 export type ProfileValues = z.infer<typeof profileSchema>;

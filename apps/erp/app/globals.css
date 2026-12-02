@@ -1775,3 +1775,9 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 }
 
 .guide-main mark { padding: 0 2px; border-radius: 3px; color: inherit; background: color-mix(in srgb, #facc15 45%, transparent); }
+
+/* Master forms: hint under a field, checkbox field */
+.master-hint { color: var(--altrex-muted); font-size: 12px; font-weight: 500; }
+.master-checkbox { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 8px !important; }
+.master-checkbox input { width: 16px; height: 16px; accent-color: var(--altrex-primary); }
+.master-checkbox .master-hint { flex-basis: 100%; }
