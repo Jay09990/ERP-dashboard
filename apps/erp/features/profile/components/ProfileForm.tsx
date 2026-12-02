@@ -1,12 +1,9 @@
 "use client";
 
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
-import {
-  bankApi,
-  currencyApi,
-  financialYearApi,
-} from "@/features/masters/api";
+import { bankApi, currencyApi, financialYearApi } from "@/features/masters/api";
 import { toOptions } from "@/features/masters/options";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, LoadingState } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -498,7 +495,7 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 16),
                 gap: "16px",
               }}
             >
@@ -574,7 +571,7 @@ export function ProfileForm({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 16),
                   gap: "16px",
                 }}
               >
@@ -632,7 +629,7 @@ export function ProfileForm({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 16),
                   gap: "16px",
                 }}
               >
@@ -672,7 +669,7 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 16),
                 gap: "16px",
               }}
             >
@@ -883,7 +880,9 @@ export function ProfileForm({
                 />
               </div>
               <div className="altrex-field">
-                <label htmlFor="profile-financial_year_id">Financial Year</label>
+                <label htmlFor="profile-financial_year_id">
+                  Financial Year
+                </label>
                 <Controller
                   control={form.control}
                   name="financial_year_id"
@@ -932,7 +931,7 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 32),
                 gap: "32px",
               }}
             >

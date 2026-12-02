@@ -1,15 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { normalizePermissionNames } from "@/lib/auth/permissions";
-import { setToken } from "@/lib/auth/token";
+import {
+  clearToken,
+  getToken,
+  isTokenExpired,
+  setToken,
+} from "@/lib/auth/token";
 import { type SessionSnapshot, useSessionStore } from "@/stores/session-store";
 import { AuthCard, Button, Input } from "@altrex/ui";
 import { type CompanyLoginValues, companyLoginSchema } from "../schema";
@@ -65,6 +70,16 @@ export function CompanyLoginForm() {
   const setSession = useSessionStore((state) => state.setSession);
   const [serverError, setServerError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Set when the user lands here because their session ran out, rather than
+  // having signed out, so the redirect does not look like a random logout.
+  const [sessionExpired, setSessionExpired] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = getToken();
+    const expiredToken = token != null && isTokenExpired(token);
+    if (params.has("expired") || expiredToken) setSessionExpired(true);
+    if (expiredToken) clearToken();
+  }, []);
   const form = useForm<CompanyLoginValues>({
     resolver: zodResolver(companyLoginSchema),
   });
@@ -158,6 +173,15 @@ export function CompanyLoginForm() {
             </small>
           )}
         </label>
+        {sessionExpired && !serverError ? (
+          <output className="altrex-auth-banner altrex-auth-banner-info">
+            <Clock size={16} aria-hidden="true" />
+            <span>
+              Your session expired (sessions last 15 minutes). Sign in again to
+              continue where you left off.
+            </span>
+          </output>
+        ) : null}
         {serverError ? (
           <div className="altrex-auth-banner" role="alert">
             <AlertCircle size={16} aria-hidden="true" />

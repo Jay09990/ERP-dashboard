@@ -172,6 +172,14 @@ export function statusTone(status?: string | null): StatusTone {
   return STATUS_TONES[key] ?? "neutral";
 }
 
+/**
+ * Class for a table row whose whole record has a status, so the row is tinted
+ * in the same colour family as its StatusPill.
+ */
+export function statusRowClass(status?: string | null): string {
+  return `altrex-row-tone altrex-row-tone-${statusTone(status ?? "draft")}`;
+}
+
 export function statusLabel(status?: string | null): string {
   if (!status) return "";
   const text = status.replace(/[_-]+/g, " ").trim();

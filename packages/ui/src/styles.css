@@ -394,6 +394,27 @@
 .altrex-status-tone-danger { --tone: #dc2626; }
 .altrex-status-tone-closed { --tone: #7c3aed; }
 
+/* Whole table rows tinted by their record's status (see statusRowClass). */
+.altrex-row-tone-neutral { --row-tone: #64748b; }
+.altrex-row-tone-info { --row-tone: #0284c7; }
+.altrex-row-tone-progress { --row-tone: #2563eb; }
+.altrex-row-tone-success { --row-tone: #16a34a; }
+.altrex-row-tone-warning { --row-tone: #d97706; }
+.altrex-row-tone-danger { --row-tone: #dc2626; }
+.altrex-row-tone-closed { --row-tone: #7c3aed; }
+tr.altrex-row-tone > td {
+  background-color: color-mix(in srgb, var(--row-tone) 10%, transparent);
+}
+tr.altrex-row-tone:hover > td {
+  background-color: color-mix(in srgb, var(--row-tone) 16%, transparent);
+}
+tr.altrex-row-tone > td:first-child {
+  box-shadow: inset 3px 0 0 var(--row-tone);
+}
+tr.altrex-row-tone.is-selected > td {
+  background-color: color-mix(in srgb, var(--altrex-primary, #2563eb) 14%, transparent);
+}
+
 /* Legacy class names kept for any markup that sets them directly. */
 .altrex-status-success { --tone: #16a34a; }
 .altrex-status-warning { --tone: #d97706; }

@@ -4,6 +4,7 @@ import { useItems } from "@/features/items/api";
 import { taxTypesApi } from "@/features/masters/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -1078,7 +1079,7 @@ export function DocumentForm({
                 padding: "16px",
                 borderRadius: "10px",
                 display: "grid",
-                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gridTemplateColumns: fluidColumns(3, 14),
                 gap: "14px",
                 minWidth: 0,
               }}
@@ -1536,7 +1537,7 @@ export function DocumentForm({
                             className="altrex-document-tax-options"
                             style={{
                               display: "grid",
-                              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                              gridTemplateColumns: fluidColumns(2, 6, 110),
                               gap: "6px",
                               minWidth: 0,
                               width: "100%",

@@ -10,7 +10,7 @@ import type {
   PurchaseRequisition,
   SiteIssue,
 } from "@/features/projects/schema";
-import { Button, LoadingState, StatusPill } from "@altrex/ui";
+import { Button, LoadingState, StatusPill, statusRowClass } from "@altrex/ui";
 import { Eye, Plus, RefreshCw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -494,7 +494,10 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                     : `Warehouse #${row.warehouse_id}`) ??
                   "—";
                 return (
-                  <tr key={id ?? String(number ?? date)}>
+                  <tr
+                    key={id ?? String(number ?? date)}
+                    className={statusRowClass(status)}
+                  >
                     <td>
                       <strong>
                         {String(

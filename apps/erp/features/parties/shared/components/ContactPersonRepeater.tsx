@@ -1,5 +1,7 @@
 "use client";
 
+import { fluidColumns } from "@/lib/ui/fluid-grid";
+
 import { Plus, Trash2, User } from "lucide-react";
 import {
   type Control,
@@ -105,8 +107,10 @@ export function ContactPersonRepeater({
               borderRadius: 8,
               padding: 14,
               background: "var(--altrex-surface)",
+              position: "relative",
+              paddingRight: 52,
               display: "grid",
-              gridTemplateColumns: "1fr 1fr 1fr auto",
+              gridTemplateColumns: fluidColumns(3, 10, 170),
               gap: 10,
               alignItems: "flex-start",
             }}
@@ -168,7 +172,9 @@ export function ContactPersonRepeater({
                 height: 32,
                 minWidth: 32,
                 minHeight: 32,
-                marginTop: 22,
+                position: "absolute",
+                top: 36,
+                right: 12,
                 color: "var(--altrex-danger-text)",
               }}
               title="Remove contact"

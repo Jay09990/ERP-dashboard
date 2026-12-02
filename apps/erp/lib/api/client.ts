@@ -43,7 +43,7 @@ http.interceptors.response.use(
         typeof window !== "undefined" && window.location.pathname === "/login";
       if (!onLoginPage) {
         const next = encodeURIComponent(window.location.pathname);
-        window.location.href = `/login?next=${next}`;
+        window.location.href = `/login?next=${next}&expired=1`;
       }
     }
     return Promise.reject(error);

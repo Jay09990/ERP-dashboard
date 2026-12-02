@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Edit, FileText, Printer, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DocumentType } from "./DocumentForm";
@@ -701,7 +702,7 @@ export function DocumentPreviewModal({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: fluidColumns(2, 20),
           gap: "20px",
           marginBottom: "20px",
           background: "#f8fafc",

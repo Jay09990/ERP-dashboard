@@ -1,6 +1,7 @@
 "use client";
 
 import { useItems } from "@/features/items";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -195,7 +196,7 @@ export function BatchFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 12),
                 gap: "12px",
               }}
             >

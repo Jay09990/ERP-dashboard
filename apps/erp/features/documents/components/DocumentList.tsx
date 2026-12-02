@@ -4,7 +4,13 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToCSV } from "@/lib/export-csv";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, DataTable, FilterBar, StatusPill } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  StatusPill,
+  statusRowClass,
+} from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpDown,
@@ -2343,11 +2349,9 @@ export function DocumentList({
                       <tr
                         key={idStr}
                         onClick={() => setPreviewDoc(doc)}
+                        className={`${statusRowClass(doc.status)}${isSelected ? " is-selected" : ""}`}
                         style={{
                           borderBottom: "1px solid var(--altrex-line)",
-                          backgroundColor: isSelected
-                            ? "color-mix(in srgb, var(--altrex-primary) 10%, transparent)"
-                            : "transparent",
                           cursor: "pointer",
                         }}
                       >

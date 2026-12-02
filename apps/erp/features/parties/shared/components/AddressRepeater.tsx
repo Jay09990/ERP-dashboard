@@ -1,6 +1,7 @@
 "use client";
 
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { MapPin, Plus, Trash2 } from "lucide-react";
 import React, { useCallback } from "react";
 import {
@@ -10,6 +11,7 @@ import {
   type UseFormSetValue,
   type UseFormWatch,
   useFieldArray,
+  useWatch,
 } from "react-hook-form";
 import type { PartyFormValues } from "../schema";
 
@@ -23,9 +25,9 @@ interface AddressRepeaterProps {
 
 interface AddressItemProps {
   index: number;
+  control: Control<PartyFormValues>;
   register: UseFormRegister<PartyFormValues>;
   setValue: UseFormSetValue<PartyFormValues>;
-  watch: UseFormWatch<PartyFormValues>;
   onRemove: (index: number) => void;
   errors?: FieldErrors<PartyFormValues>;
 }
@@ -37,29 +39,49 @@ interface AddressItemProps {
  */
 const AddressItem = React.memo(function AddressItem({
   index,
+  control,
   register,
   setValue,
-  watch,
   onRemove,
   errors,
 }: AddressItemProps) {
-  const countryId = watch(`addresses.${index}.country_id`);
-  const stateId = watch(`addresses.${index}.state_id`);
-  const cityId = watch(`addresses.${index}.city_id`);
-  const addressLabel = watch(`addresses.${index}.address_label`);
+  // useWatch (not watch) so this memoised card re-renders itself when a value
+  // changes; watch() only re-renders the parent form, which this card skips,
+  // so the selects snapped back to blank after picking a country.
+  const [countryId, stateId, cityId, addressLabel] = useWatch({
+    control,
+    name: [
+      `addresses.${index}.country_id`,
+      `addresses.${index}.state_id`,
+      `addresses.${index}.city_id`,
+      `addresses.${index}.address_label`,
+    ],
+  });
 
   const handleCountryChange = useCallback(
-    (val: string) => setValue(`addresses.${index}.country_id`, val || null),
+    (val: string) =>
+      setValue(`addresses.${index}.country_id`, val || null, {
+        shouldDirty: true,
+        shouldValidate: true,
+      }),
     [setValue, index],
   );
 
   const handleStateChange = useCallback(
-    (val: string) => setValue(`addresses.${index}.state_id`, val || null),
+    (val: string) =>
+      setValue(`addresses.${index}.state_id`, val || null, {
+        shouldDirty: true,
+        shouldValidate: true,
+      }),
     [setValue, index],
   );
 
   const handleCityChange = useCallback(
-    (val: string) => setValue(`addresses.${index}.city_id`, val || null),
+    (val: string) =>
+      setValue(`addresses.${index}.city_id`, val || null, {
+        shouldDirty: true,
+        shouldValidate: true,
+      }),
     [setValue, index],
   );
 
@@ -137,7 +159,7 @@ const AddressItem = React.memo(function AddressItem({
         className="altrex-form-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: fluidColumns(2, 12),
           gap: 12,
         }}
       >
@@ -333,9 +355,9 @@ export function AddressRepeater({
           <AddressItem
             key={field.id}
             index={index}
+            control={control}
             register={register}
             setValue={setValue}
-            watch={watch}
             onRemove={remove}
             errors={errors}
           />

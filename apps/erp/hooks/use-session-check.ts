@@ -1,24 +1,29 @@
 import { useEffect } from "react";
 
 import { clearToken, getToken, isTokenExpired } from "@/lib/auth/token";
-import { useSessionStore } from "@/stores/session-store";
+import { readStoredSession, useSessionStore } from "@/stores/session-store";
 
+/**
+ * On load: drop an expired token, otherwise restore the session saved at
+ * login so a page reload keeps the user's name, role and permissions.
+ */
 export function useSessionCheck() {
   const setSession = useSessionStore((state) => state.setSession);
 
   useEffect(() => {
-    const checkSession = async () => {
-      const token = getToken();
-      if (!token || isTokenExpired(token)) {
+    const token = getToken();
+    if (!token || isTokenExpired(token)) {
+      // Keep an expired token's key until the login page has read it, so
+      // it can say the session expired; clearToken removes the marker cookie.
+      if (!token) {
         clearToken();
-        setSession(null);
-        return;
       }
-
-      // No backend profile/session endpoint exists for this app yet.
-      // Preserve the token and keep the user signed in instead of forcing logout.
-    };
-
-    checkSession();
+      setSession(null);
+      return;
+    }
+    if (!useSessionStore.getState().session) {
+      const stored = readStoredSession();
+      if (stored) setSession(stored);
+    }
   }, [setSession]);
 }
