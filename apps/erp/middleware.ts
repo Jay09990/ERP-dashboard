@@ -33,7 +33,9 @@ export function middleware(request: NextRequest) {
   if (!sessionCookie && !isPublicRoute && pathname !== "/") {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.search = "";
+    // Return to this page after signing in (path only; the login form
+    // validates it before redirecting).
+    loginUrl.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(loginUrl);
   }
 

@@ -16,6 +16,7 @@ export {
   StatusPill,
   statusLabel,
   statusTone,
+  statusRowClass,
   FilterBar,
   StatCard,
 } from "./components";

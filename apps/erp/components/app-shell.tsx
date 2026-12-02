@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 
+import { SessionExpiryNotice } from "@/components/session-expiry-notice";
 import { ThemeDropdown } from "@/components/theme-dropdown";
 import {
   NavChildItem,
@@ -675,6 +676,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="altrex-content">
+          <SessionExpiryNotice />
           <PageRequirements />
           {children}
         </main>

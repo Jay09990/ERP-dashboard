@@ -4,6 +4,7 @@ import { useItems } from "@/features/items";
 import { uomApi } from "@/features/masters";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, X } from "lucide-react";
@@ -226,7 +227,7 @@ export function TransferFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr 1fr",
+                gridTemplateColumns: fluidColumns(3, 12),
                 gap: "12px",
               }}
             >

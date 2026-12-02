@@ -1,6 +1,7 @@
 "use client";
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -268,7 +269,7 @@ export function ItemFormDrawer({ item, onClose }: Props) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 14),
                   gap: "14px",
                 }}
               >
@@ -430,7 +431,7 @@ export function ItemFormDrawer({ item, onClose }: Props) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gridTemplateColumns: fluidColumns(3, 14),
                   gap: "14px",
                 }}
               >
@@ -498,7 +499,7 @@ export function ItemFormDrawer({ item, onClose }: Props) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 16),
                 gap: "16px",
               }}
             >
@@ -695,7 +696,7 @@ export function ItemFormDrawer({ item, onClose }: Props) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 14),
                   gap: "14px",
                 }}
               >

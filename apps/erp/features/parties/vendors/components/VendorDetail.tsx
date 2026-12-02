@@ -1,6 +1,8 @@
 "use client";
 
+import { PartyInsights } from "@/features/parties/shared/components/PartyInsights";
 import { toSafeExternalUrl } from "@/features/profile/components/CompanyProfileView";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { LoadingState } from "@altrex/ui";
 import {
   ArrowLeft,
@@ -12,7 +14,6 @@ import {
   Phone,
   User,
 } from "lucide-react";
-import { PartyInsights } from "@/features/parties/shared/components/PartyInsights";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -159,7 +160,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 16),
                 gap: 16,
               }}
             >
@@ -378,7 +379,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 14),
                   gap: 14,
                 }}
               >

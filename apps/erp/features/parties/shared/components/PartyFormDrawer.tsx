@@ -1,5 +1,6 @@
 "use client";
 
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { useEffect } from "react";
@@ -267,7 +268,7 @@ export function PartyFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 14),
                 gap: 14,
               }}
             >
@@ -385,7 +386,7 @@ export function PartyFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 14),
                 gap: 14,
               }}
             >

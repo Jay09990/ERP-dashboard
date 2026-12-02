@@ -1,6 +1,5 @@
 "use client";
 
-import { AttendanceHeatmap, WhoIsInToday } from "./AttendanceHeatmap";
 import { hrmsApi } from "@/features/hrms/api";
 import type {
   AttendanceRecord,
@@ -20,6 +19,7 @@ import {
   shiftApi,
 } from "@/features/masters/api";
 import { sessionHasPermission } from "@/lib/auth/permissions";
+import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, DataTable, FilterBar, StatCard, StatusPill } from "@altrex/ui";
 import {
@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { AttendanceHeatmap, WhoIsInToday } from "./AttendanceHeatmap";
 
 export type HrmsTab =
   | "overview"
@@ -763,7 +764,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr",
+            gridTemplateColumns: fluidColumns(2, 24),
             gap: "24px",
           }}
         >
@@ -1499,7 +1500,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               onSubmit={handleSaveSettings}
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: fluidColumns(2, 16),
                 gap: "16px",
               }}
             >
@@ -1598,7 +1599,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: fluidColumns(2, 12),
                   gap: "12px",
                 }}
               >

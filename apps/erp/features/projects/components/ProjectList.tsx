@@ -4,7 +4,7 @@ import { StatusBoard } from "@/components/shared/StatusBoard";
 import { projectApi } from "@/features/projects/api";
 import { useProjectHeaderLookups } from "@/features/projects/lookups";
 import type { Project, ProjectStatus } from "@/features/projects/schema";
-import { Button, TableSkeleton } from "@altrex/ui";
+import { Button, TableSkeleton, statusRowClass } from "@altrex/ui";
 import {
   ArrowRight,
   Columns3,
@@ -573,6 +573,7 @@ export function ProjectList() {
           transitions={transitions}
           confirmStatuses={["cancelled", "closed"]}
           emptyLabel="No projects"
+          sideLabel="Paused, delayed or finished"
           renderColumnSummary={(items) =>
             items.length > 0
               ? money(
@@ -623,7 +624,10 @@ export function ProjectList() {
                 const id = recordId(row, ["project_id", "id"]);
                 const allowed = transitions[project.status] ?? [];
                 return (
-                  <tr key={id ?? project.project_code ?? project.project_name}>
+                  <tr
+                    key={id ?? project.project_code ?? project.project_name}
+                    className={statusRowClass(project.status)}
+                  >
                     <td>
                       <strong>{project.project_name}</strong>
                       <small
