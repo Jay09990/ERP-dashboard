@@ -4,6 +4,7 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToCSV } from "@/lib/export-csv";
 import { useSessionStore } from "@/stores/session-store";
+import { lineText } from "@/features/documents/line-text";
 import {
   Button,
   DataTable,
@@ -694,7 +695,7 @@ async function printDocument(document: any, docType: DocumentType) {
       if (docType === "delivery_challan") {
         return `<tr>
         <td class="center">${index + 1}</td>
-        <td><strong>${escapeHtml(item.item_name ?? item.description ?? "Line item")}</strong>${item.item_name && item.description ? `<br><span style="color:#64748b;font-size:8.5px">${escapeHtml(item.description)}</span>` : ""}</td>
+        <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
         <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
         <td class="num"><strong>${quantity.toFixed(2)}</strong><br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
       </tr>`;
@@ -702,7 +703,7 @@ async function printDocument(document: any, docType: DocumentType) {
 
       return `<tr>
       <td class="center">${index + 1}</td>
-      <td><strong>${escapeHtml(item.item_name ?? item.description ?? "Line item")}</strong>${item.item_name && item.description ? `<br><span style="color:#64748b;font-size:8.5px">${escapeHtml(item.description)}</span>` : ""}</td>
+      <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
       <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
       <td class="num">${inrDecimalFormatter.format(quantity)}<br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
       <td class="num">${money(rate)}</td>

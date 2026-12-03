@@ -1,5 +1,7 @@
 "use client";
 
+import { lineText } from "@/features/documents/line-text";
+
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
@@ -1029,12 +1031,16 @@ export function DocumentPreviewModal({
                         border: "1px solid #cbd5e1",
                       }}
                     >
-                      <strong>
-                        {item.item_name ?? item.description ?? "Line item"}
-                      </strong>
-                      {item.item_name && item.description && (
-                        <div style={{ color: "#64748b", fontSize: "8.5px" }}>
-                          {item.description}
+                      <strong>{lineText(item).title}</strong>
+                      {lineText(item).note && (
+                        <div
+                          style={{
+                            color: "#475569",
+                            fontSize: "9px",
+                            whiteSpace: "pre-line",
+                          }}
+                        >
+                          {lineText(item).note}
                         </div>
                       )}
                     </td>
@@ -1078,12 +1084,16 @@ export function DocumentPreviewModal({
                   <td
                     style={{ padding: "6px 6px", border: "1px solid #cbd5e1" }}
                   >
-                    <strong>
-                      {item.item_name ?? item.description ?? "Line item"}
-                    </strong>
-                    {item.item_name && item.description && (
-                      <div style={{ color: "#64748b", fontSize: "8.5px" }}>
-                        {item.description}
+                    <strong>{lineText(item).title}</strong>
+                    {lineText(item).note && (
+                      <div
+                        style={{
+                          color: "#475569",
+                          fontSize: "9px",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        {lineText(item).note}
                       </div>
                     )}
                   </td>

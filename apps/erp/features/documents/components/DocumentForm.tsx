@@ -6,6 +6,7 @@ import {
   daysBetween,
 } from "@/features/documents/due-date";
 import { useItems } from "@/features/items/api";
+import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
 import { taxTypesApi } from "@/features/masters/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -13,7 +14,7 @@ import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Plus, Trash2, X } from "lucide-react";
+import { FileText, PackagePlus, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 export type DocumentType =
@@ -500,6 +501,40 @@ export function DocumentForm({
     }
   };
 
+  // A new item created from this form goes onto the first empty line (or a
+  // new line); the document and everything typed in it stay open.
+  const [creatingItem, setCreatingItem] = useState(false);
+  const handleItemCreated = (created: Record<string, any>) => {
+    const id = String(created.item_id ?? created.id ?? "");
+    if (!id) return;
+    const rate = Number(
+      (isVendorDoc ? created.purchase_rate : created.sales_rate) || 0,
+    );
+    const filled = {
+      item_id: id,
+      description: created.item_description || "",
+      hsn_code: created.hsn_code || "",
+      unit_id: created.unit_id?.toString() || "",
+      unit_rate: rate,
+    };
+    setLineItems((prev) => {
+      const empty = prev.findIndex((l) => !l.item_id);
+      if (empty >= 0) {
+        return prev.map((l, i) => (i === empty ? { ...l, ...filled } : l));
+      }
+      return [
+        ...prev,
+        {
+          ...filled,
+          quantity: 1,
+          discount_type: "percent",
+          discount_value: 0,
+          selected_taxes: [],
+        },
+      ];
+    });
+  };
+
   const handleAddLine = () => {
     setLineItems((prev) => [
       ...prev,
@@ -538,7 +573,9 @@ export function DocumentForm({
         return {
           ...line,
           item_id: selectedId,
-          description: item?.item_name || "",
+          // Starts from the item's own description; editable per line and
+          // printed under the item name on the document.
+          description: item?.item_description || "",
           hsn_code: item?.hsn_code || "",
           unit_id: item?.unit_id?.toString() || "",
           unit_rate: rate,
@@ -816,7 +853,10 @@ export function DocumentForm({
           ? { purchase_invoice_item_id: Number(srcDebitItemId) }
           : {}),
         item_id: Number(line.item_id),
-        description: line.description || "Line item",
+        description:
+          line.description.trim() ||
+          itemsMap.get(line.item_id)?.item_name ||
+          "Line item",
         quantity: Number(line.quantity),
         hsn_code: line.hsn_code || "",
         unit_id: line.unit_id ? Number(line.unit_id) : undefined,
@@ -1406,14 +1446,24 @@ export function DocumentForm({
                 >
                   Line Items & Products
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleAddLine}
-                  style={{ fontSize: "12px", padding: "4px 10px" }}
-                >
-                  <Plus size={14} /> Add Line Item
-                </Button>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCreatingItem(true)}
+                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                  >
+                    <PackagePlus size={14} /> Create new item
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddLine}
+                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                  >
+                    <Plus size={14} /> Add Line Item
+                  </Button>
+                </div>
               </div>
 
               <div className="altrex-table-wrap">
@@ -1447,6 +1497,7 @@ export function DocumentForm({
                               handleItemSelect(idx, e.target.value)
                             }
                             required
+                            aria-label={`Line ${idx + 1} item`}
                             style={{ height: "34px", fontSize: "13px" }}
                           >
                             <option value="">
@@ -1468,6 +1519,22 @@ export function DocumentForm({
                                 </option>
                               ))}
                           </select>
+                          <textarea
+                            className="altrex-input doc-line-description"
+                            aria-label={`Line ${idx + 1} description`}
+                            placeholder="Description (optional) — printed under the item name"
+                            rows={2}
+                            value={line.description}
+                            onChange={(e) =>
+                              setLineItems((prev) =>
+                                prev.map((l, i) =>
+                                  i === idx
+                                    ? { ...l, description: e.target.value }
+                                    : l,
+                                ),
+                              )
+                            }
+                          />
                         </td>
                         <td>
                           <input
@@ -1848,6 +1915,13 @@ export function DocumentForm({
                           <tr key={`${line.item_id}-${index}`}>
                             <td>
                               {item?.item_name ?? line.description ?? "Item"}
+                              {item?.item_name &&
+                                line.description.trim() &&
+                                line.description.trim() !== item.item_name && (
+                                  <small className="doc-paper-desc">
+                                    {line.description}
+                                  </small>
+                                )}
                               {line.hsn_code && (
                                 <small>HSN {line.hsn_code}</small>
                               )}
@@ -1919,6 +1993,16 @@ export function DocumentForm({
           </Button>
         </div>
       </div>
+      {creatingItem && (
+        <ItemFormDrawer
+          item={null}
+          stacked
+          onClose={() => setCreatingItem(false)}
+          onCreated={(created) =>
+            handleItemCreated(created as unknown as Record<string, any>)
+          }
+        />
+      )}
     </div>
   );
 }

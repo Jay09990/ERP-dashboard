@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
+
 import { useItems } from "@/features/items";
 import { uomApi } from "@/features/masters";
 import { apiClient } from "@/lib/api/client";
@@ -7,7 +9,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X, PackagePlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { StockTransferFormValues } from "../schema";
 
@@ -51,6 +53,8 @@ export function TransferFormDrawer({
   const [lineItems, setLineItems] = useState<LineItem[]>([
     { item_id: "", batch_id: null, quantity: 1, unit_id: null },
   ]);
+  // New items made from this form land on the first empty row.
+  const [creatingItem, setCreatingItem] = useState(false);
 
   // Fetch Items
   const { data: itemsResponse } = useItems();
@@ -110,6 +114,30 @@ export function TransferFormDrawer({
       ...prev,
       { item_id: "", batch_id: null, quantity: 1, unit_id: null },
     ]);
+  };
+
+  const placeNewItem = (created: Record<string, any>) => {
+    const id = created.item_id ?? created.id;
+    if (id == null) return;
+    setLineItems((prev) => {
+      const empty = prev.findIndex((row) => !row.item_id);
+      const unit = created.unit_id ?? null;
+      if (empty >= 0) {
+        return prev.map((row, i) =>
+          i === empty ? { ...row, item_id: String(id), unit_id: unit } : row,
+        );
+      }
+      return [
+        ...prev,
+        {
+          ...prev[0],
+          item_id: String(id),
+          batch_id: null,
+          quantity: 1,
+          unit_id: unit,
+        },
+      ];
+    });
   };
 
   const handleRemoveRow = (index: number) => {
@@ -173,64 +201,444 @@ export function TransferFormDrawer({
   };
 
   return (
-    <div className="altrex-dialog-backdrop" onClick={onClose}>
-      <div
-        className="altrex-dialog altrex-dialog-lg"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundColor: "var(--altrex-bg-card, #ffffff)",
-          color: "var(--altrex-text, #0f172a)",
-          borderColor: "var(--altrex-border, #e2e8f0)",
-          maxWidth: "800px",
-          width: "90%",
-        }}
-      >
+    <>
+      <div className="altrex-dialog-backdrop" onClick={onClose}>
         <div
-          className="altrex-dialog-header"
-          style={{ borderBottom: "1px solid var(--altrex-border, #e2e8f0)" }}
+          className="altrex-dialog altrex-dialog-lg"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            backgroundColor: "var(--altrex-bg-card, #ffffff)",
+            color: "var(--altrex-text, #0f172a)",
+            borderColor: "var(--altrex-border, #e2e8f0)",
+            maxWidth: "800px",
+            width: "90%",
+          }}
         >
-          <div>
-            <h3
-              className="altrex-dialog-title"
-              style={{ color: "var(--altrex-text, #0f172a)" }}
-            >
-              Create Inter-Warehouse Stock Transfer
-            </h3>
-            <p
-              className="altrex-dialog-subtitle"
-              style={{ color: "var(--altrex-muted, #64748b)" }}
-            >
-              Transfer item stock quantities from one warehouse location to
-              another.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="altrex-icon-button"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
           <div
-            className="altrex-dialog-body"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              maxHeight: "75vh",
-              overflowY: "auto",
-            }}
+            className="altrex-dialog-header"
+            style={{ borderBottom: "1px solid var(--altrex-border, #e2e8f0)" }}
           >
+            <div>
+              <h3
+                className="altrex-dialog-title"
+                style={{ color: "var(--altrex-text, #0f172a)" }}
+              >
+                Create Inter-Warehouse Stock Transfer
+              </h3>
+              <p
+                className="altrex-dialog-subtitle"
+                style={{ color: "var(--altrex-muted, #64748b)" }}
+              >
+                Transfer item stock quantities from one warehouse location to
+                another.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="altrex-icon-button"
+              onClick={onClose}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit}>
             <div
+              className="altrex-dialog-body"
               style={{
-                display: "grid",
-                gridTemplateColumns: fluidColumns(3, 12),
-                gap: "12px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
+                maxHeight: "75vh",
+                overflowY: "auto",
               }}
             >
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: fluidColumns(3, 12),
+                  gap: "12px",
+                }}
+              >
+                <label className="altrex-field">
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      color: "var(--altrex-text, #0f172a)",
+                      marginBottom: "4px",
+                      display: "block",
+                    }}
+                  >
+                    Transfer Date *
+                  </span>
+                  <input
+                    type="date"
+                    className="altrex-input"
+                    value={transferDate}
+                    onChange={(e) => setTransferDate(e.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--altrex-border, #cbd5e1)",
+                      backgroundColor: "var(--altrex-bg, #ffffff)",
+                      color: "var(--altrex-text, #0f172a)",
+                    }}
+                  />
+                </label>
+
+                <label className="altrex-field">
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      color: "var(--altrex-text, #0f172a)",
+                      marginBottom: "4px",
+                      display: "block",
+                    }}
+                  >
+                    From Warehouse (Source) *
+                  </span>
+                  <select
+                    className="altrex-input"
+                    value={fromWarehouseId}
+                    onChange={(e) => setFromWarehouseId(e.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--altrex-border, #cbd5e1)",
+                      backgroundColor: "var(--altrex-bg, #ffffff)",
+                      color: "var(--altrex-text, #0f172a)",
+                    }}
+                  >
+                    <option value="">-- Source Warehouse --</option>
+                    {warehousesList.map((wh: any) => {
+                      const id = wh.warehouse_id ?? wh.id;
+                      const name =
+                        wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
+                      return (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+
+                <label className="altrex-field">
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      color: "var(--altrex-text, #0f172a)",
+                      marginBottom: "4px",
+                      display: "block",
+                    }}
+                  >
+                    To Warehouse (Destination) *
+                  </span>
+                  <select
+                    className="altrex-input"
+                    value={toWarehouseId}
+                    onChange={(e) => setToWarehouseId(e.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--altrex-border, #cbd5e1)",
+                      backgroundColor: "var(--altrex-bg, #ffffff)",
+                      color: "var(--altrex-text, #0f172a)",
+                    }}
+                  >
+                    <option value="">-- Destination Warehouse --</option>
+                    {warehousesList.map((wh: any) => {
+                      const id = wh.warehouse_id ?? wh.id;
+                      const name =
+                        wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
+                      return (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              </div>
+
+              {/* Line Items Repeater */}
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      color: "var(--altrex-text, #0f172a)",
+                      fontSize: "14px",
+                    }}
+                  >
+                    Transfer Items Details *
+                  </span>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setCreatingItem(true)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontSize: "12px",
+                        padding: "4px 8px",
+                      }}
+                    >
+                      <PackagePlus size={14} /> Create new item
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAddRow}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontSize: "12px",
+                        padding: "4px 8px",
+                      }}
+                    >
+                      <Plus size={14} /> Add Line Item
+                    </Button>
+                  </div>
+                </div>
+
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    border: "1px solid var(--altrex-border, #e2e8f0)",
+                    borderRadius: "6px",
+                    fontSize: "13px",
+                  }}
+                >
+                  <thead>
+                    <tr
+                      style={{
+                        backgroundColor: "var(--altrex-bg-subtle, #f1f5f9)",
+                        borderBottom: "1px solid var(--altrex-border, #e2e8f0)",
+                      }}
+                    >
+                      <th
+                        style={{
+                          padding: "8px",
+                          textAlign: "left",
+                          color: "var(--altrex-text, #0f172a)",
+                          width: "35%",
+                        }}
+                      >
+                        Item
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px",
+                          textAlign: "left",
+                          color: "var(--altrex-text, #0f172a)",
+                          width: "25%",
+                        }}
+                      >
+                        Batch (Optional)
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px",
+                          textAlign: "left",
+                          color: "var(--altrex-text, #0f172a)",
+                          width: "20%",
+                        }}
+                      >
+                        Quantity
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px",
+                          textAlign: "left",
+                          color: "var(--altrex-text, #0f172a)",
+                          width: "15%",
+                        }}
+                      >
+                        Unit
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px",
+                          textAlign: "center",
+                          color: "var(--altrex-text, #0f172a)",
+                          width: "5%",
+                        }}
+                      ></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineItems.map((row, index) => {
+                      const itemBatches = batchesList.filter(
+                        (b: any) => String(b.item_id) === String(row.item_id),
+                      );
+
+                      return (
+                        <tr
+                          key={index}
+                          style={{
+                            borderBottom:
+                              "1px solid var(--altrex-border, #e2e8f0)",
+                          }}
+                        >
+                          <td style={{ padding: "6px" }}>
+                            <select
+                              className="altrex-input"
+                              value={row.item_id}
+                              onChange={(e) =>
+                                handleUpdateRow(
+                                  index,
+                                  "item_id",
+                                  e.target.value,
+                                )
+                              }
+                              required
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                backgroundColor: "var(--altrex-bg, #ffffff)",
+                                color: "var(--altrex-text, #0f172a)",
+                                borderColor: "var(--altrex-border, #cbd5e1)",
+                              }}
+                            >
+                              <option value="">Select Item</option>
+                              {itemsList.map((item: any) => {
+                                const id =
+                                  item.item_id ?? item.id ?? item.tbl_items_id;
+                                const name =
+                                  item.item_name ?? item.name ?? `Item #${id}`;
+                                return (
+                                  <option key={id} value={id}>
+                                    {name}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </td>
+                          <td style={{ padding: "6px" }}>
+                            <select
+                              className="altrex-input"
+                              value={row.batch_id || ""}
+                              onChange={(e) =>
+                                handleUpdateRow(
+                                  index,
+                                  "batch_id",
+                                  e.target.value || null,
+                                )
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                backgroundColor: "var(--altrex-bg, #ffffff)",
+                                color: "var(--altrex-text, #0f172a)",
+                                borderColor: "var(--altrex-border, #cbd5e1)",
+                              }}
+                            >
+                              <option value="">All / No Batch</option>
+                              {itemBatches.map((b: any) => {
+                                const id = b.batch_id ?? b.id;
+                                return (
+                                  <option key={id} value={id}>
+                                    {b.batch_no}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </td>
+                          <td style={{ padding: "6px" }}>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0.0001"
+                              className="altrex-input"
+                              value={row.quantity}
+                              onChange={(e) =>
+                                handleUpdateRow(
+                                  index,
+                                  "quantity",
+                                  Number.parseFloat(e.target.value) || 0,
+                                )
+                              }
+                              required
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                backgroundColor: "var(--altrex-bg, #ffffff)",
+                                color: "var(--altrex-text, #0f172a)",
+                                borderColor: "var(--altrex-border, #cbd5e1)",
+                              }}
+                            />
+                          </td>
+                          <td style={{ padding: "6px" }}>
+                            <select
+                              className="altrex-input"
+                              value={row.unit_id || ""}
+                              onChange={(e) =>
+                                handleUpdateRow(
+                                  index,
+                                  "unit_id",
+                                  e.target.value || null,
+                                )
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                backgroundColor: "var(--altrex-bg, #ffffff)",
+                                color: "var(--altrex-text, #0f172a)",
+                                borderColor: "var(--altrex-border, #cbd5e1)",
+                              }}
+                            >
+                              <option value="">NOS</option>
+                              {uomsList.map((u: any) => {
+                                const id = u.unit_id ?? u.id;
+                                const code =
+                                  u.unit_code ?? u.unit_name ?? `Unit #${id}`;
+                                return (
+                                  <option key={id} value={id}>
+                                    {code}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </td>
+                          <td style={{ padding: "6px", textAlign: "center" }}>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => handleRemoveRow(index)}
+                              disabled={lineItems.length <= 1}
+                              style={{
+                                padding: "4px",
+                                color: "var(--altrex-danger-text, #ef4444)",
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
               <label className="altrex-field">
                 <span
                   style={{
@@ -240,14 +648,14 @@ export function TransferFormDrawer({
                     display: "block",
                   }}
                 >
-                  Transfer Date *
+                  Transfer Notes / Remarks
                 </span>
-                <input
-                  type="date"
+                <textarea
                   className="altrex-input"
-                  value={transferDate}
-                  onChange={(e) => setTransferDate(e.target.value)}
-                  required
+                  placeholder="Details or reference remarks for this stock transfer..."
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
                   style={{
                     width: "100%",
                     padding: "8px 12px",
@@ -255,387 +663,39 @@ export function TransferFormDrawer({
                     border: "1px solid var(--altrex-border, #cbd5e1)",
                     backgroundColor: "var(--altrex-bg, #ffffff)",
                     color: "var(--altrex-text, #0f172a)",
+                    resize: "vertical",
                   }}
                 />
               </label>
-
-              <label className="altrex-field">
-                <span
-                  style={{
-                    fontWeight: 600,
-                    color: "var(--altrex-text, #0f172a)",
-                    marginBottom: "4px",
-                    display: "block",
-                  }}
-                >
-                  From Warehouse (Source) *
-                </span>
-                <select
-                  className="altrex-input"
-                  value={fromWarehouseId}
-                  onChange={(e) => setFromWarehouseId(e.target.value)}
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--altrex-border, #cbd5e1)",
-                    backgroundColor: "var(--altrex-bg, #ffffff)",
-                    color: "var(--altrex-text, #0f172a)",
-                  }}
-                >
-                  <option value="">-- Source Warehouse --</option>
-                  {warehousesList.map((wh: any) => {
-                    const id = wh.warehouse_id ?? wh.id;
-                    const name =
-                      wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
-                    return (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
-
-              <label className="altrex-field">
-                <span
-                  style={{
-                    fontWeight: 600,
-                    color: "var(--altrex-text, #0f172a)",
-                    marginBottom: "4px",
-                    display: "block",
-                  }}
-                >
-                  To Warehouse (Destination) *
-                </span>
-                <select
-                  className="altrex-input"
-                  value={toWarehouseId}
-                  onChange={(e) => setToWarehouseId(e.target.value)}
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--altrex-border, #cbd5e1)",
-                    backgroundColor: "var(--altrex-bg, #ffffff)",
-                    color: "var(--altrex-text, #0f172a)",
-                  }}
-                >
-                  <option value="">-- Destination Warehouse --</option>
-                  {warehousesList.map((wh: any) => {
-                    const id = wh.warehouse_id ?? wh.id;
-                    const name =
-                      wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
-                    return (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
             </div>
 
-            {/* Line Items Repeater */}
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontWeight: 600,
-                    color: "var(--altrex-text, #0f172a)",
-                    fontSize: "14px",
-                  }}
-                >
-                  Transfer Items Details *
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleAddRow}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    fontSize: "12px",
-                    padding: "4px 8px",
-                  }}
-                >
-                  <Plus size={14} /> Add Line Item
-                </Button>
-              </div>
-
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  border: "1px solid var(--altrex-border, #e2e8f0)",
-                  borderRadius: "6px",
-                  fontSize: "13px",
-                }}
-              >
-                <thead>
-                  <tr
-                    style={{
-                      backgroundColor: "var(--altrex-bg-subtle, #f1f5f9)",
-                      borderBottom: "1px solid var(--altrex-border, #e2e8f0)",
-                    }}
-                  >
-                    <th
-                      style={{
-                        padding: "8px",
-                        textAlign: "left",
-                        color: "var(--altrex-text, #0f172a)",
-                        width: "35%",
-                      }}
-                    >
-                      Item
-                    </th>
-                    <th
-                      style={{
-                        padding: "8px",
-                        textAlign: "left",
-                        color: "var(--altrex-text, #0f172a)",
-                        width: "25%",
-                      }}
-                    >
-                      Batch (Optional)
-                    </th>
-                    <th
-                      style={{
-                        padding: "8px",
-                        textAlign: "left",
-                        color: "var(--altrex-text, #0f172a)",
-                        width: "20%",
-                      }}
-                    >
-                      Quantity
-                    </th>
-                    <th
-                      style={{
-                        padding: "8px",
-                        textAlign: "left",
-                        color: "var(--altrex-text, #0f172a)",
-                        width: "15%",
-                      }}
-                    >
-                      Unit
-                    </th>
-                    <th
-                      style={{
-                        padding: "8px",
-                        textAlign: "center",
-                        color: "var(--altrex-text, #0f172a)",
-                        width: "5%",
-                      }}
-                    ></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lineItems.map((row, index) => {
-                    const itemBatches = batchesList.filter(
-                      (b: any) => String(b.item_id) === String(row.item_id),
-                    );
-
-                    return (
-                      <tr
-                        key={index}
-                        style={{
-                          borderBottom:
-                            "1px solid var(--altrex-border, #e2e8f0)",
-                        }}
-                      >
-                        <td style={{ padding: "6px" }}>
-                          <select
-                            className="altrex-input"
-                            value={row.item_id}
-                            onChange={(e) =>
-                              handleUpdateRow(index, "item_id", e.target.value)
-                            }
-                            required
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              backgroundColor: "var(--altrex-bg, #ffffff)",
-                              color: "var(--altrex-text, #0f172a)",
-                              borderColor: "var(--altrex-border, #cbd5e1)",
-                            }}
-                          >
-                            <option value="">Select Item</option>
-                            {itemsList.map((item: any) => {
-                              const id =
-                                item.item_id ?? item.id ?? item.tbl_items_id;
-                              const name =
-                                item.item_name ?? item.name ?? `Item #${id}`;
-                              return (
-                                <option key={id} value={id}>
-                                  {name}
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </td>
-                        <td style={{ padding: "6px" }}>
-                          <select
-                            className="altrex-input"
-                            value={row.batch_id || ""}
-                            onChange={(e) =>
-                              handleUpdateRow(
-                                index,
-                                "batch_id",
-                                e.target.value || null,
-                              )
-                            }
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              backgroundColor: "var(--altrex-bg, #ffffff)",
-                              color: "var(--altrex-text, #0f172a)",
-                              borderColor: "var(--altrex-border, #cbd5e1)",
-                            }}
-                          >
-                            <option value="">All / No Batch</option>
-                            {itemBatches.map((b: any) => {
-                              const id = b.batch_id ?? b.id;
-                              return (
-                                <option key={id} value={id}>
-                                  {b.batch_no}
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </td>
-                        <td style={{ padding: "6px" }}>
-                          <input
-                            type="number"
-                            step="any"
-                            min="0.0001"
-                            className="altrex-input"
-                            value={row.quantity}
-                            onChange={(e) =>
-                              handleUpdateRow(
-                                index,
-                                "quantity",
-                                Number.parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            required
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              backgroundColor: "var(--altrex-bg, #ffffff)",
-                              color: "var(--altrex-text, #0f172a)",
-                              borderColor: "var(--altrex-border, #cbd5e1)",
-                            }}
-                          />
-                        </td>
-                        <td style={{ padding: "6px" }}>
-                          <select
-                            className="altrex-input"
-                            value={row.unit_id || ""}
-                            onChange={(e) =>
-                              handleUpdateRow(
-                                index,
-                                "unit_id",
-                                e.target.value || null,
-                              )
-                            }
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              backgroundColor: "var(--altrex-bg, #ffffff)",
-                              color: "var(--altrex-text, #0f172a)",
-                              borderColor: "var(--altrex-border, #cbd5e1)",
-                            }}
-                          >
-                            <option value="">NOS</option>
-                            {uomsList.map((u: any) => {
-                              const id = u.unit_id ?? u.id;
-                              const code =
-                                u.unit_code ?? u.unit_name ?? `Unit #${id}`;
-                              return (
-                                <option key={id} value={id}>
-                                  {code}
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </td>
-                        <td style={{ padding: "6px", textAlign: "center" }}>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => handleRemoveRow(index)}
-                            disabled={lineItems.length <= 1}
-                            style={{
-                              padding: "4px",
-                              color: "var(--altrex-danger-text, #ef4444)",
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div
+              className="altrex-dialog-footer"
+              style={{
+                borderTop: "1px solid var(--altrex-border, #e2e8f0)",
+                padding: "16px",
+              }}
+            >
+              <Button variant="outline" type="button" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Creating..." : "Save Stock Transfer"}
+              </Button>
             </div>
-
-            <label className="altrex-field">
-              <span
-                style={{
-                  fontWeight: 600,
-                  color: "var(--altrex-text, #0f172a)",
-                  marginBottom: "4px",
-                  display: "block",
-                }}
-              >
-                Transfer Notes / Remarks
-              </span>
-              <textarea
-                className="altrex-input"
-                placeholder="Details or reference remarks for this stock transfer..."
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: "6px",
-                  border: "1px solid var(--altrex-border, #cbd5e1)",
-                  backgroundColor: "var(--altrex-bg, #ffffff)",
-                  color: "var(--altrex-text, #0f172a)",
-                  resize: "vertical",
-                }}
-              />
-            </label>
-          </div>
-
-          <div
-            className="altrex-dialog-footer"
-            style={{
-              borderTop: "1px solid var(--altrex-border, #e2e8f0)",
-              padding: "16px",
-            }}
-          >
-            <Button variant="outline" type="button" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Creating..." : "Save Stock Transfer"}
-            </Button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
-    </div>
+      {creatingItem && (
+        <ItemFormDrawer
+          item={null}
+          stacked
+          onClose={() => setCreatingItem(false)}
+          onCreated={(created) =>
+            placeNewItem(created as unknown as Record<string, any>)
+          }
+        />
+      )}
+    </>
   );
 }

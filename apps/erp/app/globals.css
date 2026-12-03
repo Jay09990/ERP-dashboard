@@ -1831,3 +1831,6 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 
 .altrex-primary-contact { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: 13px; font-weight: 600; color: var(--altrex-text); cursor: pointer; }
 .doc-due-row { display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.2fr); gap: 8px; }
+.doc-line-description { display: block; width: 100%; min-height: 34px; margin-top: 6px; padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: vertical; }
+.doc-paper-desc { display: block; color: #475569 !important; font-size: 10px !important; white-space: pre-line; }
+.form-sheet-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; background: color-mix(in srgb, var(--altrex-primary) 12%, transparent); color: var(--altrex-primary); }

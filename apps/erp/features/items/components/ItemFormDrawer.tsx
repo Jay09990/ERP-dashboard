@@ -2,6 +2,7 @@
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
+import { FormSheet } from "@/components/shared/FormSheet";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,12 +38,32 @@ function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   return [];
 }
 
+/** The created item from a create response, whatever its envelope. */
+function unwrapItem(response: unknown): Item | null {
+  let value: unknown = response;
+  for (
+    let depth = 0;
+    depth < 3 && value && typeof value === "object";
+    depth++
+  ) {
+    const record = value as Record<string, unknown>;
+    if (record.item_id != null || record.item_name != null)
+      return record as Item;
+    value = record.data ?? record.item ?? record.result;
+  }
+  return null;
+}
+
 interface Props {
   item: Item | null;
   onClose: () => void;
+  /** Called with the saved item after a create, e.g. to put it on a line. */
+  onCreated?: (item: Item) => void;
+  /** Opened on top of another form (keeps that form and its data). */
+  stacked?: boolean;
 }
 
-export function ItemFormDrawer({ item, onClose }: Props) {
+export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
   const isEdit = !!item;
   const { mutate: createItem, isPending: isCreating } = useCreateItem();
   const { mutate: updateItem, isPending: isUpdating } = useUpdateItem();
@@ -189,578 +210,529 @@ export function ItemFormDrawer({ item, onClose }: Props) {
         { onSuccess: () => onClose() },
       );
     } else {
-      createItem(payload as any, { onSuccess: () => onClose() });
+      createItem(payload as any, {
+        onSuccess: (created) => {
+          const saved = unwrapItem(created);
+          if (saved) onCreated?.(saved);
+          onClose();
+        },
+      });
     }
   };
 
   const isPending = isCreating || isUpdating;
 
   return (
-    <div
-      className="altrex-dialog-backdrop"
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
-    >
-      <div
-        className="altrex-dialog altrex-dialog-lg"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxHeight: "92vh", display: "flex", flexDirection: "column" }}
-      >
-        {/* Header */}
-        <div className="altrex-dialog-header" style={{ flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
-                background: isEdit
-                  ? "rgba(37,99,235,0.1)"
-                  : "rgba(16,185,129,0.1)",
-                color: isEdit ? "var(--altrex-primary)" : "#10b981",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Package size={20} />
-            </div>
-            <div>
-              <h3 className="altrex-dialog-title">
-                {isEdit ? "Edit Product Item" : "Create New Item"}
-              </h3>
-              <p className="altrex-dialog-subtitle" style={{ margin: 0 }}>
-                {isEdit
-                  ? "Update product specifications, UOM conversions, and pricing setups."
-                  : "Add a new inventory item with dual sales/purchase pricing and tax rates."}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="altrex-icon-button"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div
-          className="altrex-dialog-body"
-          style={{ flex: 1, overflowY: "auto", padding: "20px" }}
-        >
-          <form
-            id="item-form"
-            onSubmit={form.handleSubmit(onSubmit)}
-            style={{ display: "grid", gap: "24px" }}
-          >
-            {/* Section 1: Basic Identity */}
-            <div
-              style={{
-                background: "var(--altrex-raised)",
-                padding: "16px",
-                borderRadius: "10px",
-                border: "1px solid var(--altrex-line)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  marginBottom: "14px",
-                  fontWeight: 700,
-                  fontSize: "14px",
-                  color: "var(--altrex-text)",
-                }}
-              >
-                <Tag size={16} style={{ color: "var(--altrex-primary)" }} />
-                Item Specifications & Identity
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 14),
-                  gap: "14px",
-                }}
-              >
-                <label
-                  className="altrex-field"
-                  style={{ gridColumn: "span 2" }}
-                >
-                  <span>Item Name *</span>
-                  <input
-                    className="altrex-input"
-                    placeholder="e.g. Industrial Steel Pipe 50mm"
-                    {...form.register("item_name")}
-                  />
-                  {form.formState.errors.item_name && (
-                    <span className="altrex-form-error">
-                      {form.formState.errors.item_name.message}
-                    </span>
-                  )}
-                </label>
-
-                <label
-                  className="altrex-field"
-                  style={{ gridColumn: "span 2" }}
-                >
-                  <span>Item Description</span>
-                  <textarea
-                    className="altrex-input"
-                    placeholder="Describe the item"
-                    rows={2}
-                    {...form.register("item_description")}
-                  />
-                </label>
-
-                <label
-                  className="altrex-field"
-                  style={{ gridColumn: "span 2" }}
-                >
-                  <span>Item Specification</span>
-                  <textarea
-                    className="altrex-input"
-                    placeholder="Add technical specifications"
-                    rows={2}
-                    {...form.register("item_specification")}
-                  />
-                </label>
-
-                <label className="altrex-field">
-                  <span>HSN / SAC Code</span>
-                  <input
-                    className="altrex-input"
-                    placeholder="e.g. 730411"
-                    {...form.register("hsn_code")}
-                  />
-                </label>
-
-                <label className="altrex-field">
-                  <span>Item Type</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("item_type")}
-                  >
-                    <option value="">Select Item Type...</option>
-                    {itemTypes.map((t: any) => {
-                      const id = getRecordId(
-                        t,
-                        "item_type_id",
-                        "itemTypesId",
-                        "itemTypeId",
-                        "id",
-                      );
-                      return (
-                        <option key={id} value={String(id)}>
-                          {t.item_type_name ?? t.itemTypeName ?? t.name}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-
-                <label className="altrex-field">
-                  <span>Parent Category</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("item_parent_category")}
-                  >
-                    <option value="">Select Parent Category...</option>
-                    {categories.map((c: any) => {
-                      const id = getRecordId(
-                        c,
-                        "category_id",
-                        "itemCategoryId",
-                        "item_category_id",
-                        "id",
-                      );
-                      return (
-                        <option key={`parent-${id}`} value={String(id)}>
-                          {c.category_name ??
-                            c.item_category_name ??
-                            c.itemCategoryName ??
-                            c.name}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-
-                <label className="altrex-field">
-                  <span>Category</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("item_category")}
-                  >
-                    <option value="">Select Category...</option>
-                    {categories.map((c: any) => {
-                      const id = getRecordId(
-                        c,
-                        "category_id",
-                        "itemCategoryId",
-                        "item_category_id",
-                        "id",
-                      );
-                      return (
-                        <option key={id} value={String(id)}>
-                          {c.category_name ??
-                            c.item_category_name ??
-                            c.itemCategoryName ??
-                            c.name}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-              </div>
-            </div>
-
-            {/* Section 2: Units of Measure & Conversion */}
-            <div
-              style={{
-                background: "var(--altrex-raised)",
-                padding: "16px",
-                borderRadius: "10px",
-                border: "1px solid var(--altrex-line)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  marginBottom: "14px",
-                  fontWeight: 700,
-                  fontSize: "14px",
-                  color: "var(--altrex-text)",
-                }}
-              >
-                <ArrowRightLeft size={16} style={{ color: "#8b5cf6" }} />
-                Units of Measure & Conversion Rate
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: fluidColumns(3, 14),
-                  gap: "14px",
-                }}
-              >
-                <label className="altrex-field">
-                  <span>Primary Base Unit (UOM)</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("unit_id")}
-                  >
-                    <option value="">Select Base UOM...</option>
-                    {uoms.map((u: any) => {
-                      const id = getRecordId(
-                        u,
-                        "unit_id",
-                        "uom_id",
-                        "unitId",
-                        "uomId",
-                        "id",
-                      );
-                      return (
-                        <option key={id} value={String(id)}>
-                          {u.unit_name ??
-                            u.uom_name ??
-                            u.unitName ??
-                            u.unit_code ??
-                            u.name}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-
-                <label className="altrex-field">
-                  <span>Conversion Secondary Unit</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("conv_unit_id")}
-                  >
-                    <option value="">Select Conversion UOM...</option>
-                    {uoms.map((u: any) => {
-                      const id = getRecordId(
-                        u,
-                        "unit_id",
-                        "uom_id",
-                        "unitId",
-                        "uomId",
-                        "id",
-                      );
-                      return (
-                        <option key={id} value={String(id)}>
-                          {u.unit_name ??
-                            u.uom_name ??
-                            u.unitName ??
-                            u.unit_code ??
-                            u.name}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-              </div>
-            </div>
-
-            {/* Section 3: Dual Sales & Purchase Pricing */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: fluidColumns(2, 16),
-                gap: "16px",
-              }}
-            >
-              {/* Sales Pricing Block */}
-              <div
-                style={{
-                  background: "rgba(16,185,129,0.04)",
-                  padding: "16px",
-                  borderRadius: "10px",
-                  border: "1px solid rgba(16,185,129,0.2)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    marginBottom: "14px",
-                    fontWeight: 700,
-                    fontSize: "14px",
-                    color: "#10b981",
-                  }}
-                >
-                  <ShoppingCart size={16} />
-                  Sales Pricing & Setup
-                </div>
-                <div style={{ display: "grid", gap: "12px" }}>
-                  <label className="altrex-field">
-                    <span>Sales Quantity</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="1"
-                      {...form.register("sales_qty")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Sales Converted Quantity</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="10"
-                      {...form.register("sales_convert_qty")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Selling Rate</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="0.00"
-                      {...form.register("sales_rate")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Sales Converted Rate</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="0.00"
-                      {...form.register("sales_conv_rate")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Sales Currency</span>
-                    <select
-                      className="altrex-input altrex-select"
-                      {...form.register("sales_currency_id")}
-                    >
-                      <option value="">Select Currency...</option>
-                      {currencies.map((c: any) => {
-                        const id = getRecordId(
-                          c,
-                          "currency_id",
-                          "currencyId",
-                          "id",
-                        );
-                        return (
-                          <option key={id} value={String(id)}>
-                            {c.currency_code ?? c.currencyCode ?? c.name} (
-                            {c.symbol ?? "₹"})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              {/* Purchase Pricing Block */}
-              <div
-                style={{
-                  background: "rgba(59,130,246,0.04)",
-                  padding: "16px",
-                  borderRadius: "10px",
-                  border: "1px solid rgba(59,130,246,0.2)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    marginBottom: "14px",
-                    fontWeight: 700,
-                    fontSize: "14px",
-                    color: "#3b82f6",
-                  }}
-                >
-                  <DollarSign size={16} />
-                  Purchase Pricing & Setup
-                </div>
-                <div style={{ display: "grid", gap: "12px" }}>
-                  <label className="altrex-field">
-                    <span>Purchase Quantity</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="1"
-                      {...form.register("purchase_qty")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Purchase Converted Quantity</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="10"
-                      {...form.register("purchase_convert_qty")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Purchase Rate</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="0.00"
-                      {...form.register("purchase_rate")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Purchase Converted Rate</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="altrex-input"
-                      placeholder="0.00"
-                      {...form.register("purchase_conv_rate")}
-                    />
-                  </label>
-                  <label className="altrex-field">
-                    <span>Purchase Currency</span>
-                    <select
-                      className="altrex-input altrex-select"
-                      {...form.register("purchase_currency_id")}
-                    >
-                      <option value="">Select Currency...</option>
-                      {currencies.map((c: any) => {
-                        const id = getRecordId(
-                          c,
-                          "currency_id",
-                          "currencyId",
-                          "id",
-                        );
-                        return (
-                          <option key={id} value={String(id)}>
-                            {c.currency_code ?? c.currencyCode ?? c.name} (
-                            {c.symbol ?? "₹"})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 4: Tax & Status */}
-            <div
-              style={{
-                background: "var(--altrex-raised)",
-                padding: "16px",
-                borderRadius: "10px",
-                border: "1px solid var(--altrex-line)",
-              }}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 14),
-                  gap: "14px",
-                }}
-              >
-                <label className="altrex-field">
-                  <span>Applicable Tax Type</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("tax_id")}
-                  >
-                    <option value="">Select Tax Rate...</option>
-                    {taxes.map((t: any) => {
-                      const id = getRecordId(t, "tax_id", "taxTypeId", "id");
-                      const suffix = t.tax_type === "fixed" ? "" : "%";
-                      return (
-                        <option key={id} value={String(id)}>
-                          {t.tax_name ?? t.taxName ?? t.name} (
-                          {t.tax_percentage ?? t.percentage}
-                          {suffix})
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-
-                <label className="altrex-field">
-                  <span>Item Status</span>
-                  <select
-                    className="altrex-input altrex-select"
-                    {...form.register("status")}
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        {/* Footer */}
-        <div className="altrex-dialog-footer" style={{ flexShrink: 0 }}>
+    <FormSheet
+      open
+      onClose={onClose}
+      stacked={stacked}
+      size="lg"
+      icon={<Package size={20} />}
+      title={isEdit ? "Edit Product Item" : "Create New Item"}
+      description={
+        isEdit
+          ? "Update product specifications, UOM conversions, and pricing setups."
+          : "Add a new inventory item with dual sales/purchase pricing and tax rates."
+      }
+      footer={
+        <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button type="submit" form="item-form" disabled={isPending}>
             {isPending ? "Saving..." : isEdit ? "Update Item" : "Create Item"}
           </Button>
+        </>
+      }
+    >
+      <form
+        id="item-form"
+        onSubmit={form.handleSubmit(onSubmit)}
+        style={{ display: "grid", gap: "24px" }}
+      >
+        {/* Section 1: Basic Identity */}
+        <div
+          style={{
+            background: "var(--altrex-raised)",
+            padding: "16px",
+            borderRadius: "10px",
+            border: "1px solid var(--altrex-line)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              marginBottom: "14px",
+              fontWeight: 700,
+              fontSize: "14px",
+              color: "var(--altrex-text)",
+            }}
+          >
+            <Tag size={16} style={{ color: "var(--altrex-primary)" }} />
+            Item Specifications & Identity
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: fluidColumns(2, 14),
+              gap: "14px",
+            }}
+          >
+            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+              <span>Item Name *</span>
+              <input
+                className="altrex-input"
+                placeholder="e.g. Industrial Steel Pipe 50mm"
+                {...form.register("item_name")}
+              />
+              {form.formState.errors.item_name && (
+                <span className="altrex-form-error">
+                  {form.formState.errors.item_name.message}
+                </span>
+              )}
+            </label>
+
+            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+              <span>Item Description</span>
+              <textarea
+                className="altrex-input"
+                placeholder="Describe the item"
+                rows={2}
+                {...form.register("item_description")}
+              />
+            </label>
+
+            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+              <span>Item Specification</span>
+              <textarea
+                className="altrex-input"
+                placeholder="Add technical specifications"
+                rows={2}
+                {...form.register("item_specification")}
+              />
+            </label>
+
+            <label className="altrex-field">
+              <span>HSN / SAC Code</span>
+              <input
+                className="altrex-input"
+                placeholder="e.g. 730411"
+                {...form.register("hsn_code")}
+              />
+            </label>
+
+            <label className="altrex-field">
+              <span>Item Type</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("item_type")}
+              >
+                <option value="">Select Item Type...</option>
+                {itemTypes.map((t: any) => {
+                  const id = getRecordId(
+                    t,
+                    "item_type_id",
+                    "itemTypesId",
+                    "itemTypeId",
+                    "id",
+                  );
+                  return (
+                    <option key={id} value={String(id)}>
+                      {t.item_type_name ?? t.itemTypeName ?? t.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className="altrex-field">
+              <span>Parent Category</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("item_parent_category")}
+              >
+                <option value="">Select Parent Category...</option>
+                {categories.map((c: any) => {
+                  const id = getRecordId(
+                    c,
+                    "category_id",
+                    "itemCategoryId",
+                    "item_category_id",
+                    "id",
+                  );
+                  return (
+                    <option key={`parent-${id}`} value={String(id)}>
+                      {c.category_name ??
+                        c.item_category_name ??
+                        c.itemCategoryName ??
+                        c.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className="altrex-field">
+              <span>Category</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("item_category")}
+              >
+                <option value="">Select Category...</option>
+                {categories.map((c: any) => {
+                  const id = getRecordId(
+                    c,
+                    "category_id",
+                    "itemCategoryId",
+                    "item_category_id",
+                    "id",
+                  );
+                  return (
+                    <option key={id} value={String(id)}>
+                      {c.category_name ??
+                        c.item_category_name ??
+                        c.itemCategoryName ??
+                        c.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {/* Section 2: Units of Measure & Conversion */}
+        <div
+          style={{
+            background: "var(--altrex-raised)",
+            padding: "16px",
+            borderRadius: "10px",
+            border: "1px solid var(--altrex-line)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              marginBottom: "14px",
+              fontWeight: 700,
+              fontSize: "14px",
+              color: "var(--altrex-text)",
+            }}
+          >
+            <ArrowRightLeft size={16} style={{ color: "#8b5cf6" }} />
+            Units of Measure & Conversion Rate
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: fluidColumns(3, 14),
+              gap: "14px",
+            }}
+          >
+            <label className="altrex-field">
+              <span>Primary Base Unit (UOM)</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("unit_id")}
+              >
+                <option value="">Select Base UOM...</option>
+                {uoms.map((u: any) => {
+                  const id = getRecordId(
+                    u,
+                    "unit_id",
+                    "uom_id",
+                    "unitId",
+                    "uomId",
+                    "id",
+                  );
+                  return (
+                    <option key={id} value={String(id)}>
+                      {u.unit_name ??
+                        u.uom_name ??
+                        u.unitName ??
+                        u.unit_code ??
+                        u.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className="altrex-field">
+              <span>Conversion Secondary Unit</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("conv_unit_id")}
+              >
+                <option value="">Select Conversion UOM...</option>
+                {uoms.map((u: any) => {
+                  const id = getRecordId(
+                    u,
+                    "unit_id",
+                    "uom_id",
+                    "unitId",
+                    "uomId",
+                    "id",
+                  );
+                  return (
+                    <option key={id} value={String(id)}>
+                      {u.unit_name ??
+                        u.uom_name ??
+                        u.unitName ??
+                        u.unit_code ??
+                        u.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {/* Section 3: Dual Sales & Purchase Pricing */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: fluidColumns(2, 16),
+            gap: "16px",
+          }}
+        >
+          {/* Sales Pricing Block */}
+          <div
+            style={{
+              background: "rgba(16,185,129,0.04)",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid rgba(16,185,129,0.2)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                marginBottom: "14px",
+                fontWeight: 700,
+                fontSize: "14px",
+                color: "#10b981",
+              }}
+            >
+              <ShoppingCart size={16} />
+              Sales Pricing & Setup
+            </div>
+            <div style={{ display: "grid", gap: "12px" }}>
+              <label className="altrex-field">
+                <span>Sales Quantity</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="1"
+                  {...form.register("sales_qty")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Sales Converted Quantity</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="10"
+                  {...form.register("sales_convert_qty")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Selling Rate</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="0.00"
+                  {...form.register("sales_rate")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Sales Converted Rate</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="0.00"
+                  {...form.register("sales_conv_rate")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Sales Currency</span>
+                <select
+                  className="altrex-input altrex-select"
+                  {...form.register("sales_currency_id")}
+                >
+                  <option value="">Select Currency...</option>
+                  {currencies.map((c: any) => {
+                    const id = getRecordId(
+                      c,
+                      "currency_id",
+                      "currencyId",
+                      "id",
+                    );
+                    return (
+                      <option key={id} value={String(id)}>
+                        {c.currency_code ?? c.currencyCode ?? c.name} (
+                        {c.symbol ?? "₹"})
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {/* Purchase Pricing Block */}
+          <div
+            style={{
+              background: "rgba(59,130,246,0.04)",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid rgba(59,130,246,0.2)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                marginBottom: "14px",
+                fontWeight: 700,
+                fontSize: "14px",
+                color: "#3b82f6",
+              }}
+            >
+              <DollarSign size={16} />
+              Purchase Pricing & Setup
+            </div>
+            <div style={{ display: "grid", gap: "12px" }}>
+              <label className="altrex-field">
+                <span>Purchase Quantity</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="1"
+                  {...form.register("purchase_qty")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Purchase Converted Quantity</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="10"
+                  {...form.register("purchase_convert_qty")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Purchase Rate</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="0.00"
+                  {...form.register("purchase_rate")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Purchase Converted Rate</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="altrex-input"
+                  placeholder="0.00"
+                  {...form.register("purchase_conv_rate")}
+                />
+              </label>
+              <label className="altrex-field">
+                <span>Purchase Currency</span>
+                <select
+                  className="altrex-input altrex-select"
+                  {...form.register("purchase_currency_id")}
+                >
+                  <option value="">Select Currency...</option>
+                  {currencies.map((c: any) => {
+                    const id = getRecordId(
+                      c,
+                      "currency_id",
+                      "currencyId",
+                      "id",
+                    );
+                    return (
+                      <option key={id} value={String(id)}>
+                        {c.currency_code ?? c.currencyCode ?? c.name} (
+                        {c.symbol ?? "₹"})
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 4: Tax & Status */}
+        <div
+          style={{
+            background: "var(--altrex-raised)",
+            padding: "16px",
+            borderRadius: "10px",
+            border: "1px solid var(--altrex-line)",
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: fluidColumns(2, 14),
+              gap: "14px",
+            }}
+          >
+            <label className="altrex-field">
+              <span>Applicable Tax Type</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("tax_id")}
+              >
+                <option value="">Select Tax Rate...</option>
+                {taxes.map((t: any) => {
+                  const id = getRecordId(t, "tax_id", "taxTypeId", "id");
+                  const suffix = t.tax_type === "fixed" ? "" : "%";
+                  return (
+                    <option key={id} value={String(id)}>
+                      {t.tax_name ?? t.taxName ?? t.name} (
+                      {t.tax_percentage ?? t.percentage}
+                      {suffix})
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className="altrex-field">
+              <span>Item Status</span>
+              <select
+                className="altrex-input altrex-select"
+                {...form.register("status")}
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </form>
+    </FormSheet>
   );
 }
