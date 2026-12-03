@@ -593,7 +593,7 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
 
       {detailId != null && (
         <div
-          className="altrex-dialog-backdrop"
+          className="altrex-dialog-backdrop altrex-dialog-center"
           onMouseDown={() => setDetailId(null)}
         >
           <dialog

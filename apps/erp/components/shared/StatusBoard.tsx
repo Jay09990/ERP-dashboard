@@ -282,7 +282,7 @@ export function StatusBoard<T>({
       )}
 
       {pending && (
-        <div className="altrex-dialog-backdrop">
+        <div className="altrex-dialog-backdrop altrex-dialog-center">
           <div
             className="altrex-dialog altrex-dialog-sm"
             role="alertdialog"
