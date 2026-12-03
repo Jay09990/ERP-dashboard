@@ -10,6 +10,7 @@ import {
 import { Lock, Plus, Settings, Shield, Trash2, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PermissionMatrixModal } from "../../permissions/components/PermissionMatrixModal";
+import { RolePermissionSummary } from "../../permissions/components/RolePermissionSummary";
 import { useDeleteRole, useRoles } from "../api";
 import type { Role } from "../schema";
 import { RoleFormModal } from "./RoleFormModal";
@@ -102,6 +103,16 @@ export function RoleList() {
           </div>
         );
       },
+    },
+    {
+      key: "description" as const,
+      label: "Permissions",
+      render: (r: Role) => (
+        <RolePermissionSummary
+          roleId={r.role_id.toString()}
+          onOpen={() => setActivePermissionRole(r)}
+        />
+      ),
     },
     {
       key: "role_id" as const,

@@ -49,6 +49,8 @@ export function DataTable<T extends Record<string, any>>({
   data,
   emptyMessage = "No records found",
   rowKey,
+  onRowClick,
+  rowTitle,
 }: {
   columns: {
     key: keyof T;
@@ -58,6 +60,9 @@ export function DataTable<T extends Record<string, any>>({
   data: T[];
   emptyMessage?: string;
   rowKey?: keyof T | ((row: T, index: number) => string | number);
+  /** Makes rows clickable (buttons and links inside still work on their own). */
+  onRowClick?: (row: T) => void;
+  rowTitle?: string;
 }) {
   return (
     <div className="altrex-table-wrap">
@@ -89,7 +94,21 @@ export function DataTable<T extends Record<string, any>>({
                       row.company_id ??
                       index);
               return (
-                <tr key={String(computedKey)}>
+                <tr
+                  key={String(computedKey)}
+                  className={onRowClick ? "altrex-row-clickable" : undefined}
+                  title={onRowClick ? rowTitle : undefined}
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          const target = event.target as HTMLElement;
+                          if (target.closest("button, a, input, select, label"))
+                            return;
+                          onRowClick(row);
+                        }
+                      : undefined
+                  }
+                >
                   {columns.map((column) => (
                     <td key={String(column.key)}>
                       {column.render

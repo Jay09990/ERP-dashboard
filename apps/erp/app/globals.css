@@ -1853,3 +1853,230 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
   opacity: 0.6;
   cursor: progress;
 }
+
+/* Permission grid: modules × actions. */
+.perm-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.perm-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.perm-grid-search {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+.perm-grid-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--altrex-muted);
+}
+.perm-grid-search input {
+  padding-left: 32px;
+  height: 36px;
+}
+.perm-grid-bulk {
+  display: flex;
+  gap: 6px;
+}
+.perm-grid-bulk button {
+  border: 1px solid var(--altrex-border);
+  background: transparent;
+  color: var(--altrex-link);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.perm-grid-bulk button:hover {
+  background: var(--altrex-raised);
+}
+.perm-grid-count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--altrex-muted);
+}
+.perm-grid-count strong {
+  color: var(--altrex-primary);
+}
+.perm-grid-scroll {
+  overflow: auto;
+  border: 1px solid var(--altrex-border);
+  border-radius: 10px;
+  max-height: min(68vh, 720px);
+}
+.perm-grid-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+}
+.perm-grid-table th,
+.perm-grid-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--altrex-line, var(--altrex-border));
+  text-align: center;
+  white-space: nowrap;
+}
+.perm-grid-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--altrex-raised);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--altrex-muted);
+}
+.perm-grid-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.perm-grid-table .perm-grid-resource {
+  text-align: left;
+  font-weight: 600;
+  color: var(--altrex-text);
+  position: sticky;
+  left: 0;
+  background: var(--altrex-surface, var(--altrex-canvas));
+  z-index: 1;
+}
+.perm-grid-table thead .perm-grid-resource {
+  z-index: 3;
+  background: var(--altrex-raised);
+}
+.perm-grid-table tbody tr:hover td,
+.perm-grid-table tbody tr:hover th {
+  background: color-mix(in srgb, var(--altrex-primary) 5%, transparent);
+}
+.perm-grid-section th {
+  text-align: left !important;
+  background: color-mix(in srgb, var(--altrex-primary) 7%, var(--altrex-surface, var(--altrex-canvas)));
+  font-weight: 700;
+  color: var(--altrex-text);
+}
+.perm-grid-section-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.perm-grid-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--altrex-raised);
+  color: var(--altrex-muted);
+}
+.perm-grid-none {
+  color: var(--altrex-muted);
+  opacity: 0.5;
+}
+.perm-grid-yes {
+  color: #10b981;
+  font-weight: 800;
+}
+.perm-grid-no {
+  color: var(--altrex-muted);
+}
+.perm-grid-extra {
+  text-align: left !important;
+  white-space: normal !important;
+  min-width: 140px;
+}
+.perm-grid-empty {
+  color: var(--altrex-muted);
+  padding: 24px !important;
+}
+.perm-cell-inherited[data-state="checked"] {
+  background: transparent;
+  color: var(--altrex-primary);
+  border-style: dashed;
+}
+.perm-chip {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--altrex-border);
+  background: transparent;
+  color: var(--altrex-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.perm-chip-on {
+  border-color: var(--altrex-primary);
+  background: color-mix(in srgb, var(--altrex-primary) 12%, transparent);
+  color: var(--altrex-primary);
+  font-weight: 600;
+}
+.perm-chip:disabled {
+  cursor: default;
+}
+
+/* Role permissions summary (roles table) and role chip (users table). */
+.role-perm-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--altrex-text);
+  cursor: pointer;
+  text-align: left;
+}
+span.role-perm-summary {
+  cursor: default;
+}
+.role-perm-count {
+  font-size: 15px;
+  color: var(--altrex-primary);
+}
+.role-perm-label {
+  font-size: 13px;
+  color: var(--altrex-muted);
+  margin-right: 2px;
+}
+.role-perm-chip {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--altrex-raised);
+  border: 1px solid var(--altrex-border);
+  color: var(--altrex-text);
+}
+.role-perm-muted {
+  font-size: 13px;
+  color: var(--altrex-muted);
+}
+.user-role-chip {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--altrex-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--altrex-primary) 10%, transparent);
+  color: var(--altrex-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.altrex-row-clickable {
+  cursor: pointer;
+}

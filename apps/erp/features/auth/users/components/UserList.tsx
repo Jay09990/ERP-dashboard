@@ -9,7 +9,9 @@ import {
 } from "@altrex/ui";
 import { KeyRound, Plus, Shield, Trash2, UserPlus, UserX } from "lucide-react";
 import { useMemo, useState } from "react";
+import { RolePermissionsDialog } from "../../permissions/components/RolePermissionSummary";
 import { UserPermissionMatrixModal } from "../../permissions/components/UserPermissionMatrixModal";
+import { useRoles } from "../../roles/api";
 import { useDeleteUser, useUsers } from "../api";
 import type { User } from "../schema";
 import { ChangePasswordModal } from "./ChangePasswordModal";
@@ -37,6 +39,25 @@ export function UserList() {
 
   // Filter status state
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  // User whose role permissions are shown read-only (row click / role chip).
+  const [roleViewUser, setRoleViewUser] = useState<User | null>(null);
+  const { data: rolesData } = useRoles();
+  const roleNames = useMemo(() => {
+    const list: { role_id?: number; role_name?: string }[] = Array.isArray(
+      rolesData,
+    )
+      ? rolesData
+      : ((rolesData as any)?.roles ?? (rolesData as any)?.data ?? []);
+    return new Map(list.map((r) => [String(r.role_id), r.role_name ?? ""]));
+  }, [rolesData]);
+  const roleNameOf = (u: User) => {
+    const id = getRoleId(u);
+    return (
+      u.role_name ||
+      (id != null ? roleNames.get(String(id)) : undefined) ||
+      (id != null ? `Role #${id}` : "")
+    );
+  };
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -137,6 +158,27 @@ export function UserList() {
               </span>
             </div>
           </div>
+        );
+      },
+    },
+    {
+      key: "role_name" as const,
+      label: "Role",
+      render: (u: User) => {
+        const name = roleNameOf(u);
+        if (!name) {
+          return <span style={{ color: "var(--altrex-muted)" }}>No role</span>;
+        }
+        return (
+          <button
+            type="button"
+            className="user-role-chip"
+            onClick={() => setRoleViewUser(u)}
+            title="Show this role's permissions"
+          >
+            <Shield size={12} />
+            {name}
+          </button>
         );
       },
     },
@@ -516,6 +558,8 @@ export function UserList() {
           }))}
           data={filtered}
           rowKey={(u, idx) => getUserId(u) ?? idx}
+          onRowClick={(u) => getRoleId(u) != null && setRoleViewUser(u)}
+          rowTitle="Show this user's role permissions"
         />
       )}
 
@@ -531,6 +575,18 @@ export function UserList() {
 
       {isOpenPasswordModal && (
         <ChangePasswordModal onClose={() => setIsOpenPasswordModal(false)} />
+      )}
+
+      {roleViewUser && getRoleId(roleViewUser) != null && (
+        <RolePermissionsDialog
+          roleId={String(getRoleId(roleViewUser))}
+          roleName={roleNameOf(roleViewUser)}
+          subtitle={`${
+            `${getFirstName(roleViewUser)} ${getLastName(roleViewUser)}`.trim() ||
+            roleViewUser.email
+          } has these permissions through the ${roleNameOf(roleViewUser)} role. User-specific overrides are under Permissions.`}
+          onClose={() => setRoleViewUser(null)}
+        />
       )}
 
       {activePermissionUser && (
