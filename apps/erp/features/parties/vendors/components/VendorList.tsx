@@ -315,7 +315,7 @@ export function VendorList() {
             style={{ width: "100%", paddingLeft: 36 }}
           />
         </div>
-        <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+        <span style={{ fontSize: 14, color: "var(--altrex-muted)" }}>
           Showing <strong>{filteredVendors.length}</strong> of{" "}
           <strong>{vendors.length}</strong> vendors
         </span>
@@ -386,14 +386,14 @@ export function VendorList() {
                     />
                     <div
                       style={{
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: 700,
                         color: "var(--altrex-text)",
                       }}
                     >
                       No vendors found
                     </div>
-                    <p style={{ margin: "4px 0 14px", fontSize: 12 }}>
+                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
                       {searchQuery
                         ? "No results matched your search."
                         : "Start by registering your first supplier."}
@@ -406,7 +406,7 @@ export function VendorList() {
                           setDrawerOpen(true);
                         }}
                         className="altrex-button altrex-button-secondary"
-                        style={{ height: 32, fontSize: 12 }}
+                        style={{ height: 32, fontSize: 13 }}
                       >
                         Add Vendor
                       </button>
@@ -440,7 +440,7 @@ export function VendorList() {
                               display: "grid",
                               placeItems: "center",
                               fontWeight: 800,
-                              fontSize: 13,
+                              fontSize: 14,
                               flexShrink: 0,
                             }}
                           >
@@ -465,7 +465,7 @@ export function VendorList() {
                             {v.email && (
                               <div
                                 style={{
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: "var(--altrex-muted)",
                                   display: "flex",
                                   alignItems: "center",
@@ -482,7 +482,7 @@ export function VendorList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--altrex-text)",
                             fontWeight: 500,
                           }}
@@ -493,7 +493,7 @@ export function VendorList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--altrex-text)",
                             display: "flex",
                             alignItems: "center",
@@ -510,7 +510,7 @@ export function VendorList() {
                       <td>
                         <span
                           style={{
-                            fontSize: 12,
+                            fontSize: 13,
                             fontFamily: "monospace",
                             color: "var(--altrex-muted)",
                           }}
@@ -527,7 +527,7 @@ export function VendorList() {
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: 13,
+                            fontSize: 14,
                             color:
                               balance < 0
                                 ? "var(--altrex-danger-text)"
@@ -677,7 +677,7 @@ export function VendorList() {
             <p
               style={{
                 margin: "0 0 20px",
-                fontSize: 13,
+                fontSize: 14,
                 color: "var(--altrex-muted)",
               }}
             >

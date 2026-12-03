@@ -63,7 +63,7 @@ function FileDropZone({
       <div
         style={{
           marginBottom: "8px",
-          fontSize: "13px",
+          fontSize: "14px",
           fontWeight: 600,
           color: "var(--altrex-text)",
         }}
@@ -133,14 +133,14 @@ function FileDropZone({
           <Upload size={24} style={{ color: "var(--altrex-muted)" }} />
           <span
             style={{
-              fontSize: "13px",
+              fontSize: "14px",
               fontWeight: 600,
               color: "var(--altrex-text)",
             }}
           >
             Click or drag to upload
           </span>
-          <span style={{ fontSize: "11px", color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
             PNG, JPG, SVG up to 2MB
           </span>
         </div>
@@ -379,7 +379,7 @@ export function ProfileForm({
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
               }}
             >
@@ -390,7 +390,7 @@ export function ProfileForm({
                   background: "rgba(37,99,235,0.1)",
                   color: "var(--altrex-primary)",
                   fontWeight: 600,
-                  fontSize: "11px",
+                  fontSize: "12px",
                 }}
               >
                 GST: {gstNo}
@@ -404,7 +404,7 @@ export function ProfileForm({
                   display: "flex",
                   alignItems: "center",
                   gap: "5px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   color: "var(--altrex-muted)",
                 }}
               >
@@ -417,7 +417,7 @@ export function ProfileForm({
                   display: "flex",
                   alignItems: "center",
                   gap: "5px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   color: "var(--altrex-muted)",
                 }}
               >
@@ -437,7 +437,7 @@ export function ProfileForm({
               borderRadius: "8px",
               background: "rgba(245,158,11,0.1)",
               color: "#f59e0b",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 600,
             }}
           >
@@ -477,7 +477,7 @@ export function ProfileForm({
                   ? "var(--altrex-primary)"
                   : "var(--altrex-muted)",
               fontWeight: activeTab === tab.id ? 700 : 500,
-              fontSize: "13px",
+              fontSize: "14px",
               cursor: "pointer",
               transition: "all 150ms",
               marginBottom: "-1px",
@@ -764,7 +764,7 @@ export function ProfileForm({
                 {bankList.length === 0 && !isBanksLoading && (
                   <p
                     style={{
-                      fontSize: "11px",
+                      fontSize: "12px",
                       color: "var(--altrex-muted)",
                       marginTop: "4px",
                     }}
@@ -793,7 +793,7 @@ export function ProfileForm({
                           border: "1px solid rgba(37,99,235,0.15)",
                           display: "flex",
                           gap: "16px",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           color: "var(--altrex-muted)",
                         }}
                       >
@@ -928,7 +928,7 @@ export function ProfileForm({
             </h2>
             <p
               style={{
-                fontSize: "13px",
+                fontSize: "14px",
                 color: "var(--altrex-muted)",
                 marginTop: 0,
                 marginBottom: "24px",
@@ -990,7 +990,7 @@ export function ProfileForm({
         {isDirty && (
           <span
             style={{
-              fontSize: "13px",
+              fontSize: "14px",
               color: "var(--altrex-muted)",
               marginRight: "auto",
             }}

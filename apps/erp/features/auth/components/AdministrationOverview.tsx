@@ -183,7 +183,7 @@ export function AdministrationOverview() {
               <Users size={17} />
               <div>
                 <span style={{ fontWeight: 600, display: "block" }}>Users</span>
-                <small style={{ color: "var(--altrex-muted)", fontSize: "10px" }}>
+                <small style={{ color: "var(--altrex-muted)", fontSize: "11px" }}>
                   Manage team accounts, credentials, and access status
                 </small>
               </div>
@@ -194,7 +194,7 @@ export function AdministrationOverview() {
               <ShieldCheck size={17} />
               <div>
                 <span style={{ fontWeight: 600, display: "block" }}>Roles & Permissions</span>
-                <small style={{ color: "var(--altrex-muted)", fontSize: "10px" }}>
+                <small style={{ color: "var(--altrex-muted)", fontSize: "11px" }}>
                   Define security roles and configure granular permissions
                 </small>
               </div>
@@ -205,7 +205,7 @@ export function AdministrationOverview() {
               <Building2 size={17} />
               <div>
                 <span style={{ fontWeight: 600, display: "block" }}>Company Profile</span>
-                <small style={{ color: "var(--altrex-muted)", fontSize: "10px" }}>
+                <small style={{ color: "var(--altrex-muted)", fontSize: "11px" }}>
                   Manage business identity, GST credentials, and locations
                 </small>
               </div>
@@ -228,7 +228,7 @@ export function AdministrationOverview() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "4px",
-                fontSize: "11px",
+                fontSize: "12px",
                 color: "var(--altrex-primary)",
                 textDecoration: "none",
                 fontWeight: 600,
@@ -265,7 +265,7 @@ export function AdministrationOverview() {
                         u.status === "inactive"
                           ? "var(--altrex-muted)"
                           : "var(--altrex-success, #16a34a)",
-                      fontSize: "10px",
+                      fontSize: "11px",
                       textTransform: "capitalize",
                     }}
                   >
@@ -296,7 +296,7 @@ export function AdministrationOverview() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "4px",
-                fontSize: "11px",
+                fontSize: "12px",
                 color: "var(--altrex-primary)",
                 textDecoration: "none",
                 fontWeight: 600,
@@ -325,7 +325,7 @@ export function AdministrationOverview() {
                     <b>{r.role_name}</b>
                     <small>{r.description || "System security role"}</small>
                   </span>
-                  <strong style={{ fontSize: "11px" }}>
+                  <strong style={{ fontSize: "12px" }}>
                     {getRolePermissionCount(r)}
                   </strong>
                   <ArrowRight size={14} />

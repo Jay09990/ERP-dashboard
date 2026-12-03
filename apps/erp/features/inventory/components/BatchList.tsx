@@ -132,7 +132,7 @@ export function BatchList() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             {b.batch_no}
@@ -149,7 +149,7 @@ export function BatchList() {
             style={{
               fontWeight: 500,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "13px",
+              fontSize: "14px",
             }}
           >
             {b.item_name || `Item #${b.item_id}`}
@@ -159,7 +159,7 @@ export function BatchList() {
               style={{
                 display: "block",
                 color: "var(--altrex-muted, #64748b)",
-                fontSize: "11px",
+                fontSize: "12px",
               }}
             >
               Code: {b.item_code}
@@ -173,7 +173,7 @@ export function BatchList() {
       label: "Mfg. Date",
       render: (b: Batch) => (
         <span
-          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
         >
           {b.mfg_date || "—"}
         </span>
@@ -184,7 +184,7 @@ export function BatchList() {
       label: "Expiry Date",
       render: (b: Batch) => (
         <span
-          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
         >
           {b.expiry_date || "—"}
         </span>
@@ -202,7 +202,7 @@ export function BatchList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 500,
               backgroundColor: isActive
                 ? "rgba(16, 185, 129, 0.1)"
@@ -230,7 +230,7 @@ export function BatchList() {
                 setEditingBatch(b);
                 setIsOpenDrawer(true);
               }}
-              style={{ padding: "4px 8px", fontSize: "12px" }}
+              style={{ padding: "4px 8px", fontSize: "13px" }}
             >
               <Edit size={13} />
             </Button>
@@ -252,7 +252,7 @@ export function BatchList() {
                 color: "var(--altrex-danger-text, #ef4444)",
                 borderColor: "rgba(239, 68, 68, 0.2)",
                 padding: "4px 8px",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               <Trash2 size={13} />
@@ -282,7 +282,7 @@ export function BatchList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Track batch numbers, manufacturing dates, and expiration lifecycle.

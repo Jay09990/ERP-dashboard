@@ -1441,7 +1441,7 @@ export function DocumentForm({
                 <span
                   style={{
                     fontWeight: 700,
-                    fontSize: "14px",
+                    fontSize: "15px",
                     color: "var(--altrex-text)",
                   }}
                 >
@@ -1452,7 +1452,7 @@ export function DocumentForm({
                     type="button"
                     variant="outline"
                     onClick={() => setCreatingItem(true)}
-                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                    style={{ fontSize: "13px", padding: "4px 10px" }}
                   >
                     <PackagePlus size={14} /> Create new item
                   </Button>
@@ -1460,7 +1460,7 @@ export function DocumentForm({
                     type="button"
                     variant="outline"
                     onClick={handleAddLine}
-                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                    style={{ fontSize: "13px", padding: "4px 10px" }}
                   >
                     <Plus size={14} /> Add Line Item
                   </Button>
@@ -1499,7 +1499,7 @@ export function DocumentForm({
                             }
                             required
                             aria-label={`Line ${idx + 1} item`}
-                            style={{ height: "34px", fontSize: "13px" }}
+                            style={{ height: "34px", fontSize: "14px" }}
                           >
                             <option value="">
                               {isItemsLoading
@@ -1553,7 +1553,7 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "13px" }}
+                            style={{ height: "34px", fontSize: "14px" }}
                           />
                         </td>
                         <td>
@@ -1574,7 +1574,7 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "13px" }}
+                            style={{ height: "34px", fontSize: "14px" }}
                           />
                         </td>
                         <td>
@@ -1597,7 +1597,7 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "13px" }}
+                            style={{ height: "34px", fontSize: "14px" }}
                           >
                             <option value="percent">Percent (%)</option>
                             <option value="flat">Flat (₹)</option>
@@ -1634,7 +1634,7 @@ export function DocumentForm({
                             }
                             style={{
                               height: "34px",
-                              fontSize: "13px",
+                              fontSize: "14px",
                               marginTop: "4px",
                             }}
                           />
@@ -1653,7 +1653,7 @@ export function DocumentForm({
                             {taxTypes.length === 0 ? (
                               <span
                                 style={{
-                                  fontSize: "11px",
+                                  fontSize: "12px",
                                   color: "var(--altrex-muted)",
                                 }}
                               >
@@ -1670,7 +1670,7 @@ export function DocumentForm({
                                     type="button"
                                     onClick={() => handleToggleTax(idx, tid)}
                                     style={{
-                                      fontSize: "10px",
+                                      fontSize: "11px",
                                       fontWeight: 600,
                                       padding: "2px 6px",
                                       minWidth: 0,
@@ -1772,7 +1772,7 @@ export function DocumentForm({
               >
                 <div
                   style={{
-                    fontSize: "12px",
+                    fontSize: "13px",
                     fontWeight: 700,
                     color: "var(--altrex-muted)",
                     textTransform: "uppercase",
@@ -1784,7 +1784,7 @@ export function DocumentForm({
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   <span>Subtotal:</span>
@@ -1799,7 +1799,7 @@ export function DocumentForm({
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   <span>Est. Taxes:</span>

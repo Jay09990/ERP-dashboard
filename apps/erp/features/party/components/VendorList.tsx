@@ -114,7 +114,7 @@ export function VendorList() {
                   type="button"
                   onClick={() => handleEdit(vendor as any)}
                   className="altrex-button altrex-button-secondary"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Edit
                 </button>
@@ -122,7 +122,7 @@ export function VendorList() {
                   type="button"
                   onClick={() => vendor.id && handleDelete(vendor.id)}
                   className="altrex-button altrex-button-danger"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Delete
                 </button>

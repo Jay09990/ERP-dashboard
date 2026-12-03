@@ -168,7 +168,7 @@ export function StockLedgerView() {
             : "—";
           return (
             <span
-              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
             >
               {fmtDate}
             </span>
@@ -184,7 +184,7 @@ export function StockLedgerView() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "13px",
+                fontSize: "14px",
                 display: "block",
               }}
             >
@@ -203,7 +203,7 @@ export function StockLedgerView() {
               style={{ color: "var(--altrex-muted, #94a3b8)" }}
             />
             <span
-              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
             >
               {e.warehouse_name ||
                 (e.warehouse_id ? `Warehouse #${e.warehouse_id}` : "N/A")}
@@ -220,7 +220,7 @@ export function StockLedgerView() {
               style={{
                 fontWeight: 500,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "13px",
+                fontSize: "14px",
               }}
             >
               {e.voucher_no || "—"}
@@ -230,7 +230,7 @@ export function StockLedgerView() {
                 style={{
                   display: "block",
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "11px",
+                  fontSize: "12px",
                 }}
               >
                 {e.voucher_type}
@@ -267,7 +267,7 @@ export function StockLedgerView() {
                 gap: "4px",
                 padding: "2px 8px",
                 borderRadius: "12px",
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 600,
                 backgroundColor: bgColor,
                 color: textColor,
@@ -298,7 +298,7 @@ export function StockLedgerView() {
             <span
               style={{
                 fontWeight: 700,
-                fontSize: "13px",
+                fontSize: "14px",
                 color: isOut ? "#ef4444" : "#10b981",
               }}
             >
@@ -316,7 +316,7 @@ export function StockLedgerView() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "13px",
+              fontSize: "14px",
             }}
           >
             {e.balance != null
@@ -348,7 +348,7 @@ export function StockLedgerView() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Audit trail of all inbound, outbound, and adjustment stock

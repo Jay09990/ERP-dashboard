@@ -74,14 +74,14 @@ export function ContactPersonRepeater({
           <h4
             style={{
               margin: 0,
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
           >
             Contact Persons ({fields.length})
           </h4>
-          <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
             Key representatives, department leads, or account managers
           </span>
         </div>
@@ -91,7 +91,7 @@ export function ContactPersonRepeater({
           className="altrex-button altrex-button-secondary"
           style={{
             height: 32,
-            fontSize: 12,
+            fontSize: 13,
             padding: "0 10px",
             display: "flex",
             alignItems: "center",
@@ -112,7 +112,7 @@ export function ContactPersonRepeater({
             textAlign: "center",
             background: "var(--altrex-canvas)",
             color: "var(--altrex-muted)",
-            fontSize: 13,
+            fontSize: 14,
           }}
         >
           <User size={24} style={{ margin: "0 auto 8px", opacity: 0.6 }} />
@@ -141,7 +141,7 @@ export function ContactPersonRepeater({
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Name *</span>
+              <span style={{ fontSize: 13 }}>Name *</span>
               <input
                 type="text"
                 className="altrex-input"
@@ -157,7 +157,7 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Email</span>
+              <span style={{ fontSize: 13 }}>Email</span>
               <input
                 type="email"
                 className="altrex-input"
@@ -173,7 +173,7 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Phone *</span>
+              <span style={{ fontSize: 13 }}>Phone *</span>
               <input
                 type="text"
                 className="altrex-input"

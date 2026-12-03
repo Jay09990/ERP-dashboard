@@ -381,7 +381,7 @@ export function TransferFormDrawer({
                     style={{
                       fontWeight: 600,
                       color: "var(--altrex-text, #0f172a)",
-                      fontSize: "14px",
+                      fontSize: "15px",
                     }}
                   >
                     Transfer Items Details *
@@ -395,7 +395,7 @@ export function TransferFormDrawer({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "4px",
-                        fontSize: "12px",
+                        fontSize: "13px",
                         padding: "4px 8px",
                       }}
                     >
@@ -409,7 +409,7 @@ export function TransferFormDrawer({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "4px",
-                        fontSize: "12px",
+                        fontSize: "13px",
                         padding: "4px 8px",
                       }}
                     >
@@ -424,7 +424,7 @@ export function TransferFormDrawer({
                     borderCollapse: "collapse",
                     border: "1px solid var(--altrex-border, #e2e8f0)",
                     borderRadius: "6px",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   <thead>

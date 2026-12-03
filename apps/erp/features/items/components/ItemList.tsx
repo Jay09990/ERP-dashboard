@@ -243,12 +243,12 @@ export function ItemList() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text)",
-                fontSize: "14px",
+                fontSize: "15px",
               }}
             >
               {i.item_name}
             </span>
-            <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+            <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
               Code: {i.item_code || "N/A"}{" "}
               {i.hsn_code ? `• HSN: ${i.hsn_code}` : ""}
             </span>
@@ -260,7 +260,7 @@ export function ItemList() {
       key: "sales_rate" as const,
       label: "Selling Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#10b981", fontSize: "13px" }}>
+        <span style={{ fontWeight: 600, color: "#10b981", fontSize: "14px" }}>
           ₹
           {Number(i.sales_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -272,7 +272,7 @@ export function ItemList() {
       key: "purchase_rate" as const,
       label: "Purchase Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#3b82f6", fontSize: "13px" }}>
+        <span style={{ fontWeight: 600, color: "#3b82f6", fontSize: "14px" }}>
           ₹
           {Number(i.purchase_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -291,7 +291,7 @@ export function ItemList() {
             gap: "6px",
             padding: "3px 10px",
             borderRadius: "12px",
-            fontSize: "12px",
+            fontSize: "13px",
             fontWeight: 600,
             background:
               i.status === "active"
@@ -330,7 +330,7 @@ export function ItemList() {
                 setIsOpenDrawer(true);
               }}
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
                 display: "inline-flex",
                 alignItems: "center",
@@ -358,7 +358,7 @@ export function ItemList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -383,7 +383,7 @@ export function ItemList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage product catalog, HSN codes, UOM conversions, and dual
@@ -452,7 +452,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -497,7 +497,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -542,7 +542,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -587,7 +587,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}

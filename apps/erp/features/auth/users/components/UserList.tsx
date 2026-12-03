@@ -136,7 +136,7 @@ export function UserList() {
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 700,
-                fontSize: "13px",
+                fontSize: "14px",
                 flexShrink: 0,
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
               }}
@@ -148,12 +148,12 @@ export function UserList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                 }}
               >
                 {fullName}
               </span>
-              <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+              <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
                 {u.email}
               </span>
             </div>
@@ -193,7 +193,7 @@ export function UserList() {
             gap: "6px",
             padding: "3px 10px",
             borderRadius: "12px",
-            fontSize: "12px",
+            fontSize: "13px",
             fontWeight: 600,
             background:
               u.status === "active"
@@ -218,7 +218,7 @@ export function UserList() {
       key: "phone" as const,
       label: "Phone",
       render: (u: User) => (
-        <span style={{ fontSize: "13px", color: "var(--altrex-text)" }}>
+        <span style={{ fontSize: "14px", color: "var(--altrex-text)" }}>
           {u.phone || "—"}
         </span>
       ),
@@ -240,7 +240,7 @@ export function UserList() {
                 setActiveUser(u);
                 setIsOpenDrawer(true);
               }}
-              style={{ fontSize: "12px", padding: "4px 10px" }}
+              style={{ fontSize: "13px", padding: "4px 10px" }}
             >
               Edit
             </Button>
@@ -253,7 +253,7 @@ export function UserList() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -276,7 +276,7 @@ export function UserList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -300,7 +300,7 @@ export function UserList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage user accounts, credentials, status, and custom security
@@ -364,7 +364,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -409,7 +409,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -454,7 +454,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -499,7 +499,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}

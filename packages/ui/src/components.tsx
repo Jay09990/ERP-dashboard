@@ -5,12 +5,15 @@ export function AuthCard({
   title,
   description,
   wide = false,
+  logo,
   children,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   wide?: boolean;
+  /** Brand logo shown above the title instead of the "A" mark. */
+  logo?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -18,9 +21,13 @@ export function AuthCard({
       <section
         className={`altrex-auth-panel${wide ? " altrex-auth-panel-wide" : ""}`}
       >
-        <div className="altrex-auth-mark" aria-hidden="true">
-          A
-        </div>
+        {logo ? (
+          <div className="altrex-auth-logo">{logo}</div>
+        ) : (
+          <div className="altrex-auth-mark" aria-hidden="true">
+            A
+          </div>
+        )}
         <span className="altrex-eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
         <p className="altrex-auth-description">{description}</p>

@@ -363,12 +363,12 @@ export function SalesOverview() {
                   dataKey="month"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 12 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 10 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
                   tickFormatter={(v) =>
                     v >= 100000
                       ? `₹${(v / 100000).toFixed(0)}L`

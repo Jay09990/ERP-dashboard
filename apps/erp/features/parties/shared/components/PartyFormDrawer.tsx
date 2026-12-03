@@ -233,7 +233,7 @@ export function PartyFormDrawer({
             >
               {title}
             </h3>
-            <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+            <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
               {isEdit
                 ? `Update ${partyType} profile and locations`
                 : `Register a new ${partyType} in the directory`}
@@ -274,7 +274,7 @@ export function PartyFormDrawer({
             <h4
               style={{
                 margin: "0 0 14px",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -382,7 +382,7 @@ export function PartyFormDrawer({
             <h4
               style={{
                 margin: "0 0 14px",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -458,7 +458,7 @@ export function PartyFormDrawer({
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>
+              <span style={{ fontSize: 14, fontWeight: 700 }}>
                 Internal Notes & Remarks
               </span>
               <textarea

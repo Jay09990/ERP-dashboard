@@ -23,7 +23,7 @@ function CustomBarTooltip({ active, payload, label }: any) {
         boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
         borderRadius: 6,
         padding: "8px 12px",
-        fontSize: 12,
+        fontSize: 13,
         color: "var(--altrex-text, #0f172a)",
       }}
     >
@@ -91,7 +91,7 @@ export function SalesVsPurchaseBarChart() {
         <div>
           <h3
             style={{
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: 800,
               margin: 0,
               color: "var(--altrex-text)",
@@ -99,7 +99,7 @@ export function SalesVsPurchaseBarChart() {
           >
             Monthly Sales vs Purchases Comparison
           </h3>
-          <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
             Monthly revenue generated vs vendor procurement spend
           </span>
         </div>
@@ -141,7 +141,7 @@ export function SalesVsPurchaseBarChart() {
               iconType="circle"
               wrapperStyle={{
                 paddingBottom: 10,
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 600,
               }}
             />

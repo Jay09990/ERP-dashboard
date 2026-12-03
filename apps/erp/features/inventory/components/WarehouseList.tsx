@@ -124,7 +124,7 @@ export function WarehouseList() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             {w.warehouse_name}
@@ -137,7 +137,7 @@ export function WarehouseList() {
       label: "Address / Location",
       render: (w: Warehouse) => (
         <span
-          style={{ color: "var(--altrex-muted, #64748b)", fontSize: "13px" }}
+          style={{ color: "var(--altrex-muted, #64748b)", fontSize: "14px" }}
         >
           {w.address || "—"}
         </span>
@@ -155,7 +155,7 @@ export function WarehouseList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 500,
               backgroundColor: isActive
                 ? "rgba(16, 185, 129, 0.1)"
@@ -183,7 +183,7 @@ export function WarehouseList() {
                 setEditingWarehouse(w);
                 setIsOpenDrawer(true);
               }}
-              style={{ padding: "4px 8px", fontSize: "12px" }}
+              style={{ padding: "4px 8px", fontSize: "13px" }}
             >
               <Edit size={13} />
             </Button>
@@ -205,7 +205,7 @@ export function WarehouseList() {
                 color: "var(--altrex-danger-text, #ef4444)",
                 borderColor: "rgba(239, 68, 68, 0.2)",
                 padding: "4px 8px",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               <Trash2 size={13} />
@@ -235,7 +235,7 @@ export function WarehouseList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage warehouse locations, stores, and depot master records.

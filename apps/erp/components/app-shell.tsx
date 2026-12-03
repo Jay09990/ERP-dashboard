@@ -38,6 +38,7 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { canAccessRoute } from "@/lib/auth/access";
 import { getPermissionSet } from "@/lib/auth/permissions";
+import { BrandLogo } from "@/components/brand-logo";
 import { clearToken } from "@/lib/auth/token";
 import { useSessionStore } from "@/stores/session-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -317,8 +318,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="altrex-sidebar" id="altrex-sidebar">
         {/* Brand bar */}
         <div className="altrex-brand">
-          <span className="altrex-brand-mark">A</span>
-          {collapsed ? null : <span>Altrex ERP</span>}
+          <BrandLogo compact={collapsed} />
+          {collapsed ? null : <span className="altrex-brand-erp">ERP</span>}
         </div>
 
         {/* Sidebar Scrollable Nav */}
@@ -654,7 +655,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 padding: "4px 10px",
                 color: "#854d0e",
                 background: "#fef3c7",
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 600,
               }}
             >

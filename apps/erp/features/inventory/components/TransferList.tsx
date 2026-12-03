@@ -189,7 +189,7 @@ export function TransferList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                   display: "block",
                 }}
               >
@@ -198,7 +198,7 @@ export function TransferList() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "12px",
+                  fontSize: "13px",
                 }}
               >
                 Date: {fmtDate}
@@ -217,7 +217,7 @@ export function TransferList() {
             display: "flex",
             alignItems: "center",
             gap: "6px",
-            fontSize: "13px",
+            fontSize: "14px",
           }}
         >
           <span
@@ -244,7 +244,7 @@ export function TransferList() {
             style={{
               fontWeight: 500,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "13px",
+              fontSize: "14px",
             }}
           >
             {count} {count === 1 ? "item" : "items"}
@@ -282,7 +282,7 @@ export function TransferList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 600,
               backgroundColor: bgColor,
               color: textColor,
@@ -307,7 +307,7 @@ export function TransferList() {
             <span
               style={{
                 color: "var(--altrex-muted, #94a3b8)",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               —
@@ -331,7 +331,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "4px",
@@ -356,7 +356,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   color: "#10b981",
                   borderColor: "rgba(16,185,129,0.3)",
                   display: "inline-flex",
@@ -390,7 +390,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   color: "#ef4444",
                   borderColor: "rgba(239,68,68,0.3)",
                   display: "inline-flex",
@@ -422,7 +422,7 @@ export function TransferList() {
               aria-label={`Delete ${label}`}
               style={{
                 padding: "4px 8px",
-                fontSize: "11px",
+                fontSize: "12px",
                 color: "#ef4444",
                 borderColor: "rgba(239,68,68,0.3)",
                 display: "inline-flex",
@@ -457,7 +457,7 @@ export function TransferList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage and track inter-warehouse inventory dispatch and receipt.

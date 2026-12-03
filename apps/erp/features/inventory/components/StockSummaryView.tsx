@@ -202,7 +202,7 @@ export function StockSummaryView() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "14px",
+                fontSize: "15px",
                 display: "block",
               }}
             >
@@ -212,7 +212,7 @@ export function StockSummaryView() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "12px",
+                  fontSize: "13px",
                 }}
               >
                 Code: {s.item_code}
@@ -232,7 +232,7 @@ export function StockSummaryView() {
             style={{ color: "var(--altrex-muted, #94a3b8)" }}
           />
           <span
-            style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+            style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
           >
             {s.warehouse_name ||
               (s.warehouse_id
@@ -274,7 +274,7 @@ export function StockSummaryView() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Real-time item-wise stock balances across all warehouse locations.
@@ -325,7 +325,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}
@@ -368,7 +368,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}
@@ -411,7 +411,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}

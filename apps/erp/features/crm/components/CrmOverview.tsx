@@ -310,13 +310,13 @@ export function CrmOverview() {
                   dataKey="month"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 12 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 10 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
                 />
                 <Tooltip
                   contentStyle={{

@@ -294,7 +294,7 @@ export function MasterListModal<T extends Record<string, any>>({
               <Button
                 variant="outline"
                 onClick={() => handleOpenEdit(row)}
-                style={{ fontSize: "12px", padding: "4px 10px" }}
+                style={{ fontSize: "13px", padding: "4px 10px" }}
               >
                 <Edit size={13} />
                 Edit
@@ -316,7 +316,7 @@ export function MasterListModal<T extends Record<string, any>>({
                 style={{
                   color: "var(--altrex-danger-text)",
                   borderColor: "rgba(220, 38, 38, 0.2)",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   padding: "4px 10px",
                 }}
               >
@@ -342,7 +342,7 @@ export function MasterListModal<T extends Record<string, any>>({
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             {subtitle}

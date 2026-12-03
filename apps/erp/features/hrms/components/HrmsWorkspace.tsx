@@ -821,7 +821,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "12px",
+                            fontSize: "13px",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -1003,7 +1003,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "12px",
+                            fontSize: "13px",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -1104,7 +1104,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Present Days (this month)
               </div>
@@ -1121,7 +1121,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Worked Hours
               </div>
@@ -1138,7 +1138,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Late Marks
               </div>
@@ -1155,7 +1155,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Overtime Hours
               </div>
@@ -1552,7 +1552,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <span
                     role={settingsMessage.tone === "error" ? "alert" : "status"}
                     style={{
-                      fontSize: "13px",
+                      fontSize: "14px",
                       color:
                         settingsMessage.tone === "error"
                           ? "#ef4444"

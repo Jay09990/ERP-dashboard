@@ -145,7 +145,7 @@ export function RoleFormModal({ role, onClose }: Props) {
                 placeholder="Brief summary of what this role is responsible for and what access level it grants..."
                 {...form.register("description")}
               />
-              <span style={{ fontSize: "11px", color: "var(--altrex-muted)" }}>
+              <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
                 After creating this role, open Permissions to configure its
                 access rights.
               </span>

@@ -238,7 +238,7 @@ export function EquipmentList() {
                       {item.notes && (
                         <div
                           style={{
-                            fontSize: 12,
+                            fontSize: 13,
                             color: "var(--muted-foreground)",
                           }}
                         >

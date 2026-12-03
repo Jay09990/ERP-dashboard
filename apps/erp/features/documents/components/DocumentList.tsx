@@ -1629,7 +1629,7 @@ export function DocumentList({
                 style={{
                   margin: "4px 0 0",
                   color: "var(--altrex-muted)",
-                  fontSize: "13px",
+                  fontSize: "14px",
                 }}
               >
                 Continue editing a saved {title.toLowerCase()} or save it as a
@@ -1695,7 +1695,7 @@ export function DocumentList({
                     <div
                       style={{
                         color: "var(--altrex-muted)",
-                        fontSize: "12px",
+                        fontSize: "13px",
                         marginTop: "4px",
                       }}
                     >
@@ -1774,7 +1774,7 @@ export function DocumentList({
                 }}
                 style={{
                   height: "32px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   width: "150px",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
@@ -1824,7 +1824,7 @@ export function DocumentList({
                   backgroundColor: "#0f172a",
                   color: "#ffffff",
                   fontWeight: 600,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   padding: "6px 12px",
                   borderRadius: "5px",
                   border: "none",
@@ -1853,7 +1853,7 @@ export function DocumentList({
                     padding: "24px",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   <span className="altrex-spinner" aria-hidden="true" /> Loading{" "}
@@ -1865,7 +1865,7 @@ export function DocumentList({
                     padding: "24px",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   No documents found.
@@ -1918,7 +1918,7 @@ export function DocumentList({
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "12.5px",
+                            fontSize: "13.5px",
                             color: "var(--altrex-text)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -1932,7 +1932,7 @@ export function DocumentList({
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "12.5px",
+                            fontSize: "13.5px",
                             color: "var(--altrex-text)",
                             whiteSpace: "nowrap",
                           }}
@@ -1951,7 +1951,7 @@ export function DocumentList({
                       >
                         <span
                           style={{
-                            fontSize: "11px",
+                            fontSize: "12px",
                             color: "var(--altrex-muted)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -1962,7 +1962,7 @@ export function DocumentList({
                         </span>
                         <span
                           style={{
-                            fontSize: "10px",
+                            fontSize: "11px",
                             fontWeight: 700,
                             color: isSelected
                               ? "#3b82f6"
@@ -1994,7 +1994,7 @@ export function DocumentList({
                 padding: "8px 12px",
                 borderTop: "1px solid var(--altrex-border)",
                 background: "var(--altrex-canvas)",
-                fontSize: "11.5px",
+                fontSize: "12.5px",
               }}
             >
               <div
@@ -2006,7 +2006,7 @@ export function DocumentList({
                   disabled={safeCurrentPage === 1}
                   style={{
                     padding: "2px 8px",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
@@ -2028,7 +2028,7 @@ export function DocumentList({
                   disabled={safeCurrentPage === totalPages}
                   style={{
                     padding: "2px 8px",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
@@ -2044,7 +2044,7 @@ export function DocumentList({
                 </button>
               </div>
 
-              <span style={{ color: "var(--altrex-muted)", fontSize: "11px" }}>
+              <span style={{ color: "var(--altrex-muted)", fontSize: "12px" }}>
                 Total: {sorted.length}
               </span>
             </div>
@@ -2134,7 +2134,7 @@ export function DocumentList({
                 style={{
                   width: "160px",
                   height: "36px",
-                  fontSize: "13px",
+                  fontSize: "14px",
                   background: "var(--altrex-canvas)",
                   color: "var(--altrex-text)",
                 }}
@@ -2173,7 +2173,7 @@ export function DocumentList({
                   style={{
                     paddingLeft: "32px",
                     height: "36px",
-                    fontSize: "13px",
+                    fontSize: "14px",
                     width: "100%",
                     background: "var(--altrex-canvas)",
                     color: "var(--altrex-text)",
@@ -2213,7 +2213,7 @@ export function DocumentList({
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 color: "var(--altrex-text)",
                 textAlign: "left",
               }}
@@ -2625,7 +2625,7 @@ export function DocumentList({
                                 border: "1px solid var(--altrex-border)",
                                 borderRadius: "4px",
                                 padding: "2px 8px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2643,7 +2643,7 @@ export function DocumentList({
                                 border: "1px solid var(--altrex-border)",
                                 borderRadius: "4px",
                                 padding: "2px 8px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2669,7 +2669,7 @@ export function DocumentList({
                                 border: "1px solid rgba(220, 38, 38, 0.2)",
                                 borderRadius: "4px",
                                 padding: "2px 6px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2846,7 +2846,7 @@ export function DocumentList({
                     onClick={() => setCurrentPage(p)}
                     style={{
                       padding: "4px 10px",
-                      fontSize: "12.5px",
+                      fontSize: "13.5px",
                       fontWeight: p === safeCurrentPage ? 700 : 500,
                       border: "1px solid var(--altrex-border)",
                       background:
@@ -2914,7 +2914,7 @@ export function DocumentList({
                 }}
                 style={{
                   height: "32px",
-                  fontSize: "12.5px",
+                  fontSize: "13.5px",
                   width: "120px",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",

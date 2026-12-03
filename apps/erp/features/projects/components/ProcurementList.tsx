@@ -649,7 +649,7 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                               <dt
                                 style={{
                                   color: "var(--altrex-muted)",
-                                  fontSize: 12,
+                                  fontSize: 13,
                                 }}
                               >
                                 {detailLabels[key] ?? formatLabel(key)}

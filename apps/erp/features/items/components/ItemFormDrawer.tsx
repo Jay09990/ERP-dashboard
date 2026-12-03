@@ -235,7 +235,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               gap: "8px",
               marginBottom: "14px",
               fontWeight: 700,
-              fontSize: "14px",
+              fontSize: "15px",
               color: "var(--altrex-text)",
             }}
           >
@@ -388,7 +388,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               gap: "8px",
               marginBottom: "14px",
               fontWeight: 700,
-              fontSize: "14px",
+              fontSize: "15px",
               color: "var(--altrex-text)",
             }}
           >
@@ -486,7 +486,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 gap: "8px",
                 marginBottom: "14px",
                 fontWeight: 700,
-                fontSize: "14px",
+                fontSize: "15px",
                 color: "#10b981",
               }}
             >
@@ -576,7 +576,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 gap: "8px",
                 marginBottom: "14px",
                 fontWeight: 700,
-                fontSize: "14px",
+                fontSize: "15px",
                 color: "#3b82f6",
               }}
             >
