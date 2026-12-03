@@ -268,8 +268,12 @@ export const guideSections: GuideSection[] = [
         text: "Approve the sales order. Projects can be created on their own, or copied from an approved order.",
       },
       {
-        text: "Delivery Challan when goods are dispatched, Sales Invoice to bill.",
+        text: "Delivery Challan when goods are dispatched, Tax Invoice to bill.",
         href: "/sales/invoices",
+      },
+      {
+        text: "Proforma Invoice for advance payment; Convert turns it into a tax invoice and marks the proforma Converted.",
+        href: "/sales/proformas",
       },
       {
         text: "Credit Note against an invoice for returns or rate differences.",

@@ -18,7 +18,7 @@ export const routeModules: Record<string, string[]> = {
   "/sales/orders": ["sales_order"],
   "/sales/challans": ["delivery_challan", "challan"],
   "/sales/invoices": ["sales_invoice", "tax_invoice", "invoice"],
-  "/sales/proforma": ["proforma_invoice", "proforma", "invoice"],
+  "/sales/proformas": ["proforma_invoice", "proforma", "invoice"],
   "/sales/credit-notes": ["credit_note"],
   "/purchase/orders": ["purchase_order"],
   "/purchase/invoices": ["purchase_invoice", "purchase_bill", "bill"],

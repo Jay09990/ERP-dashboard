@@ -125,7 +125,10 @@ export const pageRequirements: Record<string, PageRequirement> = {
     creates: "a proforma invoice",
     needs: salesDocNeeds,
     steps: docSteps,
-    notes: docNotes,
+    notes: [
+      "Use Convert on a proforma to issue its tax invoice. The proforma stays, marked Converted; a tax invoice cannot be turned back into a proforma.",
+      ...docNotes,
+    ],
     guide: "sales",
   },
   "/sales/challans": {
@@ -139,10 +142,14 @@ export const pageRequirements: Record<string, PageRequirement> = {
     guide: "sales",
   },
   "/sales/invoices": {
-    creates: "a sales invoice",
+    creates: "a tax invoice",
     needs: [...salesDocNeeds, L.paymentTerms],
     steps: docSteps,
-    notes: ["Add PO no., PO date and due date.", ...docNotes],
+    notes: [
+      "Create a tax invoice here directly, or convert one from Proforma Invoices.",
+      "Add PO no., PO date and due date.",
+      ...docNotes,
+    ],
     guide: "sales",
   },
   "/sales/credit-notes": {

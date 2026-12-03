@@ -113,7 +113,8 @@ interface DocumentFormProps {
   draftData?: DocumentFormDraft;
   onClose: () => void;
   onSubmit: (payload: any) => void;
-  onSaveDraft: (draft: DocumentFormDraft) => void;
+  /** Omit to hide "Save as draft" (e.g. when converting a proforma). */
+  onSaveDraft?: (draft: DocumentFormDraft) => void;
   isSaving: boolean;
 }
 
@@ -470,7 +471,7 @@ export function DocumentForm({
       const selectedParty = partiesData.find(
         (party) => String(party.party_id ?? party.id) === partyId,
       );
-      onSaveDraft({
+      onSaveDraft?.({
         partyId,
         partyName:
           selectedParty?.company_name ??
@@ -1980,14 +1981,16 @@ export function DocumentForm({
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleSaveDraft}
-            disabled={isSaving}
-          >
-            Save as draft
-          </Button>
+          {onSaveDraft && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSaveDraft}
+              disabled={isSaving}
+            >
+              Save as draft
+            </Button>
+          )}
           <Button type="submit" form="doc-form" disabled={isSaving}>
             {isSaving ? "Saving..." : "Save Document"}
           </Button>

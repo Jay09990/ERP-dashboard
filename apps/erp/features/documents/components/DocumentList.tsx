@@ -24,6 +24,7 @@ import {
   ChevronsRight,
   Clock,
   FileText,
+  FileOutput,
   Pencil,
   Plus,
   Search,
@@ -37,6 +38,12 @@ import {
   getDocumentDrafts,
   saveDocumentDraft,
 } from "../document-drafts";
+import { invoiceApi } from "../api";
+import {
+  isProformaConverted,
+  markProformaConverted,
+  proformaToInvoiceSource,
+} from "../proforma-convert";
 import { DocumentChain } from "./DocumentChain";
 import {
   DocumentForm,
@@ -1145,6 +1152,12 @@ export function DocumentList({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [activeDoc, setActiveDoc] = useState<any | null>(null);
+  // Proforma being turned into a tax invoice (the form opens prefilled).
+  const [convertFrom, setConvertFrom] = useState<{
+    proformaId: string;
+    proformaNo: string;
+    source: Record<string, unknown>;
+  } | null>(null);
   const [activeDraft, setActiveDraft] = useState<SavedDocumentDraft | null>(
     null,
   );
@@ -1236,6 +1249,66 @@ export function DocumentList({
   const { mutate: createDoc, isPending: isCreating } = useCreate();
   const { mutate: updateDoc, isPending: isUpdating } = useUpdate();
   const { mutate: deleteDoc, isPending: isDeleting } = useDelete();
+  const { mutate: createInvoice, isPending: isConverting } =
+    invoiceApi.useCreate();
+
+  const startConvert = async (doc: any) => {
+    const proformaId = String(getDocId(doc));
+    const proformaNo = String(getDocNo(doc));
+    const ok = await confirmDialog({
+      title: `Convert ${proformaNo} to a tax invoice?`,
+      description:
+        "A new tax invoice opens with this proforma's customer and lines. The proforma stays and is marked converted. This cannot be undone.",
+      confirmLabel: "Convert",
+    });
+    if (!ok) return;
+    let detail: unknown = doc;
+    try {
+      const res = await apiClient.get<unknown>(
+        endpoints.documents.proformaDetail(proformaId),
+      );
+      detail =
+        extractList(res, ["proforma", "Proforma", "proformas", "data"])[0] ??
+        (res as any)?.data ??
+        res ??
+        doc;
+    } catch {
+      detail = doc;
+    }
+    setConvertFrom({
+      proformaId,
+      proformaNo,
+      source: proformaToInvoiceSource({ ...doc, ...(detail as object) }),
+    });
+  };
+
+  const handleConvertSubmit = (payload: any) => {
+    if (!convertFrom) return;
+    const { proformaId, proformaNo } = convertFrom;
+    createInvoice(payload, {
+      onSuccess: (res: any) => {
+        const invoice = res?.data ?? res?.invoice ?? res;
+        const invoiceId = invoice?.invoice_id ?? invoice?.id ?? null;
+        markProformaConverted(proformaId, invoiceId);
+        // Flag the proforma itself; the backend may not accept a status-only
+        // update yet, so the local mark above keeps the list correct.
+        updateDoc(
+          {
+            id: proformaId,
+            body: {
+              status: "converted",
+              ...(invoiceId != null
+                ? { converted_invoice_id: Number(invoiceId) }
+                : {}),
+            },
+          },
+          { onError: () => undefined },
+        );
+        toast.success(`${proformaNo} converted to a tax invoice`);
+        setConvertFrom(null);
+      },
+    });
+  };
 
   const isVendorDoc =
     docType === "purchase_order" ||
@@ -1247,10 +1320,13 @@ export function DocumentList({
   const filtered = useMemo(() => {
     let result = docs;
     if (statusFilter) {
-      result = result.filter(
-        (d) =>
-          (d.status || "draft").toLowerCase() === statusFilter.toLowerCase(),
-      );
+      result = result.filter((d) => {
+        const status =
+          docType === "proforma" && isProformaConverted(d)
+            ? "converted"
+            : d.status || "draft";
+        return status.toLowerCase() === statusFilter.toLowerCase();
+      });
     }
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -1261,7 +1337,7 @@ export function DocumentList({
       );
     }
     return result;
-  }, [docs, search, statusFilter, partyNames]);
+  }, [docs, search, statusFilter, partyNames, docType]);
 
   // Sort
   const sorted = useMemo(() => {
@@ -1709,6 +1785,9 @@ export function DocumentList({
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
                 <option value="cancelled">Cancelled</option>
+                {docType === "proforma" && (
+                  <option value="converted">Converted</option>
+                )}
               </select>
 
               <button
@@ -2065,6 +2144,9 @@ export function DocumentList({
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
                 <option value="cancelled">Cancelled</option>
+                {docType === "proforma" && (
+                  <option value="converted">Converted</option>
+                )}
               </select>
 
               {/* Search Box */}
@@ -2417,7 +2499,13 @@ export function DocumentList({
                         <td
                           style={{ padding: "10px 12px", whiteSpace: "nowrap" }}
                         >
-                          <StatusPill status={doc.status || "draft"} />
+                          <StatusPill
+                            status={
+                              docType === "proforma" && isProformaConverted(doc)
+                                ? "converted"
+                                : doc.status || "draft"
+                            }
+                          />
                         </td>
                         <td
                           style={{
@@ -2509,6 +2597,21 @@ export function DocumentList({
                               justifyContent: "center",
                             }}
                           >
+                            {docType === "proforma" &&
+                              !isProformaConverted(doc) && (
+                                <button
+                                  type="button"
+                                  className="doc-convert-btn"
+                                  disabled={isConverting}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void startConvert(doc);
+                                  }}
+                                  title="Convert to tax invoice"
+                                >
+                                  <FileOutput size={12} /> Convert
+                                </button>
+                              )}
                             <button
                               type="button"
                               onClick={(e) => {
@@ -2850,6 +2953,18 @@ export function DocumentList({
           onSubmit={handleFormSubmit}
           onSaveDraft={handleSaveDraft}
           isSaving={isSaving}
+        />
+      )}
+
+      {convertFrom && (
+        <DocumentForm
+          docType="sales_invoice"
+          title={`Tax invoice from ${convertFrom.proformaNo}`}
+          subtitle="Check the details and save to issue the tax invoice."
+          initialData={convertFrom.source}
+          onClose={() => setConvertFrom(null)}
+          onSubmit={handleConvertSubmit}
+          isSaving={isConverting}
         />
       )}
     </div>
