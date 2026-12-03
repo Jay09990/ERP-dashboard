@@ -4,7 +4,7 @@ import { useItems } from "@/features/items/api";
 import { uomApi } from "@/features/masters";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { Button } from "@altrex/ui";
+import { Button, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -153,7 +153,7 @@ export function AdjustmentFormDrawer({
     e.preventDefault();
 
     if (!warehouseId) {
-      alert("Please select a warehouse.");
+      toast.error("Please select a warehouse.");
       return;
     }
 
@@ -161,7 +161,7 @@ export function AdjustmentFormDrawer({
       (i) => i.item_id && Number(i.quantity) > 0,
     );
     if (validItems.length === 0) {
-      alert("Please add at least one valid item with quantity > 0.");
+      toast.error("Please add at least one valid item with quantity > 0.");
       return;
     }
 
@@ -475,7 +475,11 @@ export function AdjustmentFormDrawer({
                               className="altrex-input"
                               value={row.item_id}
                               onChange={(e) =>
-                                handleUpdateRow(index, "item_id", e.target.value)
+                                handleUpdateRow(
+                                  index,
+                                  "item_id",
+                                  e.target.value,
+                                )
                               }
                               required
                               style={{

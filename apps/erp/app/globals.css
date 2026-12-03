@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@altrex/ui/styles.css";
+@source "../../../packages/ui/src";
 
 @theme {
   --color-primary: var(--altrex-primary);
@@ -1810,3 +1811,20 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 @media (max-width: 1180px) {
   .party-detail-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* ── shadcn overlays (Dialog, AlertDialog, Sheet) ─────────────────────── */
+.altrex-overlay { background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(3px); animation: altrex-fade-in 160ms ease-out; }
+.altrex-dialog-panel { animation: altrex-pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.altrex-sheet-right { animation: altrex-slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.altrex-sheet-left { animation: altrex-slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.altrex-dialog-x { border: 0; background: transparent; cursor: pointer; }
+@keyframes altrex-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes altrex-pop-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes altrex-slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes altrex-slide-in-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .altrex-overlay, .altrex-dialog-panel, .altrex-sheet-right, .altrex-sheet-left { animation: none; } }
+
+.altrex-no-access { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 480px; margin: 12vh auto 0; padding: 32px 24px; text-align: center; border: 1px solid var(--altrex-border); border-radius: 16px; background: var(--altrex-surface); color: var(--altrex-muted); }
+.altrex-no-access svg { color: var(--altrex-primary); }
+.altrex-no-access h1 { margin: 0; font-size: 20px; color: var(--altrex-text); }
+.altrex-no-access p { margin: 0 0 8px; line-height: 1.5; }

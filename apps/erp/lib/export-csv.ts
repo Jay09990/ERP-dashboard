@@ -1,3 +1,4 @@
+import { toast } from "@altrex/ui";
 /**
  * Sanitizes cell values to prevent CSV / Formula Injection attacks
  * when CSV files are opened in spreadsheet applications like Excel or Google Sheets.
@@ -29,7 +30,7 @@ export function exportToCSV<T extends Record<string, any>>(
   data: T[],
 ) {
   if (!data || data.length === 0) {
-    alert("No data available to export.");
+    toast.error("No data available to export.");
     return;
   }
 

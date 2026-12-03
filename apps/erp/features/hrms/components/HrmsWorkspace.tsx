@@ -21,7 +21,14 @@ import {
 import { sessionHasPermission } from "@/lib/auth/permissions";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, DataTable, FilterBar, StatCard, StatusPill } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  StatCard,
+  StatusPill,
+  confirmDialog,
+} from "@altrex/ui";
 import {
   CalendarRange,
   Clock,
@@ -1036,11 +1043,12 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                           </Button>
                           <Button
                             variant="outline"
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                confirm(
-                                  `Delete ${emp.first_name ?? emp.firstName}?`,
-                                )
+                                await confirmDialog({
+                                  title: `Delete ${emp.first_name ?? emp.firstName}?`,
+                                  destructive: true,
+                                })
                               ) {
                                 deleteEmployeeMutation.mutate(id);
                               }

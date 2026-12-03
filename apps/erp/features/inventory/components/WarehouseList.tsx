@@ -1,7 +1,7 @@
 "use client";
 
 import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Building, Download, Edit, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { warehouseApi } from "../api";
@@ -190,11 +190,12 @@ export function WarehouseList() {
             <Button
               variant="outline"
               aria-label={`Delete warehouse ${w.warehouse_name}`}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete warehouse "${w.warehouse_name}"?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete warehouse "${w.warehouse_name}"?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteWarehouse(id);
                 }

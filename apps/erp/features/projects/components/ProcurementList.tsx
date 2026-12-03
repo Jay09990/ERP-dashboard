@@ -10,7 +10,13 @@ import type {
   PurchaseRequisition,
   SiteIssue,
 } from "@/features/projects/schema";
-import { Button, LoadingState, StatusPill, statusRowClass } from "@altrex/ui";
+import {
+  Button,
+  LoadingState,
+  StatusPill,
+  statusRowClass,
+  confirmDialog,
+} from "@altrex/ui";
 import { Eye, Plus, RefreshCw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -392,18 +398,19 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
     }
   };
 
-  const updateStatus = (
+  const updateStatus = async (
     id: string | number,
     status: "approved" | "cancelled",
   ) => {
     if (
       status === "approved" &&
       (kind === "grn" || kind === "site-issue") &&
-      !window.confirm(
-        kind === "grn"
-          ? "Approve this GRN and post received quantities into stock?"
-          : "Approve this site issue and deduct the issued quantities from stock?",
-      )
+      !(await confirmDialog({
+        title:
+          kind === "grn"
+            ? "Approve this GRN and post received quantities into stock?"
+            : "Approve this site issue and deduct the issued quantities from stock?",
+      }))
     ) {
       return;
     }

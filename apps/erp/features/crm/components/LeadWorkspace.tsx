@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { sessionHasPermission } from "@/lib/auth/permissions";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, StatusPill } from "@altrex/ui";
+import { Button, StatusPill, confirmDialog } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -942,12 +942,12 @@ export function LeadWorkspace() {
                       lead.lead_id != null &&
                       hasPermission(permissions.leadsConvert) && (
                         <Button
-                          onClick={() => {
+                          onClick={async () => {
                             if (
                               lead.lead_id &&
-                              window.confirm(
-                                `Convert ${lead.company_name} into a customer?`,
-                              )
+                              (await confirmDialog({
+                                title: `Convert ${lead.company_name} into a customer?`,
+                              }))
                             )
                               convertLead.mutate(lead.lead_id);
                           }}
@@ -1119,12 +1119,12 @@ export function LeadWorkspace() {
                           {lead.status === "qualified" &&
                             hasPermission(permissions.leadsConvert) && (
                               <Button
-                                onClick={() => {
+                                onClick={async () => {
                                   if (
                                     lead.lead_id &&
-                                    window.confirm(
-                                      `Convert ${lead.company_name} into a customer?`,
-                                    )
+                                    (await confirmDialog({
+                                      title: `Convert ${lead.company_name} into a customer?`,
+                                    }))
                                   )
                                     convertLead.mutate(lead.lead_id);
                                 }}
@@ -1135,10 +1135,13 @@ export function LeadWorkspace() {
                           {hasPermission(permissions.leadsDelete) && (
                             <Button
                               variant="outline"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
                                   lead.lead_id &&
-                                  window.confirm(`Remove ${lead.company_name}?`)
+                                  (await confirmDialog({
+                                    title: `Remove ${lead.company_name}?`,
+                                    destructive: true,
+                                  }))
                                 )
                                   deleteLead.mutate(lead.lead_id);
                               }}

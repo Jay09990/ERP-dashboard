@@ -3,7 +3,7 @@
 import { equipmentApi } from "@/features/projects/api";
 import { useProjectChildLookups } from "@/features/projects/lookups";
 import type { Equipment } from "@/features/projects/schema";
-import { Button, TableSkeleton } from "@altrex/ui";
+import { Button, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Pencil, Plus, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -102,12 +102,18 @@ export function EquipmentList() {
     }
   };
 
-  const removeRecord = (record: Equipment) => {
+  const removeRecord = async (record: Equipment) => {
     const id = recordId(record as unknown as Record<string, unknown>, [
       "equipment_id",
       "id",
     ]);
-    if (id == null || !window.confirm("Delete this equipment registry entry?"))
+    if (
+      id == null ||
+      !(await confirmDialog({
+        title: "Delete this equipment registry entry?",
+        destructive: true,
+      }))
+    )
       return;
     deleteMutation.mutate({ id });
   };
@@ -221,10 +227,10 @@ export function EquipmentList() {
             </thead>
             <tbody>
               {records.map((item, idx) => {
-                const id = recordId(item as unknown as Record<string, unknown>, [
-                  "equipment_id",
-                  "id",
-                ]);
+                const id = recordId(
+                  item as unknown as Record<string, unknown>,
+                  ["equipment_id", "id"],
+                );
                 return (
                   <tr key={id ?? idx}>
                     <td>

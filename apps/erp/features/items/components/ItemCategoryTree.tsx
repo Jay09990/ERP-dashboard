@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, LoadingState } from "@altrex/ui";
+import { Button, LoadingState, confirmDialog } from "@altrex/ui";
 import { FolderTree, Plus, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -249,10 +249,15 @@ export function ItemCategoryTree() {
   }, []);
 
   const handleDeleteCategory = useCallback(
-    (cat: ItemCategory) => {
+    async (cat: ItemCategory) => {
       const id = extractCategoryId(cat);
       const name = extractCategoryName(cat);
-      if (confirm(`Are you sure you want to delete category "${name}"?`)) {
+      if (
+        await confirmDialog({
+          title: `Are you sure you want to delete category "${name}"?`,
+          destructive: true,
+        })
+      ) {
         deleteCategory(id.toString());
       }
     },

@@ -4,7 +4,12 @@ import { StatusBoard } from "@/components/shared/StatusBoard";
 import { projectApi } from "@/features/projects/api";
 import { useProjectHeaderLookups } from "@/features/projects/lookups";
 import type { Project, ProjectStatus } from "@/features/projects/schema";
-import { Button, TableSkeleton, statusRowClass } from "@altrex/ui";
+import {
+  Button,
+  TableSkeleton,
+  statusRowClass,
+  confirmDialog,
+} from "@altrex/ui";
 import {
   ArrowRight,
   Columns3,
@@ -701,12 +706,13 @@ export function ProjectList() {
                           variant="outline"
                           aria-label={`Delete ${project.project_name}`}
                           disabled={id == null || deleteProject.isPending}
-                          onClick={() => {
+                          onClick={async () => {
                             if (
                               id != null &&
-                              window.confirm(
-                                `Delete project "${project.project_name}"?`,
-                              )
+                              (await confirmDialog({
+                                title: `Delete project "${project.project_name}"?`,
+                                destructive: true,
+                              }))
                             ) {
                               deleteProject.mutate({ id });
                             }

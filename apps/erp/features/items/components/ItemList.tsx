@@ -2,7 +2,13 @@
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
 import { sanitizeCSVValue } from "@/lib/export-csv";
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+} from "@altrex/ui";
 import {
   ArrowUpRight,
   DollarSign,
@@ -351,11 +357,12 @@ export function ItemList() {
               variant="outline"
               aria-label={`Delete ${i.item_name}`}
               title={`Delete ${i.item_name}`}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete item "${i.item_name}"?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete item "${i.item_name}"?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteItem(id);
                 }

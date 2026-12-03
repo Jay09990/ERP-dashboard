@@ -6,6 +6,7 @@ import {
   FilterBar,
   StatusPill,
   TableSkeleton,
+  confirmDialog,
 } from "@altrex/ui";
 import { Edit, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -300,9 +301,12 @@ export function MasterListModal<T extends Record<string, any>>({
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    confirm(`Are you sure you want to delete this master item?`)
+                    await confirmDialog({
+                      title: `Are you sure you want to delete this master item?`,
+                      destructive: true,
+                    })
                   ) {
                     deleteItem(id);
                   }

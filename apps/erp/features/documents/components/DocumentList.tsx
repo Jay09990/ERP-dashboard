@@ -10,6 +10,8 @@ import {
   FilterBar,
   StatusPill,
   statusRowClass,
+  confirmDialog,
+  toast,
 } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -436,7 +438,7 @@ async function printDocument(document: any, docType: DocumentType) {
       .replace(/'/g, "&#039;");
   const popup = window.open("", "_blank");
   if (!popup) {
-    alert("Please allow pop-ups to print this document.");
+    toast.error("Please allow pop-ups to print this document.");
     return;
   }
 
@@ -1494,8 +1496,14 @@ export function DocumentList({
     setShowDrafts(true);
   };
 
-  const handleDeleteDraft = (draft: SavedDocumentDraft) => {
-    if (!window.confirm(`Delete this ${title.toLowerCase()} draft?`)) return;
+  const handleDeleteDraft = async (draft: SavedDocumentDraft) => {
+    if (
+      !(await confirmDialog({
+        title: `Delete this ${title.toLowerCase()} draft?`,
+        destructive: true,
+      }))
+    )
+      return;
     try {
       setSavedDrafts(deleteDocumentDraft(draftScope, docType, draft.id));
       setDraftError("");
@@ -1974,10 +1982,15 @@ export function DocumentList({
                 setActiveDoc(previewDoc);
                 setIsOpenForm(true);
               }}
-              onDelete={() => {
+              onDelete={async () => {
                 const idStr = String(getDocId(previewDoc));
                 const docNo = getDocNo(previewDoc);
-                if (confirm(`Delete document ${docNo}?`)) {
+                if (
+                  await confirmDialog({
+                    title: `Delete document ${docNo}?`,
+                    destructive: true,
+                  })
+                ) {
                   deleteDoc(idStr, {
                     onSuccess: () => setPreviewDoc(null),
                   });
@@ -2534,9 +2547,14 @@ export function DocumentList({
                             </button>
                             <button
                               type="button"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                if (confirm(`Delete document ${docNo}?`)) {
+                                if (
+                                  await confirmDialog({
+                                    title: `Delete document ${docNo}?`,
+                                    destructive: true,
+                                  })
+                                ) {
                                   deleteDoc(idStr);
                                 }
                               }}

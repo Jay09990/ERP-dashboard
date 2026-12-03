@@ -1,6 +1,12 @@
 "use client";
 
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+} from "@altrex/ui";
 import { Lock, Plus, Settings, Shield, Trash2, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PermissionMatrixModal } from "../../permissions/components/PermissionMatrixModal";
@@ -140,11 +146,12 @@ export function RoleList() {
           </Button>
           <Button
             variant="outline"
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
-                  `Are you sure you want to delete the role "${r.role_name}"?`,
-                )
+                await confirmDialog({
+                  title: `Are you sure you want to delete the role "${r.role_name}"?`,
+                  destructive: true,
+                })
               ) {
                 deleteRole(r.role_id.toString());
               }

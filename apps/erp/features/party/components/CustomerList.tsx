@@ -1,6 +1,12 @@
 "use client";
 
-import { DataTable, FilterBar, LoadingState, StatusPill } from "@altrex/ui";
+import {
+  DataTable,
+  FilterBar,
+  LoadingState,
+  StatusPill,
+  confirmDialog,
+} from "@altrex/ui";
 import { useState } from "react";
 import { useCustomers, useDeleteCustomer } from "../api";
 import type { PartyFormValues } from "../schema";
@@ -23,8 +29,13 @@ export function CustomerList() {
     setShowForm(true);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this customer?")) {
+  const handleDelete = async (id: number) => {
+    if (
+      await confirmDialog({
+        title: "Are you sure you want to delete this customer?",
+        destructive: true,
+      })
+    ) {
       deleteCustomer.mutate(id);
     }
   };

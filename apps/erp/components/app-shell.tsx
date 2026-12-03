@@ -9,6 +9,7 @@ import {
   Menu,
   PanelLeft,
   Search,
+  ShieldOff,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +24,7 @@ import {
 } from "react";
 
 import { SessionExpiryNotice } from "@/components/session-expiry-notice";
+import { ConfirmHost, Toaster } from "@altrex/ui";
 import { ThemeDropdown } from "@/components/theme-dropdown";
 import {
   NavChildItem,
@@ -34,6 +36,7 @@ import { seedModeEnabled } from "@/config/seed-mode";
 import { PageRequirements } from "@/features/guide/components/PageRequirements";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { canAccessRoute } from "@/lib/auth/access";
 import { getPermissionSet } from "@/lib/auth/permissions";
 import { clearToken } from "@/lib/auth/token";
 import { useSessionStore } from "@/stores/session-store";
@@ -214,13 +217,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     [session],
   );
 
-  // Memoized O(1) permission check function.
+  // Pages are shown only when the user holds a permission in their module
+  // (see lib/auth/access.ts). Until the session is known, nothing is hidden.
+  const canOpen = useCallback(
+    (href?: string) => {
+      if (!href || !permissionSet) return true;
+      return canAccessRoute(href, {
+        permissions: permissionSet,
+        isSuperAdmin: Boolean(session?.isSuperAdmin),
+      });
+    },
+    [permissionSet, session?.isSuperAdmin],
+  );
   const hasPermission = useCallback(
     (permKey?: string) => {
-      if (!permKey) return true;
-      if (!permissionSet) return true;
-      // Super-admins bypass all permission checks
-      if (session?.isSuperAdmin) return true;
+      if (!permKey || !permissionSet || session?.isSuperAdmin) return true;
       return (
         permissionSet.has(permKey) ||
         permissionSet.has("*") ||
@@ -229,13 +240,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
     [permissionSet, session?.isSuperAdmin],
   );
+  const pageAllowed = canOpen(pathname);
 
   // Filtered navigation based on permissions and search query
   const filteredNav = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
     return navigationConfig
-      .filter((parent) => hasPermission(parent.permission))
+      .filter(
+        (parent) =>
+          hasPermission(parent.permission) &&
+          (!parent.href || canOpen(parent.href)),
+      )
       .map((parent) => {
         if (parent.href) {
           const matches =
@@ -249,6 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           const visibleChildren = parent.children.filter(
             (c) =>
               hasPermission(c.permission) &&
+              canOpen(c.href) &&
               (!q ||
                 c.label.toLowerCase().includes(q) ||
                 parent.label.toLowerCase().includes(q)),
@@ -264,6 +281,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               const visibleItems = sg.items.filter(
                 (item) =>
                   hasPermission(item.permission) &&
+                  canOpen(item.href) &&
                   (!q ||
                     item.label.toLowerCase().includes(q) ||
                     sg.title.toLowerCase().includes(q) ||
@@ -280,7 +298,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return parent;
       })
       .filter(Boolean) as NavParentItem[];
-  }, [searchQuery, hasPermission]);
+  }, [searchQuery, hasPermission, canOpen]);
 
   return (
     <div
@@ -677,10 +695,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="altrex-content">
           <SessionExpiryNotice />
+          <ConfirmHost />
+          <Toaster />
           <PageRequirements />
-          {children}
+          {pageAllowed ? children : <NoAccess />}
         </main>
       </div>
     </div>
+  );
+}
+
+function NoAccess() {
+  return (
+    <section className="altrex-no-access" aria-labelledby="no-access-title">
+      <ShieldOff size={28} aria-hidden="true" />
+      <h1 id="no-access-title">You don&apos;t have access to this page</h1>
+      <p>
+        Your role does not include permission for this section. Ask your company
+        admin to grant it under Administration → Roles &amp; Permissions.
+      </p>
+      <Link href="/" className="altrex-button altrex-button-primary">
+        Go to dashboard
+      </Link>
+    </section>
   );
 }

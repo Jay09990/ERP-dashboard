@@ -16,7 +16,7 @@ import type {
   ProjectSite,
   ProjectTask,
 } from "@/features/projects/schema";
-import { Button, LoadingState } from "@altrex/ui";
+import { Button, LoadingState, confirmDialog } from "@altrex/ui";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -677,9 +677,16 @@ export function ProjectDetail({ id }: { id: string }) {
   ].filter(Boolean);
   const costs = childRows(projectRecord, costKeys);
 
-  const remove = (record: Record<string, unknown>) => {
+  const remove = async (record: Record<string, unknown>) => {
     const childId = recordId(record, idKeys[section] ?? []);
-    if (childId == null || !window.confirm("Delete this record?")) return;
+    if (
+      childId == null ||
+      !(await confirmDialog({
+        title: "Delete this record?",
+        destructive: true,
+      }))
+    )
+      return;
     if (section === "sites") deleteSite.mutate({ id, childId });
     if (section === "boq") deleteBoq.mutate({ id, childId });
     if (section === "milestones") deleteMilestone.mutate({ id, childId });
@@ -820,9 +827,7 @@ export function ProjectDetail({ id }: { id: string }) {
           <div className="altrex-page-header" style={{ marginBottom: 12 }}>
             <div>
               <h2>Material journey</h2>
-              <p>
-                Each BOQ material from plan to site, with what to do next.
-              </p>
+              <p>Each BOQ material from plan to site, with what to do next.</p>
             </div>
           </div>
           <MaterialJourney

@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, StatusPill } from "@altrex/ui";
+import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Plus, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -700,7 +700,7 @@ export function DocumentForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!partyId) {
-      alert("Please select a Party / Customer");
+      toast.error("Please select a Party / Customer");
       return;
     }
 

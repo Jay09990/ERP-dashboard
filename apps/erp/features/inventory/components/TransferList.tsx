@@ -2,7 +2,13 @@
 
 import { StatusBoard } from "@/components/shared/StatusBoard";
 import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  TableSkeleton,
+  confirmDialog,
+  toast,
+} from "@altrex/ui";
 import {
   ArrowRightLeft,
   CheckCircle2,
@@ -48,7 +54,7 @@ function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
 function notifyError(err: unknown, fallback: string) {
   const message =
     (err as any)?.response?.data?.message || (err as any)?.message || fallback;
-  alert(message);
+  toast.error(message);
 }
 
 const TRANSFER_TRANSITIONS: Record<string, string[]> = {
@@ -365,9 +371,12 @@ export function TransferList() {
             {(status === "draft" || status === "in_transit") && (
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    confirm("Are you sure you want to cancel this transfer?")
+                    await confirmDialog({
+                      title: "Are you sure you want to cancel this transfer?",
+                      destructive: true,
+                    })
                   ) {
                     updateStatus(
                       { id, status: "cancelled" },
@@ -395,8 +404,13 @@ export function TransferList() {
 
             <Button
               variant="outline"
-              onClick={() => {
-                if (confirm(`Are you sure you want to delete ${label}?`)) {
+              onClick={async () => {
+                if (
+                  await confirmDialog({
+                    title: `Are you sure you want to delete ${label}?`,
+                    destructive: true,
+                  })
+                ) {
                   deleteTransfer(id, {
                     onError: (err) =>
                       notifyError(err, "Failed to delete transfer."),

@@ -1,7 +1,7 @@
 "use client";
 
 import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Download, Edit, Layers, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { batchApi } from "../api";
@@ -237,11 +237,12 @@ export function BatchList() {
             <Button
               variant="outline"
               aria-label={`Delete batch ${b.batch_no}`}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete batch "${b.batch_no}"?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete batch "${b.batch_no}"?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteBatch(id);
                 }

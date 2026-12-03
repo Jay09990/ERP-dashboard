@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Plus, Tag, Trash2, X } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -112,11 +112,12 @@ export function ItemTypeList() {
         return (
           <Button
             variant="outline"
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
-                  `Are you sure you want to delete item type "${getTypeName(t)}"?`,
-                )
+                await confirmDialog({
+                  title: `Are you sure you want to delete item type "${getTypeName(t)}"?`,
+                  destructive: true,
+                })
               ) {
                 deleteItemType(id);
               }

@@ -1,7 +1,7 @@
 "use client";
 
 import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import {
   CheckCircle2,
   Download,
@@ -281,11 +281,13 @@ export function AdjustmentList() {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
-                        "Are you sure you want to cancel this adjustment?",
-                      )
+                      await confirmDialog({
+                        title:
+                          "Are you sure you want to cancel this adjustment?",
+                        destructive: true,
+                      })
                     ) {
                       updateStatus({ id, status: "cancelled" });
                     }

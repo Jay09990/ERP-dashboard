@@ -1,6 +1,12 @@
 "use client";
 
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+} from "@altrex/ui";
 import { KeyRound, Plus, Shield, Trash2, UserPlus, UserX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { UserPermissionMatrixModal } from "../../permissions/components/UserPermissionMatrixModal";
@@ -214,11 +220,12 @@ export function UserList() {
             </Button>
             <Button
               variant="outline"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete user ${fn || u.email}?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete user ${fn || u.email}?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteUser(userId);
                 }
