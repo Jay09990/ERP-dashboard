@@ -19,6 +19,8 @@ export const partyContactPersonSchema = z.object({
   name: z.string().min(1, "Contact name is required"),
   email: z.string().email("Invalid email").optional().or(z.literal("")),
   phone: z.string().min(1, "Phone is required"),
+  /** The party's primary contact; at most one person per party. */
+  is_primary: z.boolean().optional(),
 });
 
 export const partySchema = z.object({

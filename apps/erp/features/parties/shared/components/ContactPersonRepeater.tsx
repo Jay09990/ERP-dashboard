@@ -2,23 +2,29 @@
 
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 
+import { Checkbox } from "@altrex/ui";
 import { Plus, Trash2, User } from "lucide-react";
 import {
   type Control,
+  Controller,
   type UseFormRegister,
+  type UseFormSetValue,
   useFieldArray,
+  useWatch,
 } from "react-hook-form";
 import type { PartyFormValues } from "../schema";
 
 interface ContactPersonRepeaterProps {
   control: Control<PartyFormValues>;
   register: UseFormRegister<PartyFormValues>;
+  setValue: UseFormSetValue<PartyFormValues>;
   errors?: any;
 }
 
 export function ContactPersonRepeater({
   control,
   register,
+  setValue,
   errors,
 }: ContactPersonRepeaterProps) {
   const { fields, append, remove } = useFieldArray({
@@ -26,11 +32,30 @@ export function ContactPersonRepeater({
     name: "contactPersons",
   });
 
+  const persons = useWatch({ control, name: "contactPersons" }) ?? [];
+
   const handleAddPerson = () => {
     append({
       name: "",
       email: "",
       phone: "",
+      // The first contact added becomes primary by default.
+      is_primary: fields.length === 0,
+    });
+  };
+
+  /** Only one primary contact: checking one clears the others. */
+  const makePrimary = (index: number, checked: boolean) => {
+    persons.forEach((_, i) => {
+      setValue(
+        `contactPersons.${i}.is_primary`,
+        checked
+          ? i === index
+          : i === index
+            ? false
+            : Boolean(persons[i]?.is_primary),
+        { shouldDirty: true },
+      );
     });
   };
 
@@ -49,14 +74,14 @@ export function ContactPersonRepeater({
           <h4
             style={{
               margin: 0,
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
           >
             Contact Persons ({fields.length})
           </h4>
-          <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
             Key representatives, department leads, or account managers
           </span>
         </div>
@@ -66,7 +91,7 @@ export function ContactPersonRepeater({
           className="altrex-button altrex-button-secondary"
           style={{
             height: 32,
-            fontSize: 12,
+            fontSize: 13,
             padding: "0 10px",
             display: "flex",
             alignItems: "center",
@@ -87,7 +112,7 @@ export function ContactPersonRepeater({
             textAlign: "center",
             background: "var(--altrex-canvas)",
             color: "var(--altrex-muted)",
-            fontSize: 13,
+            fontSize: 14,
           }}
         >
           <User size={24} style={{ margin: "0 auto 8px", opacity: 0.6 }} />
@@ -116,7 +141,7 @@ export function ContactPersonRepeater({
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Name *</span>
+              <span style={{ fontSize: 13 }}>Name *</span>
               <input
                 type="text"
                 className="altrex-input"
@@ -132,7 +157,7 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Email</span>
+              <span style={{ fontSize: 13 }}>Email</span>
               <input
                 type="email"
                 className="altrex-input"
@@ -148,7 +173,7 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 12 }}>Phone *</span>
+              <span style={{ fontSize: 13 }}>Phone *</span>
               <input
                 type="text"
                 className="altrex-input"
@@ -162,6 +187,20 @@ export function ContactPersonRepeater({
                 </span>
               )}
             </label>
+
+            <Controller
+              control={control}
+              name={`contactPersons.${index}.is_primary`}
+              render={({ field: f }) => (
+                <label className="altrex-primary-contact">
+                  <Checkbox
+                    checked={Boolean(f.value)}
+                    onCheckedChange={(v) => makePrimary(index, v === true)}
+                  />
+                  <span>Primary contact</span>
+                </label>
+              )}
+            />
 
             <button
               type="button"

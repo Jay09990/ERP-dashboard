@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Plus, Tag, Trash2, X } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -96,7 +96,7 @@ export function ItemTypeList() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             {getTypeName(t)}
@@ -112,11 +112,12 @@ export function ItemTypeList() {
         return (
           <Button
             variant="outline"
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
-                  `Are you sure you want to delete item type "${getTypeName(t)}"?`,
-                )
+                await confirmDialog({
+                  title: `Are you sure you want to delete item type "${getTypeName(t)}"?`,
+                  destructive: true,
+                })
               ) {
                 deleteItemType(id);
               }
@@ -127,7 +128,7 @@ export function ItemTypeList() {
             style={{
               color: "var(--altrex-danger-text)",
               borderColor: "rgba(220,38,38,0.2)",
-              fontSize: "12px",
+              fontSize: "13px",
               padding: "4px 10px",
             }}
           >
@@ -150,7 +151,7 @@ export function ItemTypeList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage item classification types (e.g. Raw Material, Finished Good,

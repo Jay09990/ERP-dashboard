@@ -2,14 +2,17 @@
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
+import { lineText } from "@/features/documents/line-text";
 import {
   Button,
   DataTable,
   FilterBar,
   StatusPill,
   statusRowClass,
+  confirmDialog,
+  toast,
 } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -21,6 +24,7 @@ import {
   ChevronsRight,
   Clock,
   FileText,
+  FileOutput,
   Pencil,
   Plus,
   Search,
@@ -34,6 +38,12 @@ import {
   getDocumentDrafts,
   saveDocumentDraft,
 } from "../document-drafts";
+import { invoiceApi } from "../api";
+import {
+  isProformaConverted,
+  markProformaConverted,
+  proformaToInvoiceSource,
+} from "../proforma-convert";
 import { DocumentChain } from "./DocumentChain";
 import {
   DocumentForm,
@@ -436,7 +446,7 @@ async function printDocument(document: any, docType: DocumentType) {
       .replace(/'/g, "&#039;");
   const popup = window.open("", "_blank");
   if (!popup) {
-    alert("Please allow pop-ups to print this document.");
+    toast.error("Please allow pop-ups to print this document.");
     return;
   }
 
@@ -692,7 +702,7 @@ async function printDocument(document: any, docType: DocumentType) {
       if (docType === "delivery_challan") {
         return `<tr>
         <td class="center">${index + 1}</td>
-        <td><strong>${escapeHtml(item.item_name ?? item.description ?? "Line item")}</strong>${item.item_name && item.description ? `<br><span style="color:#64748b;font-size:8.5px">${escapeHtml(item.description)}</span>` : ""}</td>
+        <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
         <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
         <td class="num"><strong>${quantity.toFixed(2)}</strong><br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
       </tr>`;
@@ -700,7 +710,7 @@ async function printDocument(document: any, docType: DocumentType) {
 
       return `<tr>
       <td class="center">${index + 1}</td>
-      <td><strong>${escapeHtml(item.item_name ?? item.description ?? "Line item")}</strong>${item.item_name && item.description ? `<br><span style="color:#64748b;font-size:8.5px">${escapeHtml(item.description)}</span>` : ""}</td>
+      <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
       <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
       <td class="num">${inrDecimalFormatter.format(quantity)}<br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
       <td class="num">${money(rate)}</td>
@@ -1142,6 +1152,12 @@ export function DocumentList({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [activeDoc, setActiveDoc] = useState<any | null>(null);
+  // Proforma being turned into a tax invoice (the form opens prefilled).
+  const [convertFrom, setConvertFrom] = useState<{
+    proformaId: string;
+    proformaNo: string;
+    source: Record<string, unknown>;
+  } | null>(null);
   const [activeDraft, setActiveDraft] = useState<SavedDocumentDraft | null>(
     null,
   );
@@ -1233,6 +1249,66 @@ export function DocumentList({
   const { mutate: createDoc, isPending: isCreating } = useCreate();
   const { mutate: updateDoc, isPending: isUpdating } = useUpdate();
   const { mutate: deleteDoc, isPending: isDeleting } = useDelete();
+  const { mutate: createInvoice, isPending: isConverting } =
+    invoiceApi.useCreate();
+
+  const startConvert = async (doc: any) => {
+    const proformaId = String(getDocId(doc));
+    const proformaNo = String(getDocNo(doc));
+    const ok = await confirmDialog({
+      title: `Convert ${proformaNo} to a tax invoice?`,
+      description:
+        "A new tax invoice opens with this proforma's customer and lines. The proforma stays and is marked converted. This cannot be undone.",
+      confirmLabel: "Convert",
+    });
+    if (!ok) return;
+    let detail: unknown = doc;
+    try {
+      const res = await apiClient.get<unknown>(
+        endpoints.documents.proformaDetail(proformaId),
+      );
+      detail =
+        extractList(res, ["proforma", "Proforma", "proformas", "data"])[0] ??
+        (res as any)?.data ??
+        res ??
+        doc;
+    } catch {
+      detail = doc;
+    }
+    setConvertFrom({
+      proformaId,
+      proformaNo,
+      source: proformaToInvoiceSource({ ...doc, ...(detail as object) }),
+    });
+  };
+
+  const handleConvertSubmit = (payload: any) => {
+    if (!convertFrom) return;
+    const { proformaId, proformaNo } = convertFrom;
+    createInvoice(payload, {
+      onSuccess: (res: any) => {
+        const invoice = res?.data ?? res?.invoice ?? res;
+        const invoiceId = invoice?.invoice_id ?? invoice?.id ?? null;
+        markProformaConverted(proformaId, invoiceId);
+        // Flag the proforma itself; the backend may not accept a status-only
+        // update yet, so the local mark above keeps the list correct.
+        updateDoc(
+          {
+            id: proformaId,
+            body: {
+              status: "converted",
+              ...(invoiceId != null
+                ? { converted_invoice_id: Number(invoiceId) }
+                : {}),
+            },
+          },
+          { onError: () => undefined },
+        );
+        toast.success(`${proformaNo} converted to a tax invoice`);
+        setConvertFrom(null);
+      },
+    });
+  };
 
   const isVendorDoc =
     docType === "purchase_order" ||
@@ -1244,10 +1320,13 @@ export function DocumentList({
   const filtered = useMemo(() => {
     let result = docs;
     if (statusFilter) {
-      result = result.filter(
-        (d) =>
-          (d.status || "draft").toLowerCase() === statusFilter.toLowerCase(),
-      );
+      result = result.filter((d) => {
+        const status =
+          docType === "proforma" && isProformaConverted(d)
+            ? "converted"
+            : d.status || "draft";
+        return status.toLowerCase() === statusFilter.toLowerCase();
+      });
     }
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -1258,7 +1337,7 @@ export function DocumentList({
       );
     }
     return result;
-  }, [docs, search, statusFilter, partyNames]);
+  }, [docs, search, statusFilter, partyNames, docType]);
 
   // Sort
   const sorted = useMemo(() => {
@@ -1435,7 +1514,7 @@ export function DocumentList({
         transform: () => (docType === "credit_note" ? "Cr" : "Dr"),
       },
     ];
-    exportToCSV(`${docType}_export`, headers, sorted);
+    void exportToSpreadsheet(`${docType}_export`, headers, sorted);
   };
 
   const handleFormSubmit = (payload: any) => {
@@ -1494,8 +1573,14 @@ export function DocumentList({
     setShowDrafts(true);
   };
 
-  const handleDeleteDraft = (draft: SavedDocumentDraft) => {
-    if (!window.confirm(`Delete this ${title.toLowerCase()} draft?`)) return;
+  const handleDeleteDraft = async (draft: SavedDocumentDraft) => {
+    if (
+      !(await confirmDialog({
+        title: `Delete this ${title.toLowerCase()} draft?`,
+        destructive: true,
+      }))
+    )
+      return;
     try {
       setSavedDrafts(deleteDocumentDraft(draftScope, docType, draft.id));
       setDraftError("");
@@ -1544,7 +1629,7 @@ export function DocumentList({
                 style={{
                   margin: "4px 0 0",
                   color: "var(--altrex-muted)",
-                  fontSize: "13px",
+                  fontSize: "14px",
                 }}
               >
                 Continue editing a saved {title.toLowerCase()} or save it as a
@@ -1610,7 +1695,7 @@ export function DocumentList({
                     <div
                       style={{
                         color: "var(--altrex-muted)",
-                        fontSize: "12px",
+                        fontSize: "13px",
                         marginTop: "4px",
                       }}
                     >
@@ -1689,7 +1774,7 @@ export function DocumentList({
                 }}
                 style={{
                   height: "32px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   width: "150px",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
@@ -1700,6 +1785,9 @@ export function DocumentList({
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
                 <option value="cancelled">Cancelled</option>
+                {docType === "proforma" && (
+                  <option value="converted">Converted</option>
+                )}
               </select>
 
               <button
@@ -1736,7 +1824,7 @@ export function DocumentList({
                   backgroundColor: "#0f172a",
                   color: "#ffffff",
                   fontWeight: 600,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   padding: "6px 12px",
                   borderRadius: "5px",
                   border: "none",
@@ -1765,7 +1853,7 @@ export function DocumentList({
                     padding: "24px",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   <span className="altrex-spinner" aria-hidden="true" /> Loading{" "}
@@ -1777,7 +1865,7 @@ export function DocumentList({
                     padding: "24px",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "13px",
+                    fontSize: "14px",
                   }}
                 >
                   No documents found.
@@ -1830,7 +1918,7 @@ export function DocumentList({
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "12.5px",
+                            fontSize: "13.5px",
                             color: "var(--altrex-text)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -1844,7 +1932,7 @@ export function DocumentList({
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "12.5px",
+                            fontSize: "13.5px",
                             color: "var(--altrex-text)",
                             whiteSpace: "nowrap",
                           }}
@@ -1863,7 +1951,7 @@ export function DocumentList({
                       >
                         <span
                           style={{
-                            fontSize: "11px",
+                            fontSize: "12px",
                             color: "var(--altrex-muted)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -1874,7 +1962,7 @@ export function DocumentList({
                         </span>
                         <span
                           style={{
-                            fontSize: "10px",
+                            fontSize: "11px",
                             fontWeight: 700,
                             color: isSelected
                               ? "#3b82f6"
@@ -1906,7 +1994,7 @@ export function DocumentList({
                 padding: "8px 12px",
                 borderTop: "1px solid var(--altrex-border)",
                 background: "var(--altrex-canvas)",
-                fontSize: "11.5px",
+                fontSize: "12.5px",
               }}
             >
               <div
@@ -1918,7 +2006,7 @@ export function DocumentList({
                   disabled={safeCurrentPage === 1}
                   style={{
                     padding: "2px 8px",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
@@ -1940,7 +2028,7 @@ export function DocumentList({
                   disabled={safeCurrentPage === totalPages}
                   style={{
                     padding: "2px 8px",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
@@ -1956,7 +2044,7 @@ export function DocumentList({
                 </button>
               </div>
 
-              <span style={{ color: "var(--altrex-muted)", fontSize: "11px" }}>
+              <span style={{ color: "var(--altrex-muted)", fontSize: "12px" }}>
                 Total: {sorted.length}
               </span>
             </div>
@@ -1974,10 +2062,15 @@ export function DocumentList({
                 setActiveDoc(previewDoc);
                 setIsOpenForm(true);
               }}
-              onDelete={() => {
+              onDelete={async () => {
                 const idStr = String(getDocId(previewDoc));
                 const docNo = getDocNo(previewDoc);
-                if (confirm(`Delete document ${docNo}?`)) {
+                if (
+                  await confirmDialog({
+                    title: `Delete document ${docNo}?`,
+                    destructive: true,
+                  })
+                ) {
                   deleteDoc(idStr, {
                     onSuccess: () => setPreviewDoc(null),
                   });
@@ -2041,7 +2134,7 @@ export function DocumentList({
                 style={{
                   width: "160px",
                   height: "36px",
-                  fontSize: "13px",
+                  fontSize: "14px",
                   background: "var(--altrex-canvas)",
                   color: "var(--altrex-text)",
                 }}
@@ -2051,6 +2144,9 @@ export function DocumentList({
                 <option value="approved">Approved</option>
                 <option value="sent">Sent</option>
                 <option value="cancelled">Cancelled</option>
+                {docType === "proforma" && (
+                  <option value="converted">Converted</option>
+                )}
               </select>
 
               {/* Search Box */}
@@ -2077,7 +2173,7 @@ export function DocumentList({
                   style={{
                     paddingLeft: "32px",
                     height: "36px",
-                    fontSize: "13px",
+                    fontSize: "14px",
                     width: "100%",
                     background: "var(--altrex-canvas)",
                     color: "var(--altrex-text)",
@@ -2117,7 +2213,7 @@ export function DocumentList({
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 color: "var(--altrex-text)",
                 textAlign: "left",
               }}
@@ -2403,7 +2499,13 @@ export function DocumentList({
                         <td
                           style={{ padding: "10px 12px", whiteSpace: "nowrap" }}
                         >
-                          <StatusPill status={doc.status || "draft"} />
+                          <StatusPill
+                            status={
+                              docType === "proforma" && isProformaConverted(doc)
+                                ? "converted"
+                                : doc.status || "draft"
+                            }
+                          />
                         </td>
                         <td
                           style={{
@@ -2495,6 +2597,21 @@ export function DocumentList({
                               justifyContent: "center",
                             }}
                           >
+                            {docType === "proforma" &&
+                              !isProformaConverted(doc) && (
+                                <button
+                                  type="button"
+                                  className="doc-convert-btn"
+                                  disabled={isConverting}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void startConvert(doc);
+                                  }}
+                                  title="Convert to tax invoice"
+                                >
+                                  <FileOutput size={12} /> Convert
+                                </button>
+                              )}
                             <button
                               type="button"
                               onClick={(e) => {
@@ -2508,7 +2625,7 @@ export function DocumentList({
                                 border: "1px solid var(--altrex-border)",
                                 borderRadius: "4px",
                                 padding: "2px 8px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2526,7 +2643,7 @@ export function DocumentList({
                                 border: "1px solid var(--altrex-border)",
                                 borderRadius: "4px",
                                 padding: "2px 8px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2534,9 +2651,14 @@ export function DocumentList({
                             </button>
                             <button
                               type="button"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                if (confirm(`Delete document ${docNo}?`)) {
+                                if (
+                                  await confirmDialog({
+                                    title: `Delete document ${docNo}?`,
+                                    destructive: true,
+                                  })
+                                ) {
                                   deleteDoc(idStr);
                                 }
                               }}
@@ -2547,7 +2669,7 @@ export function DocumentList({
                                 border: "1px solid rgba(220, 38, 38, 0.2)",
                                 borderRadius: "4px",
                                 padding: "2px 6px",
-                                fontSize: "11.5px",
+                                fontSize: "12.5px",
                                 cursor: "pointer",
                               }}
                             >
@@ -2724,7 +2846,7 @@ export function DocumentList({
                     onClick={() => setCurrentPage(p)}
                     style={{
                       padding: "4px 10px",
-                      fontSize: "12.5px",
+                      fontSize: "13.5px",
                       fontWeight: p === safeCurrentPage ? 700 : 500,
                       border: "1px solid var(--altrex-border)",
                       background:
@@ -2792,7 +2914,7 @@ export function DocumentList({
                 }}
                 style={{
                   height: "32px",
-                  fontSize: "12.5px",
+                  fontSize: "13.5px",
                   width: "120px",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
@@ -2831,6 +2953,18 @@ export function DocumentList({
           onSubmit={handleFormSubmit}
           onSaveDraft={handleSaveDraft}
           isSaving={isSaving}
+        />
+      )}
+
+      {convertFrom && (
+        <DocumentForm
+          docType="sales_invoice"
+          title={`Tax invoice from ${convertFrom.proformaNo}`}
+          subtitle="Check the details and save to issue the tax invoice."
+          initialData={convertFrom.source}
+          onClose={() => setConvertFrom(null)}
+          onSubmit={handleConvertSubmit}
+          isSaving={isConverting}
         />
       )}
     </div>

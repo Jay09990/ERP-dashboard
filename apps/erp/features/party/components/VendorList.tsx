@@ -1,6 +1,12 @@
 "use client";
 
-import { DataTable, FilterBar, LoadingState, StatusPill } from "@altrex/ui";
+import {
+  DataTable,
+  FilterBar,
+  LoadingState,
+  StatusPill,
+  confirmDialog,
+} from "@altrex/ui";
 import { useState } from "react";
 import { useDeleteVendor, useVendors } from "../api";
 import type { PartyFormValues } from "../schema";
@@ -24,8 +30,13 @@ export function VendorList() {
     setShowForm(true);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this vendor?")) {
+  const handleDelete = async (id: number) => {
+    if (
+      await confirmDialog({
+        title: "Are you sure you want to delete this vendor?",
+        destructive: true,
+      })
+    ) {
       deleteVendor.mutate(id);
     }
   };
@@ -103,7 +114,7 @@ export function VendorList() {
                   type="button"
                   onClick={() => handleEdit(vendor as any)}
                   className="altrex-button altrex-button-secondary"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Edit
                 </button>
@@ -111,7 +122,7 @@ export function VendorList() {
                   type="button"
                   onClick={() => vendor.id && handleDelete(vendor.id)}
                   className="altrex-button altrex-button-danger"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Delete
                 </button>

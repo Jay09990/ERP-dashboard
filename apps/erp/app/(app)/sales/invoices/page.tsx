@@ -7,8 +7,8 @@ export default function SalesInvoicesPage() {
   return (
     <DocumentList
       docType="sales_invoice"
-      title="Sales Invoices"
-      subtitle="Generate, send, and audit final tax invoices and billing statements."
+      title="Tax Invoices"
+      subtitle="Final tax invoices: created directly or converted from a proforma."
       eyebrow="Sales Module"
       useList={invoiceApi.useList}
       useCreate={invoiceApi.useCreate}

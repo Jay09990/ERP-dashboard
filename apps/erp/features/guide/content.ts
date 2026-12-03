@@ -265,11 +265,15 @@ export const guideSections: GuideSection[] = [
         href: "/sales/orders",
       },
       {
-        text: "Approve the sales order — a project can only be created from an approved/confirmed order.",
+        text: "Approve the sales order. Projects can be created on their own, or copied from an approved order.",
       },
       {
-        text: "Delivery Challan when goods are dispatched, Sales Invoice to bill.",
+        text: "Delivery Challan when goods are dispatched, Tax Invoice to bill.",
         href: "/sales/invoices",
+      },
+      {
+        text: "Proforma Invoice for advance payment; Convert turns it into a tax invoice and marks the proforma Converted.",
+        href: "/sales/proformas",
       },
       {
         text: "Credit Note against an invoice for returns or rate differences.",
@@ -372,7 +376,7 @@ export const guideSections: GuideSection[] = [
     ],
     steps: [
       {
-        text: "Open Projects and use Create project from sales order (recommended) or Create project.",
+        text: "Open Projects and click New project. A sales order is optional: link one, or use Create from sales order to copy its details.",
         href: "/projects",
       },
       {
@@ -514,8 +518,9 @@ export const guideFaq: GuideFaq[] = [
       "Totals on screen are a preview. The server calculates tax on save, and the saved document is the final amount.",
   },
   {
-    question: "Why can't I create a project from a sales order?",
-    answer: "The sales order has to be approved first.",
+    question: "Do I need a sales order to start a project?",
+    answer:
+      "No. Click New project and fill in the details. Create from sales order is optional and only lists approved orders.",
     link: { label: "Sales Orders", href: "/sales/orders" },
   },
   {

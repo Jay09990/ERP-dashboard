@@ -1,9 +1,16 @@
 "use client";
 
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+} from "@altrex/ui";
 import { Lock, Plus, Settings, Shield, Trash2, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PermissionMatrixModal } from "../../permissions/components/PermissionMatrixModal";
+import { RolePermissionSummary } from "../../permissions/components/RolePermissionSummary";
 import { useDeleteRole, useRoles } from "../api";
 import type { Role } from "../schema";
 import { RoleFormModal } from "./RoleFormModal";
@@ -76,7 +83,7 @@ export function RoleList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                 }}
               >
                 {r.role_name}
@@ -84,7 +91,7 @@ export function RoleList() {
               {r.description && (
                 <div
                   style={{
-                    fontSize: "12px",
+                    fontSize: "13px",
                     color: "var(--altrex-muted)",
                     marginTop: "2px",
                   }}
@@ -96,6 +103,16 @@ export function RoleList() {
           </div>
         );
       },
+    },
+    {
+      key: "description" as const,
+      label: "Permissions",
+      render: (r: Role) => (
+        <RolePermissionSummary
+          roleId={r.role_id.toString()}
+          onOpen={() => setActivePermissionRole(r)}
+        />
+      ),
     },
     {
       key: "role_id" as const,
@@ -115,7 +132,7 @@ export function RoleList() {
               display: "inline-flex",
               alignItems: "center",
               gap: "5px",
-              fontSize: "12px",
+              fontSize: "13px",
               padding: "4px 10px",
             }}
           >
@@ -131,7 +148,7 @@ export function RoleList() {
               display: "inline-flex",
               alignItems: "center",
               gap: "5px",
-              fontSize: "12px",
+              fontSize: "13px",
               padding: "4px 10px",
             }}
           >
@@ -140,11 +157,12 @@ export function RoleList() {
           </Button>
           <Button
             variant="outline"
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
-                  `Are you sure you want to delete the role "${r.role_name}"?`,
-                )
+                await confirmDialog({
+                  title: `Are you sure you want to delete the role "${r.role_name}"?`,
+                  destructive: true,
+                })
               ) {
                 deleteRole(r.role_id.toString());
               }
@@ -153,7 +171,7 @@ export function RoleList() {
             style={{
               color: "var(--altrex-danger-text)",
               borderColor: "rgba(220, 38, 38, 0.2)",
-              fontSize: "12px",
+              fontSize: "13px",
               padding: "4px 10px",
             }}
           >
@@ -176,7 +194,7 @@ export function RoleList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Define access roles and configure permission levels for your
@@ -230,7 +248,7 @@ export function RoleList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -275,7 +293,7 @@ export function RoleList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -320,7 +338,7 @@ export function RoleList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}

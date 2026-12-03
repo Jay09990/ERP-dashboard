@@ -5,12 +5,15 @@ export function AuthCard({
   title,
   description,
   wide = false,
+  logo,
   children,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   wide?: boolean;
+  /** Brand logo shown above the title instead of the "A" mark. */
+  logo?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -18,9 +21,13 @@ export function AuthCard({
       <section
         className={`altrex-auth-panel${wide ? " altrex-auth-panel-wide" : ""}`}
       >
-        <div className="altrex-auth-mark" aria-hidden="true">
-          A
-        </div>
+        {logo ? (
+          <div className="altrex-auth-logo">{logo}</div>
+        ) : (
+          <div className="altrex-auth-mark" aria-hidden="true">
+            A
+          </div>
+        )}
         <span className="altrex-eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
         <p className="altrex-auth-description">{description}</p>
@@ -49,6 +56,8 @@ export function DataTable<T extends Record<string, any>>({
   data,
   emptyMessage = "No records found",
   rowKey,
+  onRowClick,
+  rowTitle,
 }: {
   columns: {
     key: keyof T;
@@ -58,6 +67,9 @@ export function DataTable<T extends Record<string, any>>({
   data: T[];
   emptyMessage?: string;
   rowKey?: keyof T | ((row: T, index: number) => string | number);
+  /** Makes rows clickable (buttons and links inside still work on their own). */
+  onRowClick?: (row: T) => void;
+  rowTitle?: string;
 }) {
   return (
     <div className="altrex-table-wrap">
@@ -89,7 +101,21 @@ export function DataTable<T extends Record<string, any>>({
                       row.company_id ??
                       index);
               return (
-                <tr key={String(computedKey)}>
+                <tr
+                  key={String(computedKey)}
+                  className={onRowClick ? "altrex-row-clickable" : undefined}
+                  title={onRowClick ? rowTitle : undefined}
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          const target = event.target as HTMLElement;
+                          if (target.closest("button, a, input, select, label"))
+                            return;
+                          onRowClick(row);
+                        }
+                      : undefined
+                  }
+                >
                   {columns.map((column) => (
                     <td key={String(column.key)}>
                       {column.render

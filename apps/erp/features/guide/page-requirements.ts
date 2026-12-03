@@ -113,7 +113,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     needs: [...salesDocNeeds, L.paymentTerms],
     steps: [
       ...docSteps,
-      "Approve it — projects can only be created from an approved/confirmed sales order.",
+      "Approve it when confirmed. A project can optionally be created from an approved sales order.",
     ],
     notes: [
       "Can reference an existing quotation; add customer PO no. and delivery date.",
@@ -125,7 +125,10 @@ export const pageRequirements: Record<string, PageRequirement> = {
     creates: "a proforma invoice",
     needs: salesDocNeeds,
     steps: docSteps,
-    notes: docNotes,
+    notes: [
+      "Use Convert on a proforma to issue its tax invoice. The proforma stays, marked Converted; a tax invoice cannot be turned back into a proforma.",
+      ...docNotes,
+    ],
     guide: "sales",
   },
   "/sales/challans": {
@@ -139,10 +142,14 @@ export const pageRequirements: Record<string, PageRequirement> = {
     guide: "sales",
   },
   "/sales/invoices": {
-    creates: "a sales invoice",
+    creates: "a tax invoice",
     needs: [...salesDocNeeds, L.paymentTerms],
     steps: docSteps,
-    notes: ["Add PO no., PO date and due date.", ...docNotes],
+    notes: [
+      "Create a tax invoice here directly, or convert one from Proforma Invoices.",
+      "Add PO no., PO date and due date.",
+      ...docNotes,
+    ],
     guide: "sales",
   },
   "/sales/credit-notes": {
@@ -286,15 +293,11 @@ export const pageRequirements: Record<string, PageRequirement> = {
     creates: "a project",
     needs: [
       L.customers,
-      withNote(
-        { label: "Approved Sales Order", href: "/sales/orders" },
-        "for Create from sales order",
-      ),
       withNote(L.users, "project manager & engineer"),
       L.currencies,
     ],
     steps: [
-      "Use Create project from sales order (recommended) or Create project.",
+      "Click New project — no sales order needed. If one exists you can link it, or use Create from sales order to copy its details.",
       "Fill name, type, location, manager, engineer, dates, contract value and estimated cost.",
       "Open it to add sites, BOQ, milestones and tasks; then move it Planning → Approved → In progress.",
     ],

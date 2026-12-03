@@ -1,8 +1,15 @@
 "use client";
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
-import { sanitizeCSVValue } from "@/lib/export-csv";
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import { downloadWorkbook } from "@/lib/spreadsheet";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+  toast,
+} from "@altrex/ui";
 import {
   ArrowUpRight,
   DollarSign,
@@ -13,12 +20,19 @@ import {
   Plus,
   ShoppingCart,
   Trash2,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useDeleteItem, useItemTypes, useItems } from "../api";
+import {
+  useDeleteItem,
+  useItemCategories,
+  useItemTypes,
+  useItems,
+} from "../api";
 import type { Item } from "../schema";
 import { ItemFormDrawer } from "./ItemFormDrawer";
+import { ItemImportDialog } from "./ItemImportDialog";
 
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -39,6 +53,7 @@ export function ItemList() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [activeItem, setActiveItem] = useState<Item | null>(null);
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
   const { data: responseData, isLoading, error } = useItems();
   const items: Item[] = Array.isArray(responseData)
@@ -56,6 +71,8 @@ export function ItemList() {
   const taxes = extractList<any>(taxesData);
   const { data: currenciesData = [] } = currencyApi.useList();
   const currencies = extractList<any>(currenciesData);
+  const { data: categoriesData = [] } = useItemCategories();
+  const categories = extractList<any>(categoriesData);
 
   const { mutate: deleteItem, isPending: isDeleting } = useDeleteItem();
 
@@ -131,12 +148,12 @@ export function ItemList() {
     const rows = filtered.map((i) => {
       const salesRate =
         i.sales_rate != null && !isNaN(Number(i.sales_rate))
-          ? Number(i.sales_rate).toFixed(1)
-          : "0.0";
+          ? Number(i.sales_rate)
+          : 0;
       const purchaseRate =
         i.purchase_rate != null && !isNaN(Number(i.purchase_rate))
-          ? Number(i.purchase_rate).toFixed(1)
-          : "0.0";
+          ? Number(i.purchase_rate)
+          : 0;
       const salesCurr =
         (i.sales_currency_id && currencyMap.get(i.sales_currency_id)) || "INR";
       const purchaseCurr =
@@ -174,34 +191,10 @@ export function ItemList() {
       ];
     });
 
-    const csvLines = [
-      headers
-        .map((h) => `"${sanitizeCSVValue(h).replace(/"/g, '""')}"`)
-        .join(","),
-      ...rows.map((row) =>
-        row
-          .map((cell) => {
-            const str = sanitizeCSVValue(cell).replace(/"/g, '""');
-            return `"${str}"`;
-          })
-          .join(","),
-      ),
-    ];
-
-    const blob = new Blob([csvLines.join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute(
-      "download",
-      `items_export_${new Date().toISOString().split("T")[0]}.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void downloadWorkbook(
+      `items_export_${new Date().toISOString().split("T")[0]}`,
+      [{ name: "Items", rows: [headers, ...rows] }],
+    ).catch(() => toast.error("Could not export items."));
   };
 
   // Single-pass statistics calculation inside useMemo
@@ -250,12 +243,12 @@ export function ItemList() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text)",
-                fontSize: "14px",
+                fontSize: "15px",
               }}
             >
               {i.item_name}
             </span>
-            <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+            <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
               Code: {i.item_code || "N/A"}{" "}
               {i.hsn_code ? `• HSN: ${i.hsn_code}` : ""}
             </span>
@@ -267,7 +260,7 @@ export function ItemList() {
       key: "sales_rate" as const,
       label: "Selling Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#10b981", fontSize: "13px" }}>
+        <span style={{ fontWeight: 600, color: "#10b981", fontSize: "14px" }}>
           ₹
           {Number(i.sales_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -279,7 +272,7 @@ export function ItemList() {
       key: "purchase_rate" as const,
       label: "Purchase Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#3b82f6", fontSize: "13px" }}>
+        <span style={{ fontWeight: 600, color: "#3b82f6", fontSize: "14px" }}>
           ₹
           {Number(i.purchase_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -298,7 +291,7 @@ export function ItemList() {
             gap: "6px",
             padding: "3px 10px",
             borderRadius: "12px",
-            fontSize: "12px",
+            fontSize: "13px",
             fontWeight: 600,
             background:
               i.status === "active"
@@ -337,7 +330,7 @@ export function ItemList() {
                 setIsOpenDrawer(true);
               }}
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
                 display: "inline-flex",
                 alignItems: "center",
@@ -351,11 +344,12 @@ export function ItemList() {
               variant="outline"
               aria-label={`Delete ${i.item_name}`}
               title={`Delete ${i.item_name}`}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete item "${i.item_name}"?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete item "${i.item_name}"?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteItem(id);
                 }
@@ -364,7 +358,7 @@ export function ItemList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -389,7 +383,7 @@ export function ItemList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage product catalog, HSN codes, UOM conversions, and dual
@@ -399,7 +393,11 @@ export function ItemList() {
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <Button variant="outline" onClick={exportCsv}>
             <Download size={15} />
-            Export CSV
+            Export Excel
+          </Button>
+          <Button variant="outline" onClick={() => setIsImporting(true)}>
+            <Upload size={15} />
+            Import
           </Button>
           <Link href="/items/categories">
             <Button variant="outline">
@@ -454,7 +452,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -499,7 +497,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -544,7 +542,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -589,7 +587,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -662,6 +660,18 @@ export function ItemList() {
             setIsOpenDrawer(false);
             setActiveItem(null);
           }}
+        />
+      )}
+      {isImporting && (
+        <ItemImportDialog
+          masters={{
+            itemTypes,
+            categories,
+            uoms,
+            taxes,
+            currencies,
+          }}
+          onClose={() => setIsImporting(false)}
         />
       )}
     </>

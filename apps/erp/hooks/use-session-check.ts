@@ -23,7 +23,15 @@ export function useSessionCheck() {
     }
     if (!useSessionStore.getState().session) {
       const stored = readStoredSession();
-      if (stored) setSession(stored);
+      if (stored) {
+        setSession(stored);
+      } else if (window.location.pathname !== "/login") {
+        // Signed in before sessions were saved: without the role and
+        // permissions we cannot tell which pages to show, so sign in again.
+        clearToken();
+        const next = encodeURIComponent(window.location.pathname);
+        window.location.href = `/login?next=${next}`;
+      }
     }
   }, [setSession]);
 }

@@ -21,7 +21,14 @@ import {
 import { sessionHasPermission } from "@/lib/auth/permissions";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, DataTable, FilterBar, StatCard, StatusPill } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  StatCard,
+  StatusPill,
+  confirmDialog,
+} from "@altrex/ui";
 import {
   CalendarRange,
   Clock,
@@ -814,7 +821,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "12px",
+                            fontSize: "13px",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -996,7 +1003,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "12px",
+                            fontSize: "13px",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -1036,11 +1043,12 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                           </Button>
                           <Button
                             variant="outline"
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                confirm(
-                                  `Delete ${emp.first_name ?? emp.firstName}?`,
-                                )
+                                await confirmDialog({
+                                  title: `Delete ${emp.first_name ?? emp.firstName}?`,
+                                  destructive: true,
+                                })
                               ) {
                                 deleteEmployeeMutation.mutate(id);
                               }
@@ -1096,7 +1104,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Present Days (this month)
               </div>
@@ -1113,7 +1121,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Worked Hours
               </div>
@@ -1130,7 +1138,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Late Marks
               </div>
@@ -1147,7 +1155,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               }}
             >
               <div
-                style={{ fontSize: "12px", color: "var(--muted-foreground)" }}
+                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
               >
                 Overtime Hours
               </div>
@@ -1544,7 +1552,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <span
                     role={settingsMessage.tone === "error" ? "alert" : "status"}
                     style={{
-                      fontSize: "13px",
+                      fontSize: "14px",
                       color:
                         settingsMessage.tone === "error"
                           ? "#ef4444"

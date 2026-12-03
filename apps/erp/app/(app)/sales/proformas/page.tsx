@@ -8,7 +8,7 @@ export default function ProformasPage() {
     <DocumentList
       docType="proforma"
       title="Proforma Invoices"
-      subtitle="Issue proforma invoices for advance payment requests and commitments."
+      subtitle="Advance payment requests. Convert a proforma to issue its tax invoice."
       eyebrow="Sales Module"
       useList={proformaApi.useList}
       useCreate={proformaApi.useCreate}

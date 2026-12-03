@@ -3,10 +3,11 @@
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { currencyApi } from "@/features/masters/api";
+import { useDefaultInr } from "@/features/masters/currency";
 import { type PartyFormValues, partySchema } from "../schema";
 import type { PartyRecord, PartyType } from "../types";
 import { AddressRepeater } from "./AddressRepeater";
@@ -60,11 +61,18 @@ export function PartyFormDrawer({
       contact_name: "",
       notes: "",
       opening_balance: "0",
-      currency_id: 1,
+      currency_id: "",
       addresses: [],
       contactPersons: [],
     },
   });
+
+  // New parties default to INR once the currency list has loaded.
+  const setCurrency = useCallback(
+    (id: string) => setValue("currency_id", id),
+    [setValue],
+  );
+  useDefaultInr(currencies, watch("currency_id"), setCurrency, isOpen);
 
   // Pre-fill form on edit or reset on open
   useEffect(() => {
@@ -103,6 +111,11 @@ export function PartyFormDrawer({
             name: c.name || "",
             email: c.email || "",
             phone: c.phone || "",
+            // Older records only stored the primary contact's name.
+            is_primary: Boolean(
+              c.is_primary ??
+                (party.contact_name && c.name === party.contact_name),
+            ),
           })),
         });
       } else {
@@ -116,7 +129,7 @@ export function PartyFormDrawer({
           contact_name: "",
           notes: "",
           opening_balance: "0",
-          currency_id: 1,
+          currency_id: "",
           addresses: [
             {
               address_type: "billing",
@@ -163,7 +176,11 @@ export function PartyFormDrawer({
         ...cp,
         email: cp.email || "",
         phone: cp.phone || "",
+        is_primary: Boolean(cp.is_primary),
       })),
+      // The backend keeps the primary contact's name on the party itself.
+      contact_name:
+        (data.contactPersons || []).find((cp) => cp.is_primary)?.name ?? "",
     };
     await onSubmit(formattedData);
   };
@@ -216,7 +233,7 @@ export function PartyFormDrawer({
             >
               {title}
             </h3>
-            <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+            <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
               {isEdit
                 ? `Update ${partyType} profile and locations`
                 : `Register a new ${partyType} in the directory`}
@@ -257,7 +274,7 @@ export function PartyFormDrawer({
             <h4
               style={{
                 margin: "0 0 14px",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -322,16 +339,6 @@ export function PartyFormDrawer({
               </label>
 
               <label className="altrex-field">
-                <span>Primary Contact Person</span>
-                <input
-                  type="text"
-                  className="altrex-input"
-                  placeholder="e.g. Jane Doe"
-                  {...register("contact_name")}
-                />
-              </label>
-
-              <label className="altrex-field">
                 <span>Website</span>
                 <input
                   type="text"
@@ -375,7 +382,7 @@ export function PartyFormDrawer({
             <h4
               style={{
                 margin: "0 0 14px",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -437,6 +444,7 @@ export function PartyFormDrawer({
           <ContactPersonRepeater
             control={control}
             register={register}
+            setValue={setValue}
             errors={errors}
           />
 
@@ -450,7 +458,7 @@ export function PartyFormDrawer({
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>
+              <span style={{ fontSize: 14, fontWeight: 700 }}>
                 Internal Notes & Remarks
               </span>
               <textarea

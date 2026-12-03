@@ -1,7 +1,7 @@
 "use client";
 
-import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import {
   CheckCircle2,
   Download,
@@ -85,7 +85,7 @@ export function AdjustmentList() {
   }, [adjustments, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<StockAdjustment>(
+    void exportToSpreadsheet<StockAdjustment>(
       "Stock_Adjustments",
       [
         {
@@ -139,7 +139,7 @@ export function AdjustmentList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                   display: "block",
                 }}
               >
@@ -148,7 +148,7 @@ export function AdjustmentList() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "12px",
+                  fontSize: "13px",
                 }}
               >
                 Date: {fmtDate}
@@ -166,7 +166,7 @@ export function AdjustmentList() {
           style={{
             fontWeight: 600,
             color: "var(--altrex-text, #0f172a)",
-            fontSize: "13px",
+            fontSize: "14px",
           }}
         >
           {a.warehouse_name || `Warehouse #${a.warehouse_id}`}
@@ -178,7 +178,7 @@ export function AdjustmentList() {
       label: "Reason",
       render: (a: StockAdjustment) => (
         <span
-          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "13px" }}
+          style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
         >
           {a.reason || "—"}
         </span>
@@ -194,7 +194,7 @@ export function AdjustmentList() {
             style={{
               fontWeight: 500,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "13px",
+              fontSize: "14px",
             }}
           >
             {count} {count === 1 ? "item" : "items"}
@@ -228,7 +228,7 @@ export function AdjustmentList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 600,
               backgroundColor: bgColor,
               color: textColor,
@@ -252,7 +252,7 @@ export function AdjustmentList() {
             <span
               style={{
                 color: "var(--altrex-muted, #94a3b8)",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               —
@@ -269,7 +269,7 @@ export function AdjustmentList() {
                   disabled={isUpdatingStatus}
                   style={{
                     padding: "4px 8px",
-                    fontSize: "11px",
+                    fontSize: "12px",
                     color: "#10b981",
                     borderColor: "rgba(16,185,129,0.3)",
                     display: "inline-flex",
@@ -281,11 +281,13 @@ export function AdjustmentList() {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
-                        "Are you sure you want to cancel this adjustment?",
-                      )
+                      await confirmDialog({
+                        title:
+                          "Are you sure you want to cancel this adjustment?",
+                        destructive: true,
+                      })
                     ) {
                       updateStatus({ id, status: "cancelled" });
                     }
@@ -293,7 +295,7 @@ export function AdjustmentList() {
                   disabled={isUpdatingStatus}
                   style={{
                     padding: "4px 8px",
-                    fontSize: "11px",
+                    fontSize: "12px",
                     color: "#ef4444",
                     borderColor: "rgba(239,68,68,0.3)",
                     display: "inline-flex",
@@ -330,7 +332,7 @@ export function AdjustmentList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Audit and adjust physical stock counts, damages, or discrepancies.
@@ -343,7 +345,7 @@ export function AdjustmentList() {
           </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button onClick={() => setIsOpenDrawer(true)}>
             <Plus size={16} />

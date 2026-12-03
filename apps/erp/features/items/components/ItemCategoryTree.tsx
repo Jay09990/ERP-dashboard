@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, LoadingState } from "@altrex/ui";
+import { Button, LoadingState, confirmDialog } from "@altrex/ui";
 import { FolderTree, Plus, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -100,7 +100,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
           <span
             style={{
               fontWeight: depth === 0 ? 700 : 500,
-              fontSize: "14px",
+              fontSize: "15px",
               color: "var(--altrex-text)",
             }}
           >
@@ -109,7 +109,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
           {depth === 0 && (
             <span
               style={{
-                fontSize: "11px",
+                fontSize: "12px",
                 fontWeight: 600,
                 background: "rgba(37,99,235,0.1)",
                 color: "var(--altrex-primary)",
@@ -126,7 +126,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
             variant="outline"
             aria-label={`Add sub-category to ${extractCategoryName(cat)}`}
             onClick={() => onAddSubCategory(id)}
-            style={{ fontSize: "12px", padding: "3px 8px" }}
+            style={{ fontSize: "13px", padding: "3px 8px" }}
           >
             + Sub-Category
           </Button>
@@ -139,7 +139,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
             style={{
               color: "var(--altrex-danger-text)",
               borderColor: "rgba(220,38,38,0.2)",
-              fontSize: "12px",
+              fontSize: "13px",
               padding: "3px 8px",
             }}
           >
@@ -249,10 +249,15 @@ export function ItemCategoryTree() {
   }, []);
 
   const handleDeleteCategory = useCallback(
-    (cat: ItemCategory) => {
+    async (cat: ItemCategory) => {
       const id = extractCategoryId(cat);
       const name = extractCategoryName(cat);
-      if (confirm(`Are you sure you want to delete category "${name}"?`)) {
+      if (
+        await confirmDialog({
+          title: `Are you sure you want to delete category "${name}"?`,
+          destructive: true,
+        })
+      ) {
         deleteCategory(id.toString());
       }
     },
@@ -271,7 +276,7 @@ export function ItemCategoryTree() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage parent-child hierarchical classification for items and

@@ -120,7 +120,7 @@ const AddressItem = React.memo(function AddressItem({
               color: "var(--altrex-text)",
               display: "grid",
               placeItems: "center",
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
             }}
           >
@@ -128,7 +128,7 @@ const AddressItem = React.memo(function AddressItem({
           </span>
           <span
             style={{
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
@@ -302,14 +302,14 @@ export function AddressRepeater({
           <h4
             style={{
               margin: 0,
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
           >
             Addresses ({fields.length})
           </h4>
-          <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
             Manage billing, shipping, and branch locations
           </span>
         </div>
@@ -319,7 +319,7 @@ export function AddressRepeater({
           className="altrex-button altrex-button-secondary"
           style={{
             height: 32,
-            fontSize: 12,
+            fontSize: 13,
             padding: "0 10px",
             display: "flex",
             alignItems: "center",
@@ -340,7 +340,7 @@ export function AddressRepeater({
             textAlign: "center",
             background: "var(--altrex-canvas)",
             color: "var(--altrex-muted)",
-            fontSize: 13,
+            fontSize: 14,
           }}
         >
           <MapPin size={24} style={{ margin: "0 auto 8px", opacity: 0.6 }} />

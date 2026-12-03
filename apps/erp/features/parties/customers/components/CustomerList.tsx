@@ -336,7 +336,7 @@ export function CustomerList() {
           />
         </div>
 
-        <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+        <span style={{ fontSize: 14, color: "var(--altrex-muted)" }}>
           Showing <strong>{filteredCustomers.length}</strong> of{" "}
           <strong>{customers.length}</strong> customers
         </span>
@@ -407,14 +407,14 @@ export function CustomerList() {
                     />
                     <div
                       style={{
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: 700,
                         color: "var(--altrex-text)",
                       }}
                     >
                       No customers found
                     </div>
-                    <p style={{ margin: "4px 0 14px", fontSize: 12 }}>
+                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
                       {searchQuery
                         ? "No results matched your search."
                         : "Start by registering your first customer account."}
@@ -424,7 +424,7 @@ export function CustomerList() {
                         type="button"
                         onClick={handleOpenCreate}
                         className="altrex-button altrex-button-secondary"
-                        style={{ height: 32, fontSize: 12 }}
+                        style={{ height: 32, fontSize: 13 }}
                       >
                         Add Customer
                       </button>
@@ -459,7 +459,7 @@ export function CustomerList() {
                               display: "grid",
                               placeItems: "center",
                               fontWeight: 800,
-                              fontSize: 13,
+                              fontSize: 14,
                               flexShrink: 0,
                             }}
                           >
@@ -484,7 +484,7 @@ export function CustomerList() {
                             {c.email && (
                               <div
                                 style={{
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: "var(--altrex-muted)",
                                   display: "flex",
                                   alignItems: "center",
@@ -502,7 +502,7 @@ export function CustomerList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--altrex-text)",
                             fontWeight: 500,
                           }}
@@ -514,7 +514,7 @@ export function CustomerList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--altrex-text)",
                             display: "flex",
                             alignItems: "center",
@@ -532,7 +532,7 @@ export function CustomerList() {
                       <td>
                         <span
                           style={{
-                            fontSize: 12,
+                            fontSize: 13,
                             fontFamily: "monospace",
                             color: "var(--altrex-muted)",
                           }}
@@ -550,7 +550,7 @@ export function CustomerList() {
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: 13,
+                            fontSize: 14,
                             color:
                               balance > 0
                                 ? "var(--altrex-text)"
@@ -704,7 +704,7 @@ export function CustomerList() {
             <p
               style={{
                 margin: "0 0 20px",
-                fontSize: 13,
+                fontSize: 14,
                 color: "var(--altrex-muted)",
               }}
             >

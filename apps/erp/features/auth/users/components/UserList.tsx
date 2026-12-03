@@ -1,9 +1,17 @@
 "use client";
 
-import { Button, DataTable, FilterBar, TableSkeleton } from "@altrex/ui";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  TableSkeleton,
+  confirmDialog,
+} from "@altrex/ui";
 import { KeyRound, Plus, Shield, Trash2, UserPlus, UserX } from "lucide-react";
 import { useMemo, useState } from "react";
+import { RolePermissionsDialog } from "../../permissions/components/RolePermissionSummary";
 import { UserPermissionMatrixModal } from "../../permissions/components/UserPermissionMatrixModal";
+import { useRoles } from "../../roles/api";
 import { useDeleteUser, useUsers } from "../api";
 import type { User } from "../schema";
 import { ChangePasswordModal } from "./ChangePasswordModal";
@@ -31,6 +39,25 @@ export function UserList() {
 
   // Filter status state
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  // User whose role permissions are shown read-only (row click / role chip).
+  const [roleViewUser, setRoleViewUser] = useState<User | null>(null);
+  const { data: rolesData } = useRoles();
+  const roleNames = useMemo(() => {
+    const list: { role_id?: number; role_name?: string }[] = Array.isArray(
+      rolesData,
+    )
+      ? rolesData
+      : ((rolesData as any)?.roles ?? (rolesData as any)?.data ?? []);
+    return new Map(list.map((r) => [String(r.role_id), r.role_name ?? ""]));
+  }, [rolesData]);
+  const roleNameOf = (u: User) => {
+    const id = getRoleId(u);
+    return (
+      u.role_name ||
+      (id != null ? roleNames.get(String(id)) : undefined) ||
+      (id != null ? `Role #${id}` : "")
+    );
+  };
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -109,7 +136,7 @@ export function UserList() {
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 700,
-                fontSize: "13px",
+                fontSize: "14px",
                 flexShrink: 0,
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
               }}
@@ -121,16 +148,37 @@ export function UserList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                 }}
               >
                 {fullName}
               </span>
-              <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+              <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
                 {u.email}
               </span>
             </div>
           </div>
+        );
+      },
+    },
+    {
+      key: "role_name" as const,
+      label: "Role",
+      render: (u: User) => {
+        const name = roleNameOf(u);
+        if (!name) {
+          return <span style={{ color: "var(--altrex-muted)" }}>No role</span>;
+        }
+        return (
+          <button
+            type="button"
+            className="user-role-chip"
+            onClick={() => setRoleViewUser(u)}
+            title="Show this role's permissions"
+          >
+            <Shield size={12} />
+            {name}
+          </button>
         );
       },
     },
@@ -145,7 +193,7 @@ export function UserList() {
             gap: "6px",
             padding: "3px 10px",
             borderRadius: "12px",
-            fontSize: "12px",
+            fontSize: "13px",
             fontWeight: 600,
             background:
               u.status === "active"
@@ -170,7 +218,7 @@ export function UserList() {
       key: "phone" as const,
       label: "Phone",
       render: (u: User) => (
-        <span style={{ fontSize: "13px", color: "var(--altrex-text)" }}>
+        <span style={{ fontSize: "14px", color: "var(--altrex-text)" }}>
           {u.phone || "—"}
         </span>
       ),
@@ -192,7 +240,7 @@ export function UserList() {
                 setActiveUser(u);
                 setIsOpenDrawer(true);
               }}
-              style={{ fontSize: "12px", padding: "4px 10px" }}
+              style={{ fontSize: "13px", padding: "4px 10px" }}
             >
               Edit
             </Button>
@@ -205,7 +253,7 @@ export function UserList() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -214,11 +262,12 @@ export function UserList() {
             </Button>
             <Button
               variant="outline"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete user ${fn || u.email}?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete user ${fn || u.email}?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteUser(userId);
                 }
@@ -227,7 +276,7 @@ export function UserList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "12px",
+                fontSize: "13px",
                 padding: "4px 10px",
               }}
             >
@@ -251,7 +300,7 @@ export function UserList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage user accounts, credentials, status, and custom security
@@ -315,7 +364,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -360,7 +409,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -405,7 +454,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -450,7 +499,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "12px",
+                fontSize: "13px",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -509,6 +558,8 @@ export function UserList() {
           }))}
           data={filtered}
           rowKey={(u, idx) => getUserId(u) ?? idx}
+          onRowClick={(u) => getRoleId(u) != null && setRoleViewUser(u)}
+          rowTitle="Show this user's role permissions"
         />
       )}
 
@@ -524,6 +575,18 @@ export function UserList() {
 
       {isOpenPasswordModal && (
         <ChangePasswordModal onClose={() => setIsOpenPasswordModal(false)} />
+      )}
+
+      {roleViewUser && getRoleId(roleViewUser) != null && (
+        <RolePermissionsDialog
+          roleId={String(getRoleId(roleViewUser))}
+          roleName={roleNameOf(roleViewUser)}
+          subtitle={`${
+            `${getFirstName(roleViewUser)} ${getLastName(roleViewUser)}`.trim() ||
+            roleViewUser.email
+          } has these permissions through the ${roleNameOf(roleViewUser)} role. User-specific overrides are under Permissions.`}
+          onClose={() => setRoleViewUser(null)}
+        />
       )}
 
       {activePermissionUser && (

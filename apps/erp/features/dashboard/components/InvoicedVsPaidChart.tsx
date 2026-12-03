@@ -36,7 +36,7 @@ function CustomTooltip({ active, payload, label }: any) {
         boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
         borderRadius: 6,
         padding: "8px 12px",
-        fontSize: 12,
+        fontSize: 13,
         color: "var(--altrex-text, #0f172a)",
       }}
     >
@@ -136,7 +136,7 @@ export function InvoicedVsPaidChart() {
           <div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 color: "var(--altrex-muted)",
@@ -159,7 +159,7 @@ export function InvoicedVsPaidChart() {
 
           <div
             style={{
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 800,
               color: "var(--altrex-muted)",
               alignSelf: "center",
@@ -171,7 +171,7 @@ export function InvoicedVsPaidChart() {
           <div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 color: "var(--altrex-muted)",
@@ -205,7 +205,7 @@ export function InvoicedVsPaidChart() {
           <div style={{ textAlign: "right" }}>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 color: "var(--altrex-muted)",
@@ -229,7 +229,7 @@ export function InvoicedVsPaidChart() {
           <div style={{ textAlign: "right" }}>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 color: "var(--altrex-muted)",
@@ -270,7 +270,7 @@ export function InvoicedVsPaidChart() {
               style={{
                 background: "transparent",
                 border: "none",
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 700,
                 color: "var(--altrex-text)",
                 padding: "4px 8px",
@@ -302,7 +302,7 @@ export function InvoicedVsPaidChart() {
                       : "var(--altrex-muted)",
                   boxShadow:
                     timeframe === tf ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 800,
                   padding: "4px 8px",
                   borderRadius: 6,
@@ -373,7 +373,7 @@ export function InvoicedVsPaidChart() {
                 iconType="circle"
                 wrapperStyle={{
                   paddingBottom: 10,
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: 600,
                 }}
               />

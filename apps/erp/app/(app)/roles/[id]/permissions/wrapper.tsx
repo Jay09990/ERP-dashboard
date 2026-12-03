@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@altrex/ui";
+
 import { PermissionMatrix } from "@/features/auth/permissions/components/PermissionMatrix";
 import { useRolePermissions, useUpdateRolePermissions } from "@/features/auth/permissions/api";
 import { useRoles } from "@/features/auth/roles/api";
@@ -17,9 +19,9 @@ export function RolePermissionsWrapper({ id }: { id: string }) {
   const handleSave = async (permissions: any[]) => {
     try {
       await updatePermissions(permissions);
-      alert("Permissions updated successfully!");
+      toast.success("Permissions updated successfully!");
     } catch (err: any) {
-      alert(err.message || "Failed to update permissions");
+      toast.error(err.message || "Failed to update permissions");
     }
   };
 

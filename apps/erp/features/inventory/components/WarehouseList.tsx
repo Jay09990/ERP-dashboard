@@ -1,7 +1,7 @@
 "use client";
 
-import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
+import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Building, Download, Edit, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { warehouseApi } from "../api";
@@ -72,7 +72,7 @@ export function WarehouseList() {
   }, [warehouses, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<Warehouse>(
+    void exportToSpreadsheet<Warehouse>(
       "Warehouses",
       [
         { key: "warehouse_name", label: "Warehouse Name" },
@@ -124,7 +124,7 @@ export function WarehouseList() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             {w.warehouse_name}
@@ -137,7 +137,7 @@ export function WarehouseList() {
       label: "Address / Location",
       render: (w: Warehouse) => (
         <span
-          style={{ color: "var(--altrex-muted, #64748b)", fontSize: "13px" }}
+          style={{ color: "var(--altrex-muted, #64748b)", fontSize: "14px" }}
         >
           {w.address || "—"}
         </span>
@@ -155,7 +155,7 @@ export function WarehouseList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 500,
               backgroundColor: isActive
                 ? "rgba(16, 185, 129, 0.1)"
@@ -183,18 +183,19 @@ export function WarehouseList() {
                 setEditingWarehouse(w);
                 setIsOpenDrawer(true);
               }}
-              style={{ padding: "4px 8px", fontSize: "12px" }}
+              style={{ padding: "4px 8px", fontSize: "13px" }}
             >
               <Edit size={13} />
             </Button>
             <Button
               variant="outline"
               aria-label={`Delete warehouse ${w.warehouse_name}`}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    `Are you sure you want to delete warehouse "${w.warehouse_name}"?`,
-                  )
+                  await confirmDialog({
+                    title: `Are you sure you want to delete warehouse "${w.warehouse_name}"?`,
+                    destructive: true,
+                  })
                 ) {
                   deleteWarehouse(id);
                 }
@@ -204,7 +205,7 @@ export function WarehouseList() {
                 color: "var(--altrex-danger-text, #ef4444)",
                 borderColor: "rgba(239, 68, 68, 0.2)",
                 padding: "4px 8px",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               <Trash2 size={13} />
@@ -234,7 +235,7 @@ export function WarehouseList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage warehouse locations, stores, and depot master records.
@@ -243,7 +244,7 @@ export function WarehouseList() {
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button
             onClick={() => {

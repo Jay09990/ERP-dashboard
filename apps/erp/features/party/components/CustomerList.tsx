@@ -1,6 +1,12 @@
 "use client";
 
-import { DataTable, FilterBar, LoadingState, StatusPill } from "@altrex/ui";
+import {
+  DataTable,
+  FilterBar,
+  LoadingState,
+  StatusPill,
+  confirmDialog,
+} from "@altrex/ui";
 import { useState } from "react";
 import { useCustomers, useDeleteCustomer } from "../api";
 import type { PartyFormValues } from "../schema";
@@ -23,8 +29,13 @@ export function CustomerList() {
     setShowForm(true);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this customer?")) {
+  const handleDelete = async (id: number) => {
+    if (
+      await confirmDialog({
+        title: "Are you sure you want to delete this customer?",
+        destructive: true,
+      })
+    ) {
       deleteCustomer.mutate(id);
     }
   };
@@ -102,7 +113,7 @@ export function CustomerList() {
                   type="button"
                   onClick={() => handleEdit(customer as any)}
                   className="altrex-button altrex-button-secondary"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Edit
                 </button>
@@ -110,7 +121,7 @@ export function CustomerList() {
                   type="button"
                   onClick={() => customer.id && handleDelete(customer.id)}
                   className="altrex-button altrex-button-danger"
-                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                  style={{ padding: "4px 8px", fontSize: "13px" }}
                 >
                   Delete
                 </button>

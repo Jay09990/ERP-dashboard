@@ -20,7 +20,7 @@ function CustomPieTooltip({ active, payload }: any) {
         boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
         borderRadius: 6,
         padding: "8px 12px",
-        fontSize: 12,
+        fontSize: 13,
         color: "var(--altrex-text, #0f172a)",
       }}
     >
@@ -36,7 +36,7 @@ function CustomPieTooltip({ active, payload }: any) {
         />
         <span style={{ fontWeight: 700 }}>{data.name}:</span>
         <span>{formattedVal}</span>
-        <span style={{ color: "var(--altrex-muted)", fontSize: 11 }}>
+        <span style={{ color: "var(--altrex-muted)", fontSize: 12 }}>
           ({data.payload.percentage}%)
         </span>
       </div>
@@ -64,7 +64,7 @@ export function PaymentStatusDonut() {
       <div>
         <h3
           style={{
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: 800,
             margin: 0,
             color: "var(--altrex-text)",
@@ -75,7 +75,7 @@ export function PaymentStatusDonut() {
         >
           Payment Status Breakdown
         </h3>
-        <span style={{ fontSize: 12, color: "var(--altrex-muted)" }}>
+        <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
           Distribution across current & overdue status
         </span>
       </div>
@@ -124,7 +124,7 @@ export function PaymentStatusDonut() {
         >
           <div
             style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 800,
               color: "var(--altrex-muted)",
               textTransform: "uppercase",
@@ -134,7 +134,7 @@ export function PaymentStatusDonut() {
           </div>
           <div
             style={{
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 800,
               color: "var(--altrex-text)",
               marginTop: 2,
@@ -153,7 +153,7 @@ export function PaymentStatusDonut() {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              fontSize: 12,
+              fontSize: 13,
               padding: "4px 8px",
               borderRadius: 6,
               background: "var(--altrex-raised)",

@@ -390,20 +390,20 @@ export function PartiesOverview() {
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 12 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
-                  tick={{ fill: "var(--altrex-muted)", fontSize: 10 }}
+                  tick={{ fill: "var(--altrex-muted)", fontSize: 11 }}
                 />
                 <Tooltip
                   contentStyle={{
                     borderRadius: 8,
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
-                    fontSize: 12,
+                    fontSize: 13,
                   }}
                 />
                 <Bar
@@ -479,7 +479,7 @@ export function PartiesOverview() {
               padding: "10px 12px",
               borderRadius: 8,
               border: "1px solid var(--altrex-border)",
-              fontSize: 11,
+              fontSize: 12,
               color: "var(--altrex-muted)",
             }}
           >

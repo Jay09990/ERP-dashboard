@@ -1,8 +1,14 @@
 "use client";
 
 import { StatusBoard } from "@/components/shared/StatusBoard";
-import { exportToCSV } from "@/lib/export-csv";
-import { Button, DataTable, TableSkeleton } from "@altrex/ui";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
+import {
+  Button,
+  DataTable,
+  TableSkeleton,
+  confirmDialog,
+  toast,
+} from "@altrex/ui";
 import {
   ArrowRightLeft,
   CheckCircle2,
@@ -48,7 +54,7 @@ function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
 function notifyError(err: unknown, fallback: string) {
   const message =
     (err as any)?.response?.data?.message || (err as any)?.message || fallback;
-  alert(message);
+  toast.error(message);
 }
 
 const TRANSFER_TRANSITIONS: Record<string, string[]> = {
@@ -125,7 +131,7 @@ export function TransferList() {
   }, [transfers, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<StockTransfer>(
+    void exportToSpreadsheet<StockTransfer>(
       "Stock_Transfers",
       [
         {
@@ -183,7 +189,7 @@ export function TransferList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  fontSize: "14px",
+                  fontSize: "15px",
                   display: "block",
                 }}
               >
@@ -192,7 +198,7 @@ export function TransferList() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "12px",
+                  fontSize: "13px",
                 }}
               >
                 Date: {fmtDate}
@@ -211,7 +217,7 @@ export function TransferList() {
             display: "flex",
             alignItems: "center",
             gap: "6px",
-            fontSize: "13px",
+            fontSize: "14px",
           }}
         >
           <span
@@ -238,7 +244,7 @@ export function TransferList() {
             style={{
               fontWeight: 500,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "13px",
+              fontSize: "14px",
             }}
           >
             {count} {count === 1 ? "item" : "items"}
@@ -276,7 +282,7 @@ export function TransferList() {
               alignItems: "center",
               padding: "2px 8px",
               borderRadius: "12px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 600,
               backgroundColor: bgColor,
               color: textColor,
@@ -301,7 +307,7 @@ export function TransferList() {
             <span
               style={{
                 color: "var(--altrex-muted, #94a3b8)",
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               —
@@ -325,7 +331,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "4px",
@@ -350,7 +356,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   color: "#10b981",
                   borderColor: "rgba(16,185,129,0.3)",
                   display: "inline-flex",
@@ -365,9 +371,12 @@ export function TransferList() {
             {(status === "draft" || status === "in_transit") && (
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    confirm("Are you sure you want to cancel this transfer?")
+                    await confirmDialog({
+                      title: "Are you sure you want to cancel this transfer?",
+                      destructive: true,
+                    })
                   ) {
                     updateStatus(
                       { id, status: "cancelled" },
@@ -381,7 +390,7 @@ export function TransferList() {
                 disabled={isUpdatingStatus}
                 style={{
                   padding: "4px 8px",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   color: "#ef4444",
                   borderColor: "rgba(239,68,68,0.3)",
                   display: "inline-flex",
@@ -395,8 +404,13 @@ export function TransferList() {
 
             <Button
               variant="outline"
-              onClick={() => {
-                if (confirm(`Are you sure you want to delete ${label}?`)) {
+              onClick={async () => {
+                if (
+                  await confirmDialog({
+                    title: `Are you sure you want to delete ${label}?`,
+                    destructive: true,
+                  })
+                ) {
                   deleteTransfer(id, {
                     onError: (err) =>
                       notifyError(err, "Failed to delete transfer."),
@@ -408,7 +422,7 @@ export function TransferList() {
               aria-label={`Delete ${label}`}
               style={{
                 padding: "4px 8px",
-                fontSize: "11px",
+                fontSize: "12px",
                 color: "#ef4444",
                 borderColor: "rgba(239,68,68,0.3)",
                 display: "inline-flex",
@@ -443,7 +457,7 @@ export function TransferList() {
             style={{
               margin: "4px 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "14px",
+              fontSize: "15px",
             }}
           >
             Manage and track inter-warehouse inventory dispatch and receipt.
@@ -479,7 +493,7 @@ export function TransferList() {
           </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button onClick={() => setIsOpenDrawer(true)}>
             <Plus size={16} />

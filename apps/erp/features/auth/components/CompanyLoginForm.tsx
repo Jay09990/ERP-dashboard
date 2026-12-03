@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { normalizePermissionNames } from "@/lib/auth/permissions";
@@ -134,6 +135,7 @@ export function CompanyLoginForm() {
   return (
     <AuthCard
       eyebrow="Company workspace"
+      logo={<BrandLogo />}
       title="Sign in to Altrex"
       description="Use your email address or phone number to continue."
     >

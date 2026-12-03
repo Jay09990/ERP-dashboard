@@ -32,6 +32,7 @@ import {
   Package,
   Percent,
   Receipt,
+  FileText,
   Ruler,
   Scale,
   ShieldCheck,
@@ -111,11 +112,16 @@ export const navigationConfig: NavParentItem[] = [
         icon: Truck,
       },
       {
+        id: "proformas",
+        label: "Proforma Invoices",
+        href: "/sales/proformas",
+        icon: FileText,
+      },
+      {
         id: "invoices",
-        label: "Invoices",
+        label: "Tax Invoices",
         href: "/sales/invoices",
         icon: Receipt,
-        badge: "Tax & Proforma",
       },
       {
         id: "credit-notes",

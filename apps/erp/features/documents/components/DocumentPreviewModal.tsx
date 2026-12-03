@@ -1,5 +1,7 @@
 "use client";
 
+import { lineText } from "@/features/documents/line-text";
+
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
@@ -526,7 +528,7 @@ export function DocumentPreviewModal({
         borderRadius: "4px",
         boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
         position: "relative",
-        fontSize: "11px",
+        fontSize: "12px",
         fontFamily: "Arial, sans-serif",
       }}
     >
@@ -539,7 +541,7 @@ export function DocumentPreviewModal({
             left: "-32px",
             background: "#10b981",
             color: "#ffffff",
-            fontSize: "10px",
+            fontSize: "11px",
             fontWeight: 800,
             textTransform: "uppercase",
             padding: "4px 36px",
@@ -558,7 +560,7 @@ export function DocumentPreviewModal({
             left: "-32px",
             background: "#10b981",
             color: "#ffffff",
-            fontSize: "10px",
+            fontSize: "11px",
             fontWeight: 800,
             textTransform: "uppercase",
             padding: "4px 36px",
@@ -642,7 +644,7 @@ export function DocumentPreviewModal({
           </div>
           <div
             style={{
-              fontSize: "14px",
+              fontSize: "15px",
               fontWeight: 700,
               color: "#334155",
               marginBottom: "10px",
@@ -664,17 +666,17 @@ export function DocumentPreviewModal({
                 marginBottom: "10px",
               }}
             >
-              <span style={{ fontSize: "12px", fontWeight: 600 }}>
+              <span style={{ fontSize: "13px", fontWeight: 600 }}>
                 {isCreditNote ? "Credits Available:" : "Amount Due:"}
               </span>
-              <span style={{ fontSize: "15px", fontWeight: 800 }}>
+              <span style={{ fontSize: "16px", fontWeight: 800 }}>
                 INR {money(total)}
               </span>
             </div>
           )}
 
           <div
-            style={{ fontSize: "10.5px", color: "#334155", lineHeight: 1.6 }}
+            style={{ fontSize: "11.5px", color: "#334155", lineHeight: 1.6 }}
           >
             <div>
               <strong>Issue Date:</strong> &nbsp;&nbsp; {fmtDate(date)}
@@ -714,7 +716,7 @@ export function DocumentPreviewModal({
         <div>
           <div
             style={{
-              fontSize: "11px",
+              fontSize: "12px",
               fontWeight: 700,
               color: "#1e293b",
               marginBottom: "4px",
@@ -727,7 +729,7 @@ export function DocumentPreviewModal({
                 : "Bill To"}
           </div>
           <div
-            style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a" }}
+            style={{ fontSize: "13.5px", fontWeight: 700, color: "#0f172a" }}
           >
             {customerName}
           </div>
@@ -756,7 +758,7 @@ export function DocumentPreviewModal({
         <div>
           <div
             style={{
-              fontSize: "11px",
+              fontSize: "12px",
               fontWeight: 700,
               color: "#1e293b",
               marginBottom: "4px",
@@ -765,7 +767,7 @@ export function DocumentPreviewModal({
             Ship To
           </div>
           <div
-            style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a" }}
+            style={{ fontSize: "13.5px", fontWeight: 700, color: "#0f172a" }}
           >
             {customerName}
           </div>
@@ -783,7 +785,7 @@ export function DocumentPreviewModal({
           width: "100%",
           borderCollapse: "collapse",
           marginBottom: "20px",
-          fontSize: "10px",
+          fontSize: "11px",
         }}
       >
         <thead>
@@ -1029,12 +1031,16 @@ export function DocumentPreviewModal({
                         border: "1px solid #cbd5e1",
                       }}
                     >
-                      <strong>
-                        {item.item_name ?? item.description ?? "Line item"}
-                      </strong>
-                      {item.item_name && item.description && (
-                        <div style={{ color: "#64748b", fontSize: "8.5px" }}>
-                          {item.description}
+                      <strong>{lineText(item).title}</strong>
+                      {lineText(item).note && (
+                        <div
+                          style={{
+                            color: "#475569",
+                            fontSize: "10.5px",
+                            whiteSpace: "pre-line",
+                          }}
+                        >
+                          {lineText(item).note}
                         </div>
                       )}
                     </td>
@@ -1056,7 +1062,7 @@ export function DocumentPreviewModal({
                     >
                       <strong>{quantity.toFixed(2)}</strong>
                       <br />
-                      <span style={{ fontSize: "8px", color: "#64748b" }}>
+                      <span style={{ fontSize: "10px", color: "#64748b" }}>
                         {uomStr}
                       </span>
                     </td>
@@ -1078,12 +1084,16 @@ export function DocumentPreviewModal({
                   <td
                     style={{ padding: "6px 6px", border: "1px solid #cbd5e1" }}
                   >
-                    <strong>
-                      {item.item_name ?? item.description ?? "Line item"}
-                    </strong>
-                    {item.item_name && item.description && (
-                      <div style={{ color: "#64748b", fontSize: "8.5px" }}>
-                        {item.description}
+                    <strong>{lineText(item).title}</strong>
+                    {lineText(item).note && (
+                      <div
+                        style={{
+                          color: "#475569",
+                          fontSize: "10.5px",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        {lineText(item).note}
                       </div>
                     )}
                   </td>
@@ -1108,7 +1118,7 @@ export function DocumentPreviewModal({
                       maximumFractionDigits: 2,
                     })}
                     <br />
-                    <span style={{ fontSize: "8px", color: "#64748b" }}>
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>
                       {uomStr}
                     </span>
                   </td>
@@ -1131,7 +1141,7 @@ export function DocumentPreviewModal({
                     >
                       {money(discAmt)}
                       {pctDiscount > 0 && (
-                        <span style={{ fontSize: "8px", color: "#64748b" }}>
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>
                           <br />
                           {pctDiscount}%
                         </span>
@@ -1156,7 +1166,7 @@ export function DocumentPreviewModal({
                   >
                     {money(cgstAmt)}
                     <br />
-                    <span style={{ fontSize: "8px", color: "#64748b" }}>
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>
                       {cgstPctVal}%
                     </span>
                   </td>
@@ -1169,7 +1179,7 @@ export function DocumentPreviewModal({
                   >
                     {money(sgstAmt)}
                     <br />
-                    <span style={{ fontSize: "8px", color: "#64748b" }}>
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>
                       {sgstPctVal}%
                     </span>
                   </td>
@@ -1201,7 +1211,7 @@ export function DocumentPreviewModal({
         >
           {/* Bank Details */}
           <div
-            style={{ fontSize: "10.5px", color: "#334155", lineHeight: 1.6 }}
+            style={{ fontSize: "11.5px", color: "#334155", lineHeight: 1.6 }}
           >
             <div>
               <strong>Bank Name:</strong>{" "}
@@ -1230,7 +1240,7 @@ export function DocumentPreviewModal({
           <div
             style={{
               textAlign: "right",
-              fontSize: "11px",
+              fontSize: "12px",
               lineHeight: 1.7,
               minWidth: "320px",
             }}
@@ -1257,7 +1267,7 @@ export function DocumentPreviewModal({
             )}
             <div
               style={{
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 fontWeight: 800,
                 color: "#0f172a",
                 marginTop: "4px",
@@ -1266,7 +1276,7 @@ export function DocumentPreviewModal({
               Total Value (in figure): &nbsp;&nbsp; INR {money(total)}
             </div>
             <div
-              style={{ fontSize: "10.5px", fontWeight: 700, color: "#334155" }}
+              style={{ fontSize: "11.5px", fontWeight: 700, color: "#334155" }}
             >
               Total Value (in words): &nbsp;&nbsp; INR {words}
             </div>
@@ -1286,7 +1296,7 @@ export function DocumentPreviewModal({
           <div
             style={{
               fontWeight: 700,
-              fontSize: "11px",
+              fontSize: "12px",
               color: "#1e293b",
               marginBottom: "4px",
             }}
@@ -1294,7 +1304,7 @@ export function DocumentPreviewModal({
             Terms &amp; Conditions
           </div>
           {terms.map((term: string, i: number) => (
-            <div key={i} style={{ fontSize: "10px", color: "#475569" }}>
+            <div key={i} style={{ fontSize: "11px", color: "#475569" }}>
               {i + 1}. {term}
             </div>
           ))}
@@ -1318,7 +1328,7 @@ export function DocumentPreviewModal({
                 borderTop: "1px solid #cbd5e1",
                 paddingTop: "4px",
                 fontWeight: 700,
-                fontSize: "11px",
+                fontSize: "12px",
               }}
             >
               Provider Signature
@@ -1344,7 +1354,7 @@ export function DocumentPreviewModal({
               borderTop: "1px solid #cbd5e1",
               paddingTop: "4px",
               fontWeight: 700,
-              fontSize: "11px",
+              fontSize: "12px",
             }}
           >
             {isCreditNote ? "Receiver Signature" : "Provider Signature"}
@@ -1392,7 +1402,7 @@ export function DocumentPreviewModal({
               >
                 <span
                   style={{
-                    fontSize: "12px",
+                    fontSize: "13px",
                     fontWeight: 600,
                     color: "var(--altrex-muted)",
                   }}
@@ -1410,7 +1420,7 @@ export function DocumentPreviewModal({
                     backgroundColor: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
                     fontWeight: 700,
-                    fontSize: "12px",
+                    fontSize: "13px",
                     padding: "5px 10px",
                     borderRadius: "5px",
                     border: "1px solid var(--altrex-border)",
@@ -1429,7 +1439,7 @@ export function DocumentPreviewModal({
                 backgroundColor: "#f59e0b",
                 color: "#ffffff",
                 fontWeight: 600,
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 padding: "6px 14px",
                 borderRadius: "5px",
                 border: "none",
@@ -1448,7 +1458,7 @@ export function DocumentPreviewModal({
                 backgroundColor: "var(--altrex-raised)",
                 color: "var(--altrex-muted)",
                 fontWeight: 500,
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 padding: "6px 14px",
                 borderRadius: "5px",
                 border: "1px solid var(--altrex-border)",
@@ -1470,7 +1480,7 @@ export function DocumentPreviewModal({
                 backgroundColor: "var(--altrex-surface)",
                 color: "var(--altrex-text)",
                 fontWeight: 500,
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 padding: "6px 14px",
                 borderRadius: "5px",
                 border: "1px solid var(--altrex-border)",
@@ -1494,7 +1504,7 @@ export function DocumentPreviewModal({
                 backgroundColor: "var(--altrex-surface)",
                 color: "var(--altrex-text)",
                 fontWeight: 500,
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 padding: "6px 14px",
                 borderRadius: "5px",
                 border: "1px solid var(--altrex-border)",
@@ -1513,7 +1523,7 @@ export function DocumentPreviewModal({
                 backgroundColor: "rgba(220, 38, 38, 0.08)",
                 color: "#dc2626",
                 fontWeight: 500,
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 padding: "6px 12px",
                 borderRadius: "5px",
                 border: "1px solid rgba(220, 38, 38, 0.2)",
@@ -1602,7 +1612,7 @@ export function DocumentPreviewModal({
             >
               <span
                 style={{
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 600,
                   color: "var(--altrex-muted)",
                 }}
@@ -1620,7 +1630,7 @@ export function DocumentPreviewModal({
                   backgroundColor: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
                   fontWeight: 700,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   padding: "5px 10px",
                   borderRadius: "5px",
                   border: "1px solid var(--altrex-border)",
@@ -1639,7 +1649,7 @@ export function DocumentPreviewModal({
               backgroundColor: "#f59e0b",
               color: "#ffffff",
               fontWeight: 600,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               padding: "6px 14px",
               borderRadius: "5px",
               border: "none",
@@ -1664,7 +1674,7 @@ export function DocumentPreviewModal({
               backgroundColor: "var(--altrex-surface)",
               color: "var(--altrex-text)",
               fontWeight: 500,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               padding: "6px 14px",
               borderRadius: "5px",
               border: "1px solid var(--altrex-border)",
@@ -1689,7 +1699,7 @@ export function DocumentPreviewModal({
               backgroundColor: "var(--altrex-surface)",
               color: "var(--altrex-text)",
               fontWeight: 500,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               padding: "6px 14px",
               borderRadius: "5px",
               border: "1px solid var(--altrex-border)",
@@ -1709,7 +1719,7 @@ export function DocumentPreviewModal({
               backgroundColor: "rgba(220, 38, 38, 0.08)",
               color: "#dc2626",
               fontWeight: 500,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               padding: "6px 12px",
               borderRadius: "5px",
               border: "1px solid rgba(220, 38, 38, 0.2)",
