@@ -1,13 +1,14 @@
 "use client";
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
-import { sanitizeCSVValue } from "@/lib/export-csv";
+import { downloadWorkbook } from "@/lib/spreadsheet";
 import {
   Button,
   DataTable,
   FilterBar,
   TableSkeleton,
   confirmDialog,
+  toast,
 } from "@altrex/ui";
 import {
   ArrowUpRight,
@@ -19,12 +20,19 @@ import {
   Plus,
   ShoppingCart,
   Trash2,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useDeleteItem, useItemTypes, useItems } from "../api";
+import {
+  useDeleteItem,
+  useItemCategories,
+  useItemTypes,
+  useItems,
+} from "../api";
 import type { Item } from "../schema";
 import { ItemFormDrawer } from "./ItemFormDrawer";
+import { ItemImportDialog } from "./ItemImportDialog";
 
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -45,6 +53,7 @@ export function ItemList() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [activeItem, setActiveItem] = useState<Item | null>(null);
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
   const { data: responseData, isLoading, error } = useItems();
   const items: Item[] = Array.isArray(responseData)
@@ -62,6 +71,8 @@ export function ItemList() {
   const taxes = extractList<any>(taxesData);
   const { data: currenciesData = [] } = currencyApi.useList();
   const currencies = extractList<any>(currenciesData);
+  const { data: categoriesData = [] } = useItemCategories();
+  const categories = extractList<any>(categoriesData);
 
   const { mutate: deleteItem, isPending: isDeleting } = useDeleteItem();
 
@@ -137,12 +148,12 @@ export function ItemList() {
     const rows = filtered.map((i) => {
       const salesRate =
         i.sales_rate != null && !isNaN(Number(i.sales_rate))
-          ? Number(i.sales_rate).toFixed(1)
-          : "0.0";
+          ? Number(i.sales_rate)
+          : 0;
       const purchaseRate =
         i.purchase_rate != null && !isNaN(Number(i.purchase_rate))
-          ? Number(i.purchase_rate).toFixed(1)
-          : "0.0";
+          ? Number(i.purchase_rate)
+          : 0;
       const salesCurr =
         (i.sales_currency_id && currencyMap.get(i.sales_currency_id)) || "INR";
       const purchaseCurr =
@@ -180,34 +191,10 @@ export function ItemList() {
       ];
     });
 
-    const csvLines = [
-      headers
-        .map((h) => `"${sanitizeCSVValue(h).replace(/"/g, '""')}"`)
-        .join(","),
-      ...rows.map((row) =>
-        row
-          .map((cell) => {
-            const str = sanitizeCSVValue(cell).replace(/"/g, '""');
-            return `"${str}"`;
-          })
-          .join(","),
-      ),
-    ];
-
-    const blob = new Blob([csvLines.join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute(
-      "download",
-      `items_export_${new Date().toISOString().split("T")[0]}.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void downloadWorkbook(
+      `items_export_${new Date().toISOString().split("T")[0]}`,
+      [{ name: "Items", rows: [headers, ...rows] }],
+    ).catch(() => toast.error("Could not export items."));
   };
 
   // Single-pass statistics calculation inside useMemo
@@ -406,7 +393,11 @@ export function ItemList() {
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <Button variant="outline" onClick={exportCsv}>
             <Download size={15} />
-            Export CSV
+            Export Excel
+          </Button>
+          <Button variant="outline" onClick={() => setIsImporting(true)}>
+            <Upload size={15} />
+            Import
           </Button>
           <Link href="/items/categories">
             <Button variant="outline">
@@ -669,6 +660,18 @@ export function ItemList() {
             setIsOpenDrawer(false);
             setActiveItem(null);
           }}
+        />
+      )}
+      {isImporting && (
+        <ItemImportDialog
+          masters={{
+            itemTypes,
+            categories,
+            uoms,
+            taxes,
+            currencies,
+          }}
+          onClose={() => setIsImporting(false)}
         />
       )}
     </>

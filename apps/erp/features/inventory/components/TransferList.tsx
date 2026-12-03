@@ -1,7 +1,7 @@
 "use client";
 
 import { StatusBoard } from "@/components/shared/StatusBoard";
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import {
   Button,
   DataTable,
@@ -131,7 +131,7 @@ export function TransferList() {
   }, [transfers, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<StockTransfer>(
+    void exportToSpreadsheet<StockTransfer>(
       "Stock_Transfers",
       [
         {
@@ -493,7 +493,7 @@ export function TransferList() {
           </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button onClick={() => setIsOpenDrawer(true)}>
             <Plus size={16} />

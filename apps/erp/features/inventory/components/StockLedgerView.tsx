@@ -3,7 +3,7 @@
 import { useItems } from "@/features/items";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { Button, DataTable, TableSkeleton } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -112,7 +112,7 @@ export function StockLedgerView() {
   }, [ledgerEntries, search]);
 
   const handleExportCSV = () => {
-    exportToCSV<StockLedgerEntry>(
+    void exportToSpreadsheet<StockLedgerEntry>(
       "Stock_Ledger",
       [
         {
@@ -370,7 +370,7 @@ export function StockLedgerView() {
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
         </div>
       </div>

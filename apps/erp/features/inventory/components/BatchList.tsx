@@ -1,6 +1,6 @@
 "use client";
 
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Download, Edit, Layers, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -76,7 +76,7 @@ export function BatchList() {
   }, [batches, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<Batch>(
+    void exportToSpreadsheet<Batch>(
       "Item_Batches",
       [
         { key: "batch_no", label: "Batch No" },
@@ -291,7 +291,7 @@ export function BatchList() {
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button
             onClick={() => {

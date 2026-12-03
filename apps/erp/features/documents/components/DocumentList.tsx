@@ -2,7 +2,7 @@
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import { lineText } from "@/features/documents/line-text";
 import {
@@ -1514,7 +1514,7 @@ export function DocumentList({
         transform: () => (docType === "credit_note" ? "Cr" : "Dr"),
       },
     ];
-    exportToCSV(`${docType}_export`, headers, sorted);
+    void exportToSpreadsheet(`${docType}_export`, headers, sorted);
   };
 
   const handleFormSubmit = (payload: any) => {

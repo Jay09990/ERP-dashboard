@@ -24,6 +24,7 @@ import {
   useUpdateItem,
 } from "../api";
 import { type Item, type ItemValues, itemSchema } from "../schema";
+import { toItemPayload } from "../payload";
 
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -166,40 +167,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
   }, [item, form]);
 
   const onSubmit = (values: ItemValues) => {
-    const { item_parent_category } = values;
-    const valueAsString = (
-      value: number | string | undefined,
-      fallback: string,
-    ) => (value === undefined || value === "" ? fallback : String(value));
-    const payload = {
-      item_name: values.item_name,
-      item_description: values.item_description ?? "",
-      item_specification: values.item_specification ?? "",
-      item_type: values.item_type ? Number(values.item_type) : null,
-      item_perent_category: item_parent_category
-        ? Number(item_parent_category)
-        : null,
-      item_category: values.item_category ? Number(values.item_category) : null,
-      hsn_code: values.hsn_code ?? "",
-      unit_id: values.unit_id ? Number(values.unit_id) : null,
-      conv_unit_id: values.conv_unit_id ? Number(values.conv_unit_id) : null,
-      sales_currency_id: values.sales_currency_id
-        ? Number(values.sales_currency_id)
-        : null,
-      sales_qty: valueAsString(values.sales_qty, "1"),
-      sales_convert_qty: valueAsString(values.sales_convert_qty, "1"),
-      sales_rate: valueAsString(values.sales_rate, "0"),
-      sales_conv_rate: valueAsString(values.sales_conv_rate, "0"),
-      purchase_currency_id: values.purchase_currency_id
-        ? Number(values.purchase_currency_id)
-        : null,
-      purchase_qty: valueAsString(values.purchase_qty, "1"),
-      purchase_convert_qty: valueAsString(values.purchase_convert_qty, "1"),
-      purchase_rate: valueAsString(values.purchase_rate, "0"),
-      purchase_conv_rate: valueAsString(values.purchase_conv_rate, "0"),
-      tax_id: values.tax_id ? Number(values.tax_id) : null,
-      status: values.status,
-    };
+    const payload = toItemPayload(values);
 
     if (isEdit && item) {
       updateItem(

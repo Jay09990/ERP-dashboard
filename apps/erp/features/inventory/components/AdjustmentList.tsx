@@ -1,6 +1,6 @@
 "use client";
 
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import {
   CheckCircle2,
@@ -85,7 +85,7 @@ export function AdjustmentList() {
   }, [adjustments, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<StockAdjustment>(
+    void exportToSpreadsheet<StockAdjustment>(
       "Stock_Adjustments",
       [
         {
@@ -345,7 +345,7 @@ export function AdjustmentList() {
           </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button onClick={() => setIsOpenDrawer(true)}>
             <Plus size={16} />

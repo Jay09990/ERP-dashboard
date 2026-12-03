@@ -1,6 +1,6 @@
 "use client";
 
-import { exportToCSV } from "@/lib/export-csv";
+import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { Button, DataTable, TableSkeleton, confirmDialog } from "@altrex/ui";
 import { Building, Download, Edit, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -72,7 +72,7 @@ export function WarehouseList() {
   }, [warehouses, search, statusFilter]);
 
   const handleExportCSV = () => {
-    exportToCSV<Warehouse>(
+    void exportToSpreadsheet<Warehouse>(
       "Warehouses",
       [
         { key: "warehouse_name", label: "Warehouse Name" },
@@ -244,7 +244,7 @@ export function WarehouseList() {
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
-            Export CSV
+            Export Excel
           </Button>
           <Button
             onClick={() => {
