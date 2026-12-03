@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  DUE_DAY_PRESETS,
+  addDays,
+  daysBetween,
+} from "@/features/documents/due-date";
 import { useItems } from "@/features/items/api";
 import { taxTypesApi } from "@/features/masters/api";
 import { apiClient } from "@/lib/api/client";
@@ -9,7 +14,7 @@ import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Plus, Trash2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export type DocumentType =
   | "quotation"
@@ -340,6 +345,19 @@ export function DocumentForm({
         initialData?.expected_delivery_date ||
         ""),
   );
+  // Due date = document date + the chosen number of days (7 by default).
+  // Picking a date by hand switches the preset to "Custom".
+  const [dueDays, setDueDays] = useState<string>(() => {
+    if (!validUntil) return "7";
+    const diff = daysBetween(docDate, validUntil);
+    return diff != null && DUE_DAY_PRESETS.includes(diff)
+      ? String(diff)
+      : "custom";
+  });
+  useEffect(() => {
+    if (dueDays === "custom" || !docDate) return;
+    setValidUntil(addDays(docDate, Number(dueDays)));
+  }, [docDate, dueDays]);
   const [customerPoNo, setCustomerPoNo] = useState<string>(
     draftData?.customerPoNo ?? initialData?.customer_po_no ?? "",
   );
@@ -1138,15 +1156,36 @@ export function DocumentForm({
                 />
               </label>
 
-              <label className="altrex-field">
-                <span>Valid Until / Due Date</span>
-                <input
-                  type="date"
-                  className="altrex-input"
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                />
-              </label>
+              <div className="altrex-field">
+                <label htmlFor="doc-due-days">Valid Until / Due Date</label>
+                <div className="doc-due-row">
+                  <select
+                    id="doc-due-days"
+                    className="altrex-input altrex-select"
+                    aria-label="Due in"
+                    value={dueDays}
+                    onChange={(e) => setDueDays(e.target.value)}
+                  >
+                    {DUE_DAY_PRESETS.map((d) => (
+                      <option key={d} value={d}>
+                        {d} days
+                      </option>
+                    ))}
+                    <option value="custom">Custom date</option>
+                  </select>
+                  <input
+                    type="date"
+                    className="altrex-input"
+                    aria-label="Due date"
+                    value={validUntil}
+                    min={docDate || undefined}
+                    onChange={(e) => {
+                      setValidUntil(e.target.value);
+                      setDueDays("custom");
+                    }}
+                  />
+                </div>
+              </div>
 
               {!initialData ? (
                 <div className="altrex-field">

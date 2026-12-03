@@ -11,6 +11,8 @@ export default defineConfig({
     alias: {
       "@": appRoot,
     },
+    // @altrex/ui has no react of its own; resolve it to the app's copy.
+    dedupe: ["react", "react-dom"],
   },
   test: {
     environment: "jsdom",

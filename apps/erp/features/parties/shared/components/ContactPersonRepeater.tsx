@@ -2,23 +2,29 @@
 
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 
+import { Checkbox } from "@altrex/ui";
 import { Plus, Trash2, User } from "lucide-react";
 import {
   type Control,
+  Controller,
   type UseFormRegister,
+  type UseFormSetValue,
   useFieldArray,
+  useWatch,
 } from "react-hook-form";
 import type { PartyFormValues } from "../schema";
 
 interface ContactPersonRepeaterProps {
   control: Control<PartyFormValues>;
   register: UseFormRegister<PartyFormValues>;
+  setValue: UseFormSetValue<PartyFormValues>;
   errors?: any;
 }
 
 export function ContactPersonRepeater({
   control,
   register,
+  setValue,
   errors,
 }: ContactPersonRepeaterProps) {
   const { fields, append, remove } = useFieldArray({
@@ -26,11 +32,30 @@ export function ContactPersonRepeater({
     name: "contactPersons",
   });
 
+  const persons = useWatch({ control, name: "contactPersons" }) ?? [];
+
   const handleAddPerson = () => {
     append({
       name: "",
       email: "",
       phone: "",
+      // The first contact added becomes primary by default.
+      is_primary: fields.length === 0,
+    });
+  };
+
+  /** Only one primary contact: checking one clears the others. */
+  const makePrimary = (index: number, checked: boolean) => {
+    persons.forEach((_, i) => {
+      setValue(
+        `contactPersons.${i}.is_primary`,
+        checked
+          ? i === index
+          : i === index
+            ? false
+            : Boolean(persons[i]?.is_primary),
+        { shouldDirty: true },
+      );
     });
   };
 
@@ -162,6 +187,20 @@ export function ContactPersonRepeater({
                 </span>
               )}
             </label>
+
+            <Controller
+              control={control}
+              name={`contactPersons.${index}.is_primary`}
+              render={({ field: f }) => (
+                <label className="altrex-primary-contact">
+                  <Checkbox
+                    checked={Boolean(f.value)}
+                    onCheckedChange={(v) => makePrimary(index, v === true)}
+                  />
+                  <span>Primary contact</span>
+                </label>
+              )}
+            />
 
             <button
               type="button"

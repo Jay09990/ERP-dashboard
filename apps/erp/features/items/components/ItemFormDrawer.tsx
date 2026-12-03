@@ -1,6 +1,7 @@
 "use client";
 
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
+import { useDefaultInr } from "@/features/masters/currency";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -94,6 +95,20 @@ export function ItemFormDrawer({ item, onClose }: Props) {
       status: "active",
     },
   });
+
+  // New items price in INR unless another currency is picked.
+  useDefaultInr(
+    currencies,
+    form.watch("sales_currency_id"),
+    (id) => form.setValue("sales_currency_id", id),
+    !item,
+  );
+  useDefaultInr(
+    currencies,
+    form.watch("purchase_currency_id"),
+    (id) => form.setValue("purchase_currency_id", id),
+    !item,
+  );
 
   useEffect(() => {
     if (item) {

@@ -2,6 +2,7 @@
 
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
 import { bankApi, currencyApi, financialYearApi } from "@/features/masters/api";
+import { useDefaultInr } from "@/features/masters/currency";
 import { toOptions } from "@/features/masters/options";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
@@ -270,6 +271,14 @@ export function ProfileForm({
       form.reset(actualProfile);
     }
   }, [profile, form]);
+
+  // A company without a default currency starts on INR (saved on submit).
+  useDefaultInr(
+    currencyData,
+    form.watch("currency_id"),
+    (id) => form.setValue("currency_id", id, { shouldDirty: true }),
+    Boolean(profile),
+  );
 
   const onSubmit = (values: ProfileValues) => {
     // Coerce bank_id to string (backend expects "1", not 1 or null)

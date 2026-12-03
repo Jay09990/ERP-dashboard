@@ -7,8 +7,8 @@ import type { Project, ProjectStatus } from "@/features/projects/schema";
 import {
   Button,
   TableSkeleton,
-  statusRowClass,
   confirmDialog,
+  statusRowClass,
 } from "@altrex/ui";
 import {
   ArrowRight,
@@ -73,8 +73,12 @@ const projectTypes = [
 const projectFields: FieldDefinition[] = [
   { name: "project_name", label: "Project name", required: true },
   { name: "party_id", label: "Customer", type: "reference", required: true },
-  { name: "quotation_id", label: "Quotation", type: "reference" },
-  { name: "sales_order_id", label: "Sales order", type: "reference" },
+  { name: "quotation_id", label: "Quotation (optional)", type: "reference" },
+  {
+    name: "sales_order_id",
+    label: "Sales order (optional)",
+    type: "reference",
+  },
   { name: "contract_no", label: "Contract number" },
   { name: "customer_po_no", label: "Customer PO number" },
   { name: "customer_po_date", label: "Customer PO date", type: "date" },
@@ -497,11 +501,11 @@ export function ProjectList() {
           <Button variant="outline" onClick={() => projectsQuery.refetch()}>
             <RefreshCw size={15} /> Refresh
           </Button>
-          <Button variant="outline" onClick={() => setDialog("from-order")}>
-            Create from sales order
-          </Button>
           <Button onClick={() => setDialog("create")}>
             <Plus size={15} /> New project
+          </Button>
+          <Button variant="outline" onClick={() => setDialog("from-order")}>
+            From sales order
           </Button>
         </div>
       </div>
