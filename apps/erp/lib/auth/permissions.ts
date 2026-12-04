@@ -97,3 +97,39 @@ export function sessionHasPermission(
   const set = getPermissionSet(permissions);
   return set.has(permKey) || set.has("*") || set.has("all");
 }
+
+const resourceKey = (value: string) => {
+  const s = value.toLowerCase().replace(/[^a-z]/g, "");
+  if (s.endsWith("ies")) return `${s.slice(0, -3)}y`;
+  if (s.endsWith("s") && !s.endsWith("ss")) return s.slice(0, -1);
+  return s;
+};
+
+/**
+ * Whether the session may do one of `actions` on `resource`. Permission
+ * names are not spelled the same everywhere (items:view, item:read …), so
+ * singular/plural and case are ignored and any listed action counts.
+ */
+export function sessionCan(
+  permissions: unknown,
+  resource: string,
+  actions: string[],
+  isSuperAdmin?: boolean,
+): boolean {
+  if (isSuperAdmin) return true;
+  const set = getPermissionSet(permissions);
+  if (set.has("*") || set.has("all")) return true;
+  const want = resourceKey(resource);
+  const verbs = new Set(actions.map((a) => a.toLowerCase()));
+  for (const name of set) {
+    const at = name.indexOf(":");
+    if (at < 0) continue;
+    if (
+      resourceKey(name.slice(0, at)) === want &&
+      verbs.has(name.slice(at + 1).toLowerCase())
+    ) {
+      return true;
+    }
+  }
+  return false;
+}

@@ -2,7 +2,7 @@
 
 import { endpoints } from "@/lib/api/endpoints";
 import { apiErrorMessage, downloadFromApi } from "@/lib/api/files";
-import { sessionHasPermission } from "@/lib/auth/permissions";
+import { sessionCan } from "@/lib/auth/permissions";
 import { useSessionStore } from "@/stores/session-store";
 import {
   Button,
@@ -50,12 +50,9 @@ export function ItemList() {
       []);
 
   const session = useSessionStore((state) => state.session);
-  const can = (permission: string) =>
-    sessionHasPermission(
-      session?.permissions,
-      permission,
-      session?.isSuperAdmin,
-    );
+  // The backend checks items:view / items:create; names vary in spelling.
+  const can = (...actions: string[]) =>
+    sessionCan(session?.permissions, "items", actions, session?.isSuperAdmin);
   const [isExporting, setIsExporting] = useState(false);
 
   const { mutate: deleteItem, isPending: isDeleting } = useDeleteItem();
@@ -294,7 +291,7 @@ export function ItemList() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          {can("items:view") && (
+          {can("view", "read", "list", "export") && (
             <Button
               variant="outline"
               onClick={exportItems}
@@ -309,7 +306,7 @@ export function ItemList() {
               {isExporting ? "Exporting…" : "Export Excel"}
             </Button>
           )}
-          {can("items:create") && (
+          {can("create", "import", "add") && (
             <Button variant="outline" onClick={() => setIsImporting(true)}>
               <Upload size={15} />
               Import
