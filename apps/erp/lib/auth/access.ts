@@ -89,7 +89,7 @@ const SECTION_OVERVIEWS: Record<string, string> = {
 };
 
 /** Lower-case letters only, singular ("categories" → "category"). */
-const norm = (value: string) => {
+export const normModule = (value: string) => {
   const s = value.toLowerCase().replace(/[^a-z]/g, "");
   if (s.endsWith("ies")) return `${s.slice(0, -3)}y`;
   if (/(ses|xes|ches|shes)$/.test(s)) return s.slice(0, -2);
@@ -102,14 +102,14 @@ export function heldModules(permissions: Iterable<string>): Set<string> {
   const modules = new Set<string>();
   for (const name of permissions) {
     const module = name.split(":")[0];
-    if (module) modules.add(norm(module));
+    if (module) modules.add(normModule(module));
   }
   return modules;
 }
 
 function holdsAny(modules: Set<string>, keywords: string[]) {
   for (const keyword of keywords) {
-    const k = norm(keyword);
+    const k = normModule(keyword);
     for (const m of modules) {
       // Prefix matches only for specific keywords, so "tax" or "item" do not
       // unlock "tax_invoice" or "item_category".
@@ -119,7 +119,8 @@ function holdsAny(modules: Set<string>, keywords: string[]) {
   return false;
 }
 
-function modulesFor(path: string): string[] | null {
+/** Module keywords for a route (longest matching prefix), if any. */
+export function modulesFor(path: string): string[] | null {
   let best: string | null = null;
   for (const prefix of Object.keys(routeModules)) {
     if (path === prefix || path.startsWith(`${prefix}/`)) {

@@ -2192,13 +2192,39 @@ span.role-perm-summary {
 .item-import-summary .bad {
   color: var(--altrex-danger-text, #dc2626);
 }
-.item-import-failed {
-  flex-basis: 100%;
+.item-import-summary .warn {
+  color: #d97706;
+}
+.item-import-info {
+  border-color: var(--altrex-border);
+  background: var(--altrex-canvas);
+}
+.item-import-info svg {
+  color: var(--altrex-accent);
+}
+.item-import-hint {
   margin: 0;
-  padding-left: 18px;
-  font-weight: 400;
-  font-size: 14px;
   color: var(--altrex-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.item-import-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.item-import-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-import-caption {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
 }
 .item-import-table {
   max-height: 46vh;
@@ -2226,19 +2252,14 @@ span.role-perm-summary {
   text-transform: uppercase;
   color: var(--altrex-muted);
 }
-.item-import-table tr.bad td {
-  background: rgba(220, 38, 38, 0.06);
+.item-import-table td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
 }
-.item-import-table td:last-child {
+.item-import-table td:nth-child(2) {
   color: var(--altrex-muted);
+  white-space: nowrap;
 }
-.item-import-more {
-  margin: 0;
-  padding: 8px 12px;
-  font-size: 13.5px;
-  color: var(--altrex-muted);
-}
-
 
 /* Altrex logo (light/dark artwork switched by theme). */
 .altrex-logo {
@@ -2349,32 +2370,49 @@ span.role-perm-summary {
   min-height: 0;
 }
 
-/* Permission tabs: All, Granted, then one per module. */
-.perm-tabs {
-  display: flex !important;
-  flex-wrap: wrap;
-  justify-content: flex-start !important;
-  height: auto !important;
-  max-height: 128px;
+/* Permission editor: app-style section sidebar beside the grid. */
+.perm-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  align-items: start;
+}
+.perm-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 0;
+  max-height: min(72vh, 760px);
   overflow-y: auto;
-  gap: 4px;
-  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--altrex-border);
+  border-radius: 10px;
+  background: var(--altrex-surface);
   box-sizing: border-box;
 }
-.perm-tabs [role="tab"] {
-  height: 32px;
-  font-size: 13.5px;
+.perm-nav .altrex-nav-children {
+  margin-left: 16px;
+  padding-left: 8px;
 }
-.perm-tabs [role="tab"][data-state="active"] {
-  box-shadow: inset 0 -2px 0 var(--altrex-accent), 0 1px 2px rgba(0, 0, 0, 0.08);
+.perm-nav-child {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
 }
-.perm-tabs-divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 4px 4px;
-  background: var(--altrex-border);
+.perm-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.perm-tab-count {
+.perm-nav-count {
+  margin-left: auto;
+  flex-shrink: 0;
   font-size: 11.5px;
   font-weight: 700;
   padding: 0 6px;
@@ -2382,14 +2420,34 @@ span.role-perm-summary {
   background: var(--altrex-canvas);
   color: var(--altrex-muted);
 }
-.perm-tab-count-on {
+.perm-nav-count-on {
   background: var(--altrex-accent-soft);
   color: var(--altrex-accent);
 }
+.perm-nav-chevron {
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+.perm-nav-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--altrex-border);
+}
+.perm-grid-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--altrex-text);
+}
 .perm-grid-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 0 !important;
-  min-height: 0;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .perm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .perm-nav {
+    position: static;
+    max-height: 260px;
+  }
 }

@@ -24,7 +24,7 @@ const cleanCell = (value: Cell) =>
     ? value
     : sanitizeCSVValue(value ?? "");
 
-/** Download a macro-enabled workbook (.xlsm) with one or more sheets. */
+/** Download an Excel workbook (.xlsx) with one or more sheets. */
 export async function downloadWorkbook(
   filename: string,
   sheets: SheetSpec[],
@@ -49,11 +49,11 @@ export async function downloadWorkbook(
     ws["!cols"] = widths.map((wch) => ({ wch }));
     XLSX.utils.book_append_sheet(book, ws, sheet.name.slice(0, 31));
   }
-  XLSX.writeFile(book, `${safeName(filename)}.xlsm`, { bookType: "xlsm" });
+  XLSX.writeFile(book, `${safeName(filename)}.xlsx`, { bookType: "xlsx" });
 }
 
 /**
- * Export table rows to .xlsm: same arguments as the old CSV export, so
+ * Export table rows to .xlsx: same arguments as the old CSV export, so
  * existing callers switch over without changes.
  */
 export async function exportToSpreadsheet<T extends Record<string, any>>(
@@ -85,37 +85,4 @@ export async function exportToSpreadsheet<T extends Record<string, any>>(
     `${filename}_${new Date().toISOString().slice(0, 10)}`,
     [{ name: "Export", rows }],
   );
-}
-
-/**
- * The first sheet of an uploaded .xlsm / .xlsx / .xls / .csv file as rows
- * keyed by the header row. Blank rows are dropped.
- */
-export async function readSheetRows(file: File): Promise<{
-  sheet: string;
-  rows: Record<string, string>[];
-  /** Spreadsheet row number of each row (header is row 1). */
-  lines: number[];
-}> {
-  const XLSX = await import("xlsx");
-  const book = XLSX.read(await file.arrayBuffer(), { type: "array" });
-  const sheet = book.SheetNames[0];
-  if (!sheet) return { sheet: "", rows: [], lines: [] };
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-    book.Sheets[sheet],
-    { defval: "", raw: false },
-  );
-  const kept: Record<string, string>[] = [];
-  const lines: number[] = [];
-  for (const row of rows) {
-    const clean = Object.fromEntries(
-      Object.entries(row).map(([k, v]) => [k.trim(), String(v ?? "").trim()]),
-    );
-    if (!Object.values(clean).some((v) => v !== "")) continue;
-    kept.push(clean);
-    // SheetJS records the 0-based sheet row on each object.
-    const at = (row as { __rowNum__?: number }).__rowNum__;
-    lines.push(at === undefined ? kept.length + 1 : at + 1);
-  }
-  return { sheet, rows: kept, lines };
 }

@@ -87,13 +87,47 @@ describe("ERP API catch-all route", () => {
 
       expect(backendFetch).toHaveBeenCalledWith(
         "https://backend.example/api/items/7?active=true",
-        expect.objectContaining({
-          method,
-          body,
-        }),
+        expect.objectContaining({ method }),
+      );
+      // The body is passed on as bytes, so file uploads arrive intact.
+      const sent = backendFetch.mock.calls[0][1].body;
+      expect(sent === undefined ? undefined : new TextDecoder().decode(sent)).toBe(
+        body,
       );
     },
   );
+
+  it("passes binary downloads through unchanged with their file name", async () => {
+    vi.stubEnv("BACKEND_URL", "https://backend.example");
+    vi.stubEnv("NEXT_PUBLIC_ERP_SEED_MODE", "false");
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff, 0x00, 0x9c]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(bytes, {
+          status: 200,
+          headers: {
+            "content-type":
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "content-disposition": 'attachment; filename="items_2026-12-04.xlsx"',
+          },
+        }),
+      ),
+    );
+
+    await testApiHandler({
+      appHandler,
+      url: "/api/items/items/export",
+      params: { path: ["items", "items", "export"] },
+      async test({ fetch }) {
+        const response = await fetch({ method: "GET" });
+        expect(response.headers.get("content-disposition")).toBe(
+          'attachment; filename="items_2026-12-04.xlsx"',
+        );
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+      },
+    });
+  });
 
   it.each([
     ["parent traversal", ["..", "secret"]],

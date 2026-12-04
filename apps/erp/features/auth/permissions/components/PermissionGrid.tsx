@@ -1,10 +1,11 @@
 "use client";
 
-import { Checkbox, Tabs, TabsContent, TabsList, TabsTrigger } from "@altrex/ui";
-import { Search } from "lucide-react";
+import { Checkbox } from "@altrex/ui";
+import { ChevronRight, ListChecks, Search, ShieldCheck } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import type { PermissionItem } from "../api";
 import { buildPermissionGrid, checkState, filterGrid, humanize } from "../grid";
+import { buildPermissionTree } from "../nav-tree";
 
 type Props = {
   permissions: PermissionItem[];
@@ -15,19 +16,29 @@ type Props = {
 };
 
 /**
- * Modules × actions grid. Each row is a resource (Lead, Bank, Credit note);
- * each column an action (view, create, update, delete …). Row, column and
- * section checkboxes grant or clear everything they cover.
+ * Permission editor laid out like the app: a sidebar of the app's sections
+ * (Sales, HRMS …) that open to their pages, beside a modules × actions
+ * grid. Picking a section shows all its permissions, picking a page only
+ * that page's. Row, column and section checkboxes grant or clear
+ * everything they cover.
  */
-const ALL_TAB = "__all";
-const GRANTED_TAB = "__granted";
+const ALL = "__all";
+const GRANTED = "__granted";
 
-const sectionOf = (p: PermissionItem) => p.module_name?.trim() || "General";
+const countLabel = (items: PermissionItem[], grantedOnly?: boolean) => {
+  const on = items.filter((p) => p.is_allowed).length;
+  return {
+    on,
+    text: grantedOnly ? String(items.length) : `${on}/${items.length}`,
+  };
+};
 
 export function PermissionGrid({ permissions, onChange, grantedOnly }: Props) {
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState(ALL_TAB);
-  // Names granted when the Granted tab was opened, so unticking one there
+  // ALL, GRANTED, a section id, or "section/page".
+  const [selected, setSelected] = useState(ALL);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // Names granted when Given permissions was opened, so unticking one there
   // does not make its row vanish under the cursor.
   const [grantedSnapshot, setGrantedSnapshot] = useState<Set<string>>(
     () => new Set(),
@@ -38,58 +49,72 @@ export function PermissionGrid({ permissions, onChange, grantedOnly }: Props) {
     () => (grantedOnly ? permissions.filter((p) => p.is_allowed) : permissions),
     [permissions, grantedOnly],
   );
+  const tree = useMemo(() => buildPermissionTree(base), [base]);
 
-  /** One tab per module, with granted/total counts. */
-  const moduleTabs = useMemo(() => {
-    const counts = new Map<string, { on: number; total: number }>();
-    for (const p of base) {
-      const name = sectionOf(p);
-      const c = counts.get(name) ?? { on: 0, total: 0 };
-      c.total += 1;
-      if (p.is_allowed) c.on += 1;
-      counts.set(name, c);
-    }
-    return [...counts.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, c]) => ({ name, ...c }));
-  }, [base]);
+  const [sectionId, pageId] = selected.split("/");
+  const navSection = tree.find((s) => s.id === sectionId);
+  const navPage = pageId
+    ? navSection?.children.find((c) => c.id === pageId)
+    : undefined;
+  // A selection that no longer exists falls back to everything.
+  const activeKey =
+    selected === GRANTED || (navSection && (!pageId || navPage))
+      ? selected
+      : ALL;
 
-  // A module tab that no longer exists (e.g. after a search) falls back.
-  const activeTab =
-    tab === ALL_TAB ||
-    tab === GRANTED_TAB ||
-    moduleTabs.some((m) => m.name === tab)
-      ? tab
-      : ALL_TAB;
-
-  const tabPermissions = useMemo(() => {
-    if (activeTab === ALL_TAB) return base;
-    if (activeTab === GRANTED_TAB) {
+  const selectedPermissions = useMemo(() => {
+    if (activeKey === ALL) return base;
+    if (activeKey === GRANTED) {
       return base.filter((p) => grantedSnapshot.has(p.permission_name));
     }
-    return base.filter((p) => sectionOf(p) === activeTab);
-  }, [base, activeTab, grantedSnapshot]);
+    // Re-read from base so edits show up in the current view.
+    const names = new Set(
+      (navPage ?? navSection)?.permissions.map((p) => p.permission_name),
+    );
+    return base.filter((p) => names.has(p.permission_name));
+  }, [base, activeKey, grantedSnapshot, navPage, navSection]);
 
   const model = useMemo(
-    () => buildPermissionGrid(tabPermissions),
-    [tabPermissions],
+    () => buildPermissionGrid(selectedPermissions),
+    [selectedPermissions],
+  );
+  const sections = useMemo(() => filterGrid(model, search), [model, search]);
+  const visible = useMemo(
+    () => sections.flatMap((s) => s.rows.flatMap((r) => r.all)),
+    [sections],
   );
 
-  const changeTab = (next: string) => {
-    if (next === GRANTED_TAB) {
+  const select = (key: string) => {
+    if (key === GRANTED) {
       setGrantedSnapshot(
         new Set(
           permissions.filter((p) => p.is_allowed).map((p) => p.permission_name),
         ),
       );
     }
-    setTab(next);
+    setSelected(key);
   };
-  const sections = useMemo(() => filterGrid(model, search), [model, search]);
-  const visible = useMemo(
-    () => sections.flatMap((s) => s.rows.flatMap((r) => r.all)),
-    [sections],
-  );
+
+  /** A section click shows all of it and opens or closes its pages. */
+  const clickSection = (id: string) => {
+    const isOpen = expanded.has(id);
+    const next = new Set(expanded);
+    if (isOpen && activeKey === id) next.delete(id);
+    else next.add(id);
+    setExpanded(next);
+    select(id);
+  };
+
+  const viewTitle =
+    activeKey === ALL
+      ? grantedOnly
+        ? "All granted permissions"
+        : "All permissions"
+      : activeKey === GRANTED
+        ? "Given permissions"
+        : navPage
+          ? `${navSection?.label} › ${navPage.label}`
+          : (navSection?.label ?? "");
 
   const setAllowed = (items: PermissionItem[], allowed: boolean) => {
     if (!onChange) return;
@@ -120,39 +145,110 @@ export function PermissionGrid({ permissions, onChange, grantedOnly }: Props) {
     );
 
   const granted = permissions.filter((p) => p.is_allowed).length;
-  const narrowed = Boolean(search) || activeTab !== ALL_TAB;
+  const narrowed = Boolean(search) || activeKey !== ALL;
+  const allCount = countLabel(base, grantedOnly);
 
   return (
-    <Tabs value={activeTab} onValueChange={changeTab} className="perm-grid">
-      <TabsList className="perm-tabs" aria-label="Permission modules">
-        <TabsTrigger value={ALL_TAB}>
-          {grantedOnly ? "All granted" : "All permissions"}
-          <span className="perm-tab-count">
-            {grantedOnly ? base.length : `${granted}/${permissions.length}`}
-          </span>
-        </TabsTrigger>
+    <div className="perm-layout">
+      <nav className="perm-nav" aria-label="Permission sections">
+        <button
+          type="button"
+          className={`altrex-nav-parent-btn ${
+            activeKey === ALL ? "altrex-nav-parent-active" : ""
+          }`}
+          onClick={() => select(ALL)}
+          aria-current={activeKey === ALL ? "true" : undefined}
+        >
+          <ListChecks size={18} style={{ flexShrink: 0 }} />
+          <span>{grantedOnly ? "All granted" : "All permissions"}</span>
+          <span className="perm-nav-count">{allCount.text}</span>
+        </button>
         {!grantedOnly && (
-          <TabsTrigger value={GRANTED_TAB}>
-            Granted
-            <span className="perm-tab-count perm-tab-count-on">{granted}</span>
-          </TabsTrigger>
+          <button
+            type="button"
+            className={`altrex-nav-parent-btn ${
+              activeKey === GRANTED ? "altrex-nav-parent-active" : ""
+            }`}
+            onClick={() => select(GRANTED)}
+            aria-current={activeKey === GRANTED ? "true" : undefined}
+          >
+            <ShieldCheck size={18} style={{ flexShrink: 0 }} />
+            <span>Given permissions</span>
+            <span className="perm-nav-count perm-nav-count-on">{granted}</span>
+          </button>
         )}
-        <span className="perm-tabs-divider" aria-hidden="true" />
-        {moduleTabs.map((m) => (
-          <TabsTrigger key={m.name} value={m.name}>
-            {humanize(m.name)}
-            <span
-              className={
-                m.on > 0 ? "perm-tab-count perm-tab-count-on" : "perm-tab-count"
-              }
-            >
-              {grantedOnly ? m.total : `${m.on}/${m.total}`}
-            </span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
+        <div className="perm-nav-divider" aria-hidden="true" />
+        {tree.map((s) => {
+          const Icon = s.icon;
+          const open = expanded.has(s.id);
+          const count = countLabel(s.permissions, grantedOnly);
+          return (
+            <div key={s.id} className="altrex-nav-group">
+              <button
+                type="button"
+                className={`altrex-nav-parent-btn ${
+                  activeKey === s.id ? "altrex-nav-parent-active" : ""
+                }`}
+                onClick={() => clickSection(s.id)}
+                aria-expanded={open}
+                aria-current={activeKey === s.id ? "true" : undefined}
+              >
+                <Icon size={18} style={{ flexShrink: 0 }} />
+                <span className="perm-nav-label">{s.label}</span>
+                <span
+                  className={
+                    count.on > 0 && !grantedOnly
+                      ? "perm-nav-count perm-nav-count-on"
+                      : "perm-nav-count"
+                  }
+                >
+                  {count.text}
+                </span>
+                <ChevronRight
+                  size={15}
+                  className={`altrex-nav-chevron perm-nav-chevron ${
+                    open ? "altrex-nav-chevron-rotated" : ""
+                  }`}
+                />
+              </button>
+              {open && (
+                <div className="altrex-nav-children">
+                  {s.children.map((child) => {
+                    const key = `${s.id}/${child.id}`;
+                    const ChildIcon = child.icon;
+                    const childCount = countLabel(
+                      child.permissions,
+                      grantedOnly,
+                    );
+                    return (
+                      <button
+                        key={child.id}
+                        type="button"
+                        className={`altrex-nav-child-link perm-nav-child ${
+                          activeKey === key ? "altrex-nav-child-active" : ""
+                        }`}
+                        onClick={() => select(key)}
+                        aria-current={activeKey === key ? "true" : undefined}
+                      >
+                        {ChildIcon && (
+                          <ChildIcon size={14} style={{ flexShrink: 0 }} />
+                        )}
+                        <span className="perm-nav-label">{child.label}</span>
+                        <span className="perm-nav-count">
+                          {childCount.text}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
 
-      <TabsContent value={activeTab} className="perm-grid-panel">
+      <section className="perm-grid perm-grid-panel" aria-label={viewTitle}>
+        <h3 className="perm-grid-title">{viewTitle}</h3>
         <div className="perm-grid-toolbar">
           <div className="perm-grid-search">
             <Search size={15} aria-hidden="true" />
@@ -219,7 +315,7 @@ export function PermissionGrid({ permissions, onChange, grantedOnly }: Props) {
                     colSpan={model.columns.length + (readOnly ? 2 : 3)}
                     className="perm-grid-empty"
                   >
-                    {activeTab === GRANTED_TAB || grantedOnly
+                    {activeKey === GRANTED || grantedOnly
                       ? "No permissions granted yet."
                       : "No permissions match."}
                   </td>
@@ -339,7 +435,7 @@ export function PermissionGrid({ permissions, onChange, grantedOnly }: Props) {
             </tbody>
           </table>
         </div>
-      </TabsContent>
-    </Tabs>
+      </section>
+    </div>
   );
 }

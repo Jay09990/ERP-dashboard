@@ -1,96 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { buildItemTemplate, parseItemRows } from "./import";
+import { checkImportFile, groupByRow, readImportResult } from "./import";
 
-const masters = {
-  itemTypes: [{ item_type_id: 1, item_type_name: "Product" }],
-  categories: [
-    { category_id: 10, category_name: "Steel", parent_category_id: null },
-    { category_id: 11, category_name: "Beams", parent_category_id: 10 },
-  ],
-  uoms: [{ uom_id: 3, uom_name: "Kilogram", uom_code: "KG" }],
-  taxes: [{ tax_id: 5, tax_name: "GST 18%", tax_percentage: 18 }],
-  currencies: [
-    { currency_id: 1, currency_code: "USD" },
-    { currency_id: 2, currency_code: "INR" },
-  ],
-};
-
-describe("item import", () => {
-  it("maps names to master ids and defaults currency to INR", () => {
-    const { rows } = parseItemRows(
-      [
-        {
-          "Item Name": "Beam 200",
-          "Item Type": "product",
-          Category: "Beams",
-          Unit: "kg",
-          "Sales Rate": "₹1,250",
-          Tax: "18",
-        },
-      ],
-      masters,
-    );
-    expect(rows[0].errors).toEqual([]);
-    expect(rows[0].values).toMatchObject({
-      item_type: "1",
-      item_parent_category: "10",
-      item_category: "11",
-      unit_id: "3",
-      sales_rate: "1250",
-      sales_currency_id: "2",
-      tax_id: "5",
-      status: "active",
-    });
+describe("item import file check", () => {
+  it("accepts .xlsx and .csv only", () => {
+    expect(checkImportFile({ name: "Items.XLSX", size: 10 })).toBeNull();
+    expect(checkImportFile({ name: "items.csv", size: 10 })).toBeNull();
+    for (const name of ["items.xls", "items.xlsm", "items.txt", "items"]) {
+      expect(checkImportFile({ name, size: 10 })).toMatch(/\.xlsx and \.csv/);
+    }
   });
 
-  it("accepts the export's column names and reports bad rows", () => {
-    const { rows, missingName } = parseItemRows(
-      [
-        { "Product Name": "Pipe", UoM: "Litre", "Unit Price": "abc" },
-        { "Product Name": "", UoM: "KG" },
-        { "Product Name": "pipe", UoM: "KG" },
-      ],
-      masters,
-    );
-    expect(missingName).toBe(false);
-    expect(rows[0].values).toBeNull();
-    expect(rows[0].errors.join(" ")).toMatch(/Unit "Litre"/);
-    expect(rows[0].errors.join(" ")).toMatch(/Sales Rate "abc"/);
-    expect(rows[1].errors).toContain("Item Name is empty.");
-    expect(rows[2].warnings).toContain("Same name as row 2.");
-  });
-
-  it("builds a template with an example row and valid values", () => {
-    const sheets = buildItemTemplate(masters);
-    expect(sheets.map((s) => s.name)).toEqual([
-      "Items",
-      "Instructions",
-      "Valid values",
-    ]);
-    expect(sheets[0].rows[1][0]).toBe("MS Structural Steel");
-    expect(sheets[2].rows[1]).toContain("Kilogram");
+  it("rejects empty files and files over 5 MB", () => {
+    expect(checkImportFile({ name: "a.xlsx", size: 0 })).toMatch(/empty/);
+    expect(
+      checkImportFile({ name: "a.xlsx", size: 5 * 1024 * 1024 + 1 }),
+    ).toMatch(/5 MB/);
+    expect(
+      checkImportFile({ name: "a.xlsx", size: 5 * 1024 * 1024 }),
+    ).toBeNull();
   });
 });
 
-describe("item template workbook", () => {
-  it("round-trips through a real .xlsm file", async () => {
-    const XLSX = await import("xlsx");
-    const book = XLSX.utils.book_new();
-    for (const sheet of buildItemTemplate(masters)) {
-      XLSX.utils.book_append_sheet(
-        book,
-        XLSX.utils.aoa_to_sheet(sheet.rows),
-        sheet.name,
-      );
-    }
-    const bytes = XLSX.write(book, { bookType: "xlsm", type: "array" });
-    const read = XLSX.read(bytes, { type: "array" });
-    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(
-      read.Sheets.Items,
-      { defval: "", raw: false },
+describe("item import result", () => {
+  it("reads row and column errors from a rejected file", () => {
+    const outcome = readImportResult(
+      {
+        success: false,
+        message: "Import failed: 2 errors",
+        errors: [
+          {
+            row: 6,
+            column: "Item Type",
+            message: "Item type 'XYZ' was not found in the master",
+          },
+          { row: 3, column: "Unit", message: "Unit is required" },
+        ],
+        warnings: ["Unknown column 'Colour' was ignored"],
+      },
+      false,
     );
-    const { rows: parsed } = parseItemRows(rows, masters);
-    expect(parsed[0].errors).toEqual([]);
-    expect(parsed[0].values?.unit_id).toBe("3");
+    expect(outcome.ok).toBe(false);
+    expect(outcome.message).toBe("Import failed: 2 errors");
+    expect(outcome.errors).toHaveLength(2);
+    expect(outcome.errors[0]).toEqual({
+      row: 6,
+      column: "Item Type",
+      message: "Item type 'XYZ' was not found in the master",
+    });
+    expect(outcome.warnings).toEqual([
+      { message: "Unknown column 'Colour' was ignored" },
+    ]);
+  });
+
+  it("reads counts nested under data", () => {
+    const outcome = readImportResult(
+      { success: true, data: { totalRows: "12", created: 9, updated: [1, 2] } },
+      true,
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      total: 12,
+      created: 9,
+      updated: 2,
+      errors: [],
+    });
+  });
+
+  it("treats an empty or unknown body as no details", () => {
+    expect(readImportResult(undefined, true)).toEqual({
+      ok: true,
+      message: undefined,
+      total: undefined,
+      valid: undefined,
+      created: undefined,
+      updated: undefined,
+      skipped: undefined,
+      errors: [],
+      warnings: [],
+    });
+  });
+
+  it("groups problems by row, file-level problems first", () => {
+    const groups = groupByRow([
+      { row: 7, message: "b" },
+      { message: "file" },
+      { row: 3, message: "a" },
+      { row: 7, message: "c" },
+    ]);
+    expect(groups.map((g) => [g.row, g.items.length])).toEqual([
+      [undefined, 1],
+      [3, 1],
+      [7, 2],
+    ]);
   });
 });
