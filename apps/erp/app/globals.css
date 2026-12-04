@@ -2348,3 +2348,48 @@ span.role-perm-summary {
   flex-direction: column;
   min-height: 0;
 }
+
+/* Permission tabs: All, Granted, then one per module. */
+.perm-tabs {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  height: auto !important;
+  max-height: 128px;
+  overflow-y: auto;
+  gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.perm-tabs [role="tab"] {
+  height: 32px;
+  font-size: 13.5px;
+}
+.perm-tabs [role="tab"][data-state="active"] {
+  box-shadow: inset 0 -2px 0 var(--altrex-accent), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.perm-tabs-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 4px;
+  background: var(--altrex-border);
+}
+.perm-tab-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--altrex-canvas);
+  color: var(--altrex-muted);
+}
+.perm-tab-count-on {
+  background: var(--altrex-accent-soft);
+  color: var(--altrex-accent);
+}
+.perm-grid-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 0 !important;
+  min-height: 0;
+}
