@@ -65,13 +65,14 @@ async function proxy(request: NextRequest, path: string[]) {
     response = await fetch(targetUrl.toString(), {
       method: request.method,
       headers: headers,
-      body: request.method === "GET" || request.method === "HEAD" ? undefined : await request.text(),
+      body: request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer(),
     });
   } catch {
     return NextResponse.json({ message: "Backend API is unavailable" }, { status: 502 });
   }
 
-  const result = new NextResponse(await response.text(), { status: response.status });
+  // Bytes, not text: spreadsheet downloads are binary.
+  const result = new NextResponse(await response.arrayBuffer(), { status: response.status });
   const rawContentType = response.headers.get("content-type") ?? "";
   // Sanitize content-type header to strip control characters (CRLF/null bytes) and ensure safe MIME type header forwarding
   const cleanedContentType = rawContentType.replace(/[\r\n\0]/g, "").trim();
@@ -79,6 +80,9 @@ async function proxy(request: NextRequest, path: string[]) {
   result.headers.set("content-type", safeContentType);
 
   // Forward performance-critical headers if provided by upstream backend
+  // File downloads carry their name here (e.g. items_2026-12-04.xlsx).
+  const disposition = response.headers.get("content-disposition");
+  if (disposition) result.headers.set("content-disposition", disposition.replace(/[\r\n\0]/g, ""));
   const etag = response.headers.get("etag");
   if (etag) result.headers.set("etag", etag);
   const cacheControl = response.headers.get("cache-control");

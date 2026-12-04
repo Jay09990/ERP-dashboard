@@ -2192,13 +2192,39 @@ span.role-perm-summary {
 .item-import-summary .bad {
   color: var(--altrex-danger-text, #dc2626);
 }
-.item-import-failed {
-  flex-basis: 100%;
+.item-import-summary .warn {
+  color: #d97706;
+}
+.item-import-info {
+  border-color: var(--altrex-border);
+  background: var(--altrex-canvas);
+}
+.item-import-info svg {
+  color: var(--altrex-accent);
+}
+.item-import-hint {
   margin: 0;
-  padding-left: 18px;
-  font-weight: 400;
-  font-size: 14px;
   color: var(--altrex-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.item-import-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.item-import-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-import-caption {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
 }
 .item-import-table {
   max-height: 46vh;
@@ -2226,19 +2252,14 @@ span.role-perm-summary {
   text-transform: uppercase;
   color: var(--altrex-muted);
 }
-.item-import-table tr.bad td {
-  background: rgba(220, 38, 38, 0.06);
+.item-import-table td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
 }
-.item-import-table td:last-child {
+.item-import-table td:nth-child(2) {
   color: var(--altrex-muted);
+  white-space: nowrap;
 }
-.item-import-more {
-  margin: 0;
-  padding: 8px 12px;
-  font-size: 13.5px;
-  color: var(--altrex-muted);
-}
-
 
 /* Altrex logo (light/dark artwork switched by theme). */
 .altrex-logo {

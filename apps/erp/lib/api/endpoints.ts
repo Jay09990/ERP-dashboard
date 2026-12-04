@@ -29,6 +29,9 @@ export const endpoints = {
   items: {
     items: "/api/items/items",
     item: (id: string | number) => `/api/items/items/${id}`,
+    itemsExport: "/api/items/items/export",
+    itemsImport: "/api/items/items/import",
+    itemsImportTemplate: "/api/items/items/import/template",
     itemTypes: "/api/items/item-types",
     itemType: (id: string | number) => `/api/items/item-types/${id}`,
     itemCategories: "/api/items/item-category",
