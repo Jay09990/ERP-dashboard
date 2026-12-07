@@ -124,11 +124,13 @@ export function UserList() {
         const ln = getLastName(u);
         const fullName = `${fn} ${ln}`.trim() || u.email;
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <div
               style={{
-                width: "36px",
-                height: "36px",
+                width: "min(100%, 2.25rem)",
+                height: "2.25rem",
                 borderRadius: "50%",
                 background: getAvatarBg(fullName),
                 color: "#ffffff",
@@ -136,7 +138,7 @@ export function UserList() {
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 700,
-                fontSize: "14px",
+                fontSize: "0.875rem",
                 flexShrink: 0,
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
               }}
@@ -148,12 +150,14 @@ export function UserList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text)",
-                  fontSize: "15px",
+                  fontSize: "0.9375rem",
                 }}
               >
                 {fullName}
               </span>
-              <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
+              <span
+                style={{ fontSize: "0.8125rem", color: "var(--altrex-muted)" }}
+              >
                 {u.email}
               </span>
             </div>
@@ -190,10 +194,10 @@ export function UserList() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "6px",
-            padding: "3px 10px",
-            borderRadius: "12px",
-            fontSize: "13px",
+            gap: "0.375rem",
+            padding: "0.1875rem 0.625rem",
+            borderRadius: "0.75rem",
+            fontSize: "0.8125rem",
             fontWeight: 600,
             background:
               u.status === "active"
@@ -204,8 +208,8 @@ export function UserList() {
         >
           <span
             style={{
-              width: "6px",
-              height: "6px",
+              width: "min(100%, 0.375rem)",
+              height: "0.375rem",
               borderRadius: "50%",
               backgroundColor: u.status === "active" ? "#10b981" : "#94a3b8",
             }}
@@ -218,7 +222,7 @@ export function UserList() {
       key: "phone" as const,
       label: "Phone",
       render: (u: User) => (
-        <span style={{ fontSize: "14px", color: "var(--altrex-text)" }}>
+        <span style={{ fontSize: "0.875rem", color: "var(--altrex-text)" }}>
           {u.phone || "—"}
         </span>
       ),
@@ -232,7 +236,7 @@ export function UserList() {
         return (
           <div
             className="altrex-row-actions"
-            style={{ display: "flex", gap: "8px" }}
+            style={{ display: "flex", gap: "0.5rem" }}
           >
             <Button
               variant="outline"
@@ -240,7 +244,7 @@ export function UserList() {
                 setActiveUser(u);
                 setIsOpenDrawer(true);
               }}
-              style={{ fontSize: "13px", padding: "4px 10px" }}
+              style={{ fontSize: "0.8125rem", padding: "0.25rem 0.625rem" }}
             >
               Edit
             </Button>
@@ -252,9 +256,9 @@ export function UserList() {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "5px",
-                fontSize: "13px",
-                padding: "4px 10px",
+                gap: "0.3125rem",
+                fontSize: "0.8125rem",
+                padding: "0.25rem 0.625rem",
               }}
             >
               <Shield size={13} />
@@ -276,8 +280,8 @@ export function UserList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "13px",
-                padding: "4px 10px",
+                fontSize: "0.8125rem",
+                padding: "0.25rem 0.625rem",
               }}
             >
               <Trash2 size={13} />
@@ -293,25 +297,29 @@ export function UserList() {
       <div className="altrex-page-header">
         <div>
           <span className="altrex-eyebrow">Enterprise Access</span>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
             User Management
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage user accounts, credentials, status, and custom security
             roles.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
           <Button
             variant="outline"
             onClick={() => setIsOpenPasswordModal(true)}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <KeyRound size={15} />
             Change Password
@@ -321,7 +329,11 @@ export function UserList() {
               setActiveUser(null);
               setIsOpenDrawer(true);
             }}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <Plus size={16} />
             Add User
@@ -333,25 +345,26 @@ export function UserList() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "16px",
-          marginBottom: "24px",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr))",
+          gap: "1rem",
+          marginBottom: "1.5rem",
         }}
       >
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(37, 99, 235, 0.1)",
               color: "var(--altrex-primary)",
               display: "flex",
@@ -364,7 +377,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -373,7 +386,7 @@ export function UserList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -386,17 +399,17 @@ export function UserList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(16, 185, 129, 0.1)",
               color: "#10b981",
               display: "flex",
@@ -409,7 +422,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -418,7 +431,7 @@ export function UserList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -431,17 +444,17 @@ export function UserList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(239, 68, 68, 0.1)",
               color: "#ef4444",
               display: "flex",
@@ -454,7 +467,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -463,7 +476,7 @@ export function UserList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -476,17 +489,17 @@ export function UserList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(139, 92, 246, 0.1)",
               color: "#8b5cf6",
               display: "flex",
@@ -499,7 +512,7 @@ export function UserList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -508,7 +521,7 @@ export function UserList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -520,21 +533,21 @@ export function UserList() {
       </div>
 
       <FilterBar>
-        <div style={{ display: "flex", gap: "12px", width: "100%" }}>
+        <div style={{ display: "flex", gap: "0.75rem", width: "100%" }}>
           <input
             className="altrex-input"
             placeholder="Search by name, email, phone..."
             aria-label="Search users by name, email, or phone"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: "320px" }}
+            style={{ width: "min(100%, 20rem)" }}
           />
           <select
             className="altrex-input altrex-select"
             aria-label="Filter users by account status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ width: "160px" }}
+            style={{ width: "min(100%, 10rem)" }}
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>

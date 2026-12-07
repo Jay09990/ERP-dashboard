@@ -57,12 +57,14 @@ export function ChangePasswordModal({ onClose }: Props) {
         aria-labelledby="change-password-title"
       >
         <div className="altrex-dialog-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <div
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
+                width: "min(100%, 2.5rem)",
+                height: "2.5rem",
+                borderRadius: "0.625rem",
                 background: "rgba(245,158,11,0.1)",
                 color: "#f59e0b",
                 display: "flex",
@@ -97,7 +99,7 @@ export function ChangePasswordModal({ onClose }: Props) {
           <form
             id="password-form"
             onSubmit={form.handleSubmit(onSubmit)}
-            style={{ display: "grid", gap: "16px" }}
+            style={{ display: "grid", gap: "1rem" }}
           >
             <div className="altrex-field">
               <label htmlFor="current-password-input">Current Password</label>

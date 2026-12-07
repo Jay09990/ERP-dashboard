@@ -785,7 +785,12 @@ export function LeadWorkspace() {
       <CrmError error={error} />
       <nav
         aria-label="CRM sections"
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}
+        style={{
+          display: "flex",
+          gap: "0.5rem",
+          flexWrap: "wrap",
+          marginBottom: "1rem",
+        }}
       >
         {tabs.map((value) => (
           <Button
@@ -800,7 +805,7 @@ export function LeadWorkspace() {
       {tab === "follow-ups" && (
         <label
           className="altrex-field"
-          style={{ maxWidth: 260, marginBottom: 14 }}
+          style={{ maxWidth: "16.25rem", marginBottom: "0.875rem" }}
         >
           <span>Show follow-ups</span>
           <select
@@ -1059,7 +1064,11 @@ export function LeadWorkspace() {
                       </td>
                       <td>
                         <div
-                          style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                          style={{
+                            display: "flex",
+                            gap: "0.375rem",
+                            flexWrap: "wrap",
+                          }}
                         >
                           {lead.lead_id != null &&
                             hasPermission(permissions.leadActivitiesRead) && (
@@ -1182,7 +1191,7 @@ export function LeadWorkspace() {
                 <tr>
                   <td
                     colSpan={tab === "leads" ? 7 : tab === "follow-ups" ? 4 : 1}
-                    style={{ textAlign: "center", padding: 28 }}
+                    style={{ textAlign: "center", padding: "1.75rem" }}
                   >
                     No {tab} to show.
                   </td>
@@ -1193,13 +1202,13 @@ export function LeadWorkspace() {
         </section>
       )}
       {activeLead != null && (
-        <section className="altrex-card" style={{ marginTop: 16 }}>
+        <section className="altrex-card" style={{ marginTop: "1rem" }}>
           <div className="altrex-page-header">
             <div>
               <h2>Lead activities</h2>
               <p>Conversation history and agreed next steps.</p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
               {hasPermission(permissions.leadActivitiesCreate) && (
                 <Button onClick={() => setDialog("activity")}>
                   Log activity
@@ -1236,7 +1245,7 @@ export function LeadWorkspace() {
                   <tr>
                     <td
                       colSpan={5}
-                      style={{ textAlign: "center", padding: 20 }}
+                      style={{ textAlign: "center", padding: "1.25rem" }}
                     >
                       No activity has been recorded.
                     </td>

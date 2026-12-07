@@ -1,6 +1,7 @@
 "use client";
 
 import { apiClient } from "@/lib/api/client";
+import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
@@ -610,6 +611,12 @@ async function printDocument(document: any, docType: DocumentType) {
         ) === String(id),
     ) ?? {};
   const money = (value: any) => inrDecimalFormatter.format(Number(value || 0));
+  const qtyText = (value: number) =>
+    value.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const pctText = (value: unknown) => String(Number(Number(value).toFixed(2)));
   const fmtDate = (d: string) => {
     try {
       return d
@@ -699,26 +706,31 @@ async function printDocument(document: any, docType: DocumentType) {
         unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
       );
 
+      const title = escapeHtml(lineText(item).title);
+      const note = lineText(item).note;
+      const itemCell = `<td class="item"><div class="item-name">${title}</div>${note ? `<div class="item-desc">${escapeHtml(note)}</div>` : ""}</td>`;
+      const qtyCell = `<td class="num"><b>${qtyText(quantity)}</b><div class="sub strong">${uomStr}</div></td>`;
+
       if (docType === "delivery_challan") {
         return `<tr>
-        <td class="center">${index + 1}</td>
-        <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
-        <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
-        <td class="num"><strong>${quantity.toFixed(2)}</strong><br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
+        <td class="sno">${index + 1}</td>
+        ${itemCell}
+        <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
+        ${qtyCell}
       </tr>`;
       }
 
       return `<tr>
-      <td class="center">${index + 1}</td>
-      <td><strong>${escapeHtml(lineText(item).title)}</strong>${lineText(item).note ? `<br><span style="color:#475569;font-size:9px;white-space:pre-line">${escapeHtml(lineText(item).note ?? "")}</span>` : ""}</td>
-      <td class="center">${escapeHtml(item.hsn_code ?? "")}</td>
-      <td class="num">${inrDecimalFormatter.format(quantity)}<br><span style="font-size:7.5px;color:#475569">${uomStr}</span></td>
-      <td class="num">${money(rate)}</td>
-      ${hasDiscountInItems ? `<td class="num">${money(discAmt)}${pctDiscount > 0 ? `<br><span style="font-size:7.5px;color:#475569">${pctDiscount}%</span>` : ""}</td>` : ""}
-      <td class="num">${money(taxable)}</td>
-      <td class="num">${money(cgstAmt)}<br><span style="font-size:7.5px;color:#475569">${cgstPctVal}%</span></td>
-      <td class="num">${money(sgstAmt)}<br><span style="font-size:7.5px;color:#475569">${sgstPctVal}%</span></td>
-      <td class="num"><strong>${money(lineTotal)}</strong></td>
+      <td class="sno">${index + 1}</td>
+      ${itemCell}
+      <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
+      ${qtyCell}
+      <td class="num"><b>${money(rate)}</b></td>
+      ${hasDiscountInItems ? `<td class="num"><b>${money(discAmt)}</b>${pctDiscount > 0 ? `<div class="sub">${pctText(pctDiscount)}%</div>` : ""}</td>` : ""}
+      <td class="num"><b>${money(taxable)}</b></td>
+      <td class="num"><b>${money(cgstAmt)}</b><div class="sub">${pctText(cgstPctVal)}%</div></td>
+      <td class="num"><b>${money(sgstAmt)}</b><div class="sub">${pctText(sgstPctVal)}%</div></td>
+      <td class="num"><b>${money(lineTotal)}</b></td>
     </tr>`;
     })
     .join("");
@@ -833,9 +845,16 @@ async function printDocument(document: any, docType: DocumentType) {
       stateRows,
       billingAddress.state_id ?? company.state_id,
     );
-    const code = stateObj.state_code ?? stateObj.code ?? "GJ (24)";
-    const name = stateObj.state_name ?? stateObj.name ?? "GJ";
-    return `${name} (${code.replace(/^(GJ|IN-)?/i, "")})`;
+    const name = stateObj.state_name ?? stateObj.name ?? "";
+    // GST state code: digits from the state master, else the GSTIN of
+    // whoever the state came from (the party, or the company as fallback).
+    const gstin =
+      billingAddress.state_id != null ? customerData.gst_no : company.gst_no;
+    const digits =
+      /\d{1,2}/.exec(
+        String(stateObj.gst_state_code ?? stateObj.state_code ?? ""),
+      )?.[0] ?? /^\d{2}/.exec(String(gstin ?? ""))?.[0];
+    return digits ? `${name} (${digits})`.trim() : name;
   };
 
   const addressText = (addr: any) => {
@@ -868,13 +887,14 @@ async function printDocument(document: any, docType: DocumentType) {
     const addrPhone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
     const addrStr = addressText(addr);
+    // Contact and phone share a line, as on the printed reference.
+    const contactLine = [attention, addrPhone].filter(Boolean).join(" ");
     return `<div>
-      <div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:3px">${escapeHtml(title)}</div>
-      <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:2px">${escapeHtml(customerName)}</div>
-      ${attention ? `<p style="margin:1px 0;color:#475569;font-size:9.5px">${escapeHtml(attention)}</p>` : ""}
-      ${addrStr ? `<p style="margin:1px 0;color:#475569;font-size:9.5px">${escapeHtml(addrStr)}</p>` : ""}
-      ${addrPhone ? `<p style="margin:1px 0;color:#475569;font-size:9.5px">Ph: ${escapeHtml(addrPhone)}</p>` : ""}
-      ${customerData.gst_no ? `<p style="margin:1px 0;color:#475569;font-size:9.5px"><strong>GSTIN:</strong> ${escapeHtml(customerData.gst_no)}</p>` : ""}
+      <div class="sheet-party-title">${escapeHtml(title)}</div>
+      <div class="sheet-party-name">${escapeHtml(customerName)}</div>
+      ${contactLine ? `<p>${escapeHtml(contactLine)}</p>` : ""}
+      ${addrStr ? `<p>${escapeHtml(addrStr)}</p>` : ""}
+      ${customerData.gst_no ? `<p><b>GSTIN:</b> ${escapeHtml(customerData.gst_no)}</p>` : ""}
     </div>`;
   };
 
@@ -907,110 +927,124 @@ async function printDocument(document: any, docType: DocumentType) {
   const safeLogo = toSafeImageUrl(company.logo);
   const safeSignature = toSafeImageUrl(company.authorized_signature);
 
+  // Date and reference lines under the amount bar, per document type.
+  const metaRows: [string, string][] = isCreditNote
+    ? [
+        ["Date:", fmtDate(date)],
+        ...(origInvoiceNo
+          ? [["Invoice no:", String(origInvoiceNo)] as [string, string]]
+          : []),
+        ...(origInvoiceDate
+          ? [["Invoice date:", fmtDate(origInvoiceDate)] as [string, string]]
+          : []),
+        ["Place of Supply:", placeOfSupply()],
+      ]
+    : isDebitNote
+      ? [
+          ["Date:", fmtDate(date)],
+          ...(origDocNo
+            ? [["Document no:", String(origDocNo)] as [string, string]]
+            : []),
+          ...(origDocDate
+            ? [["Document date:", fmtDate(origDocDate)] as [string, string]]
+            : []),
+          ...(origInvoiceNo
+            ? [["Invoice No.:", String(origInvoiceNo)] as [string, string]]
+            : []),
+          ["Place of Supply:", placeOfSupply()],
+        ]
+      : isDeliveryChallan
+        ? [
+            ["Date:", fmtDate(date)],
+            ["Shipping Date:", fmtDate(validUntil || date)],
+            ["Place of Supply:", placeOfSupply()],
+          ]
+        : [
+            ["Issue Date:", fmtDate(date)],
+            ...(validUntil
+              ? [
+                  [
+                    docType === "quotation" || docType === "purchase_order"
+                      ? "Valid Until:"
+                      : "Due Date:",
+                    fmtDate(validUntil),
+                  ] as [string, string],
+                ]
+              : []),
+            ["Place of Supply:", placeOfSupply()],
+          ];
+  const metaHtml = metaRows
+    .map(
+      ([label, value]) =>
+        `<span class="meta-label">${escapeHtml(label)}</span><span class="meta-value">${escapeHtml(value)}</span>`,
+    )
+    .join("");
+
+  // Columns before "Total": S.No, Item, HSN, Qty, Price (+ Discount).
+  const columnCount = hasDiscountInItems ? 10 : 9;
+  const bankHtml = `
+      <div><b>Bank Name:</b> <span>${escapeHtml(bank.bank_name ?? bank.name ?? company.bank_name ?? "")}</span></div>
+      <div><b>Account Number:</b> <span>${escapeHtml(company.account_no ?? "")}</span></div>
+      <div><b>Branch Name:</b> <span>${escapeHtml(company.branch_name ?? "")}</span></div>
+      <div><b>IFSC Code:</b> <span>${escapeHtml(company.ifsc_code ?? "")}</span></div>`;
+  const summaryRows: [string, string][] = [
+    ...(discountValue > 0
+      ? [["Discount", `(-) INR ${money(discountValue)}`] as [string, string]]
+      : []),
+    ["Total Taxable Value", `INR ${money(taxableTotal)}`],
+    ...(roundOff !== 0
+      ? [
+          [
+            "Rounded Off",
+            `${roundOff < 0 ? "(-) " : ""}INR ${money(Math.abs(roundOff))}`,
+          ] as [string, string],
+        ]
+      : []),
+    ["Total Value (in figure)", `INR ${money(total)}`],
+    ["Total Value (in words)", `INR ${words}`],
+  ];
+  const summaryHtml = summaryRows
+    .map(
+      ([label, value]) =>
+        `<span class="sum-label">${escapeHtml(label)}</span><span class="sum-value">${escapeHtml(value)}</span>`,
+    )
+    .join("");
+
   popup.document.open();
   popup.document.write(`<!doctype html>
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
-  @page { size: A4 portrait; margin: 8px; }
-  * {
-    box-sizing: border-box;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-  }
-  @media print {
-    * {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
-    body {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-  }
-  body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; margin: 0; padding: 0; font-size: 9.5px; background: #ffffff; }
-  .page { position: relative; padding: 12px; width: 100%; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
-  p { margin: 1px 0; line-height: 1.35; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 14px; }
-  table.items-table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 9px; }
-  table.items-table th { background-color: #2b5b84 !important; color: #ffffff !important; font-weight: 700; text-transform: uppercase; padding: 6px 4px; border: 1px solid #2b5b84; text-align: center; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  table.items-table td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: top; }
-  .num { text-align: right; white-space: nowrap; }
-  .center { text-align: center; }
-  .total-row td { font-weight: 700; background-color: #f8fafc !important; border-top: 2px solid #2b5b84; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  .summary-section { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 14px; gap: 20px; }
-  .bank-box { font-size: 9.5px; color: #334155; line-height: 1.5; }
-  .totals-box { text-align: right; font-size: 10px; line-height: 1.65; min-width: 320px; }
-  .terms-section { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; pt: 10px; border-top: 1px solid #e2e8f0; }
-  .terms-box { max-width: 65%; font-size: 9px; color: #334155; }
-  .terms-box ol { margin: 4px 0 0 14px; padding: 0; }
-  .terms-box li { margin-bottom: 3px; font-style: italic; }
-  .sig-box { text-align: right; width: 30%; }
+  ${documentSheetFonts(window.location.origin)}
+  @page { size: A4 portrait; margin: 6mm 5mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; background: #ffffff; }
+  ${DOCUMENT_SHEET_CSS}
 </style></head><body>
-<section class="page">
-  <header>
-    <div style="max-width:56%">
-      ${safeLogo ? `<img src="${escapeHtml(safeLogo)}" style="max-height:55px;max-width:220px;object-fit:contain;margin-bottom:4px"><br>` : ""}
-      <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:2px">${escapeHtml(company.company_name ?? "Teton Projects Pvt. Ltd.")}</div>
-      ${companyAddressText() ? `<p style="color:#475569">${escapeHtml(companyAddressText())}</p>` : ""}
-      ${company.phone ? `<p style="color:#475569">+91${escapeHtml(company.phone.replace(/^(\+91|91)/, ""))}</p>` : ""}
-      ${company.email ? `<p style="color:#475569">${escapeHtml(company.email)}</p>` : ""}
-      <p style="color:#475569"><strong>GSTIN:</strong> ${escapeHtml(company.gst_no ?? "24AAHCT3033A1ZZ")} ${company.website ? `&nbsp;<strong>Website:</strong> ${escapeHtml(company.website)}` : ""}</p>
-      ${company.contact_name ? `<p style="color:#475569"><strong>Contact Name:</strong> ${escapeHtml(company.contact_name)}</p>` : ""}
+<section class="doc-sheet">
+  <header class="sheet-header">
+    <div>
+      ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="">` : ""}
+      <div class="sheet-company">${escapeHtml(company.company_name ?? "")}</div>
+      ${companyAddressText() ? `<p>${escapeHtml(companyAddressText())}</p>` : ""}
+      ${company.phone ? `<p>+91${escapeHtml(String(company.phone).replace(/^(\+91|91)/, ""))}</p>` : ""}
+      ${company.email ? `<p>${escapeHtml(company.email)}</p>` : ""}
+      ${company.gst_no || company.website ? `<p>${company.gst_no ? `<b>GSTIN:</b> ${escapeHtml(company.gst_no)} ` : ""}${company.website ? `<b>Website:</b> ${escapeHtml(company.website)}` : ""}</p>` : ""}
+      ${company.contact_name ? `<p><b>Contact Name:</b> ${escapeHtml(company.contact_name)}</p>` : ""}
     </div>
 
-    <div style="width:40%;text-align:right">
-      ${isCopyLabelDoc ? `<div style="font-size:9px;color:#64748b;font-weight:600;margin-bottom:2px">Original Copy</div>` : ""}
-      <div style="font-size:22px;font-weight:700;color:#0f172a;letter-spacing:0.5px">${config.label}</div>
-      <div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px">${escapeHtml(docRefNo)}</div>
-      
+    <div>
+      ${isCopyLabelDoc ? `<div class="sheet-copy">Original Copy</div>` : ""}
+      <div class="sheet-title"><span>${escapeHtml(config.label)}</span><span>${escapeHtml(docRefNo)}</span></div>
       ${
         !isDeliveryChallan
-          ? `
-      <div style="background-color:#2b5b84!important;color:#ffffff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;border-radius:2px;margin-bottom:8px">
-        <span style="font-size:11px;font-weight:600">${isCreditNote ? "Credits Available:" : "Amount Due:"}</span>
-        <span style="font-size:14px;font-weight:700">INR ${money(total)}</span>
-      </div>
-      `
+          ? `<div class="sheet-amount"><span>${isCreditNote ? "Credits Available:" : "Amount Due:"}</span><span>INR ${money(total)}</span></div>`
           : ""
       }
-
-      <div style="font-size:9.5px;color:#334155;line-height:1.5">
-        ${
-          isCreditNote
-            ? `
-          <div><strong>Date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(date))}</div>
-          ${origInvoiceNo ? `<div><strong>Invoice no:</strong> &nbsp;&nbsp; ${escapeHtml(origInvoiceNo)}</div>` : ""}
-          ${origInvoiceDate ? `<div><strong>Invoice date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(origInvoiceDate))}</div>` : ""}
-          <div><strong>Place of Supply:</strong> &nbsp;&nbsp; ${escapeHtml(placeOfSupply())}</div>
-        `
-            : isDebitNote
-              ? `
-          <div><strong>Date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(date))}</div>
-          ${origDocNo ? `<div><strong>Document no:</strong> &nbsp;&nbsp; ${escapeHtml(origDocNo)}</div>` : ""}
-          ${origDocDate ? `<div><strong>Document date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(origDocDate))}</div>` : ""}
-          ${origInvoiceNo ? `<div><strong>Invoice No.:</strong> &nbsp;&nbsp; ${escapeHtml(origInvoiceNo)}</div>` : ""}
-          <div><strong>Place of Supply:</strong> &nbsp;&nbsp; ${escapeHtml(placeOfSupply())}</div>
-        `
-              : isDeliveryChallan
-                ? `
-          <div><strong>Date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(date))}</div>
-          <div><strong>Shipping Date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(validUntil || date))}</div>
-          <div><strong>Place of Supply:</strong> &nbsp;&nbsp; ${escapeHtml(placeOfSupply())}</div>
-        `
-                : `
-          <div><strong>Issue Date:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(date))}</div>
-          ${validUntil ? `<div><strong>${docType === "quotation" || docType === "purchase_order" ? "Valid Until" : "Due Date"}:</strong> &nbsp;&nbsp; ${escapeHtml(fmtDate(validUntil))}</div>` : ""}
-          <div><strong>Place of Supply:</strong> &nbsp;&nbsp; ${escapeHtml(placeOfSupply())}</div>
-        `
-        }
-      </div>
+      <div class="sheet-meta">${metaHtml}</div>
     </div>
   </header>
 
-  <div class="grid">
+  <div class="sheet-parties">
     ${partyBoxHtml(docType === "quotation" ? "Quote To" : docType === "purchase_order" || docType === "purchase_invoice" || docType === "debit_note" ? "Vendor" : "Bill To", billingAddress)}
     ${partyBoxHtml("Ship To", shippingAddress)}
   </div>
@@ -1018,103 +1052,85 @@ async function printDocument(document: any, docType: DocumentType) {
   ${
     isDeliveryChallan
       ? `
-  <table class="items-table">
+  <table class="sheet-lines">
     <thead>
       <tr>
-        <th style="width:6%">S.No</th>
-        <th style="width:54%">Item Description</th>
-        <th style="width:20%">HSN</th>
-        <th style="width:20%">Qty<br><span style="font-size:7.5px;font-weight:400">UoM</span></th>
+        <th class="center" style="width:6%">S.No</th>
+        <th class="left" style="width:54%">Item<br>Description</th>
+        <th class="center" style="width:20%">HSN/SAC</th>
+        <th style="width:20%">Qty<small>UoM</small></th>
       </tr>
     </thead>
     <tbody>
-      ${rows || '<tr><td colspan="4" class="center">No line items</td></tr>'}
+      ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : '<tr class="line"><td colspan="4" class="sno">No line items</td></tr>'}
     </tbody>
   </table>
   `
       : `
-  <table class="items-table">
+  <table class="sheet-lines">
     <thead>
       <tr>
-        <th style="width:4%">S.No</th>
-        <th style="width:${hasDiscountInItems ? "24%" : "28%"}">Item Description</th>
-        <th style="width:10%">HSN/SAC</th>
-        <th style="width:8%">Qty<br><span style="font-size:7.5px;font-weight:400">UoM</span></th>
-        <th style="width:10%">Price<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>
-        ${hasDiscountInItems ? `<th style="width:10%">Discount<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>` : ""}
-        <th style="width:12%">Taxable Value<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>
-        <th style="width:9%">CGST<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>
-        <th style="width:9%">SGST<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>
-        <th style="width:12%">Amount<br><span style="font-size:7.5px;font-weight:400">(INR)</span></th>
+        <th class="center" style="width:5%">S.No</th>
+        <th class="left" style="width:${hasDiscountInItems ? "21%" : "25%"}">Item<br>Description</th>
+        <th class="center" style="width:9%">HSN/SAC</th>
+        <th style="width:8%">Qty<small>UoM</small></th>
+        <th style="width:10%">Price<small>(INR)</small></th>
+        ${hasDiscountInItems ? `<th style="width:9%">Discount<small>(INR)</small></th>` : ""}
+        <th style="width:12%">Taxable Value<small>(INR)</small></th>
+        <th style="width:8.5%">CGST<small>(INR)</small></th>
+        <th style="width:8.5%">SGST<small>(INR)</small></th>
+        <th style="width:${hasDiscountInItems ? "9%" : "14%"}">Amount<small>(INR)</small></th>
       </tr>
     </thead>
     <tbody>
-      ${rows || `<tr><td colspan="${hasDiscountInItems ? 10 : 9}" class="center">No line items</td></tr>`}
-      <tr class="total-row">
-        <td colspan="${hasDiscountInItems ? 6 : 5}" style="text-align:right">Total ${cgstTotal || sgstTotal || igstTotal ? `@18%` : ""}</td>
-        <td class="num">${money(taxableTotal)}</td>
-        <td class="num">${money(cgstTotal)}</td>
-        <td class="num">${money(sgstTotal)}</td>
-        <td class="num">${money(total)}</td>
+      ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : `<tr class="line"><td colspan="${columnCount}" class="sno">No line items</td></tr>`}
+      <tr>
+        <td class="bank" colspan="2" rowspan="2">${bankHtml}</td>
+        <td class="total-label" colspan="${hasDiscountInItems ? 4 : 3}">Total ${cgstTotal || sgstTotal || igstTotal ? "@18%" : ""}</td>
+        <td class="total-value">${money(taxableTotal)}</td>
+        <td class="total-value">${money(cgstTotal)}</td>
+        <td class="total-value">${money(sgstTotal)}</td>
+        <td class="total-value">${money(total)}</td>
+      </tr>
+      <tr>
+        <td class="summary" colspan="${columnCount - 2}"><div class="sum">${summaryHtml}</div></td>
       </tr>
     </tbody>
   </table>
   `
   }
 
-  ${
-    !isDeliveryChallan
-      ? `
-  <div class="summary-section">
-    <div class="bank-box">
-      <div><strong>Bank Name:</strong> ${escapeHtml(bank.bank_name ?? bank.name ?? company.bank_name ?? "ICICI Bank")}</div>
-      <div><strong>Account Number:</strong> ${escapeHtml(company.account_no ?? "137005002624")}</div>
-      <div><strong>Branch Name:</strong> ${escapeHtml(company.branch_name ?? "Sanand Branch")}</div>
-      <div><strong>IFSC Code:</strong> ${escapeHtml(company.ifsc_code ?? "ICIC0001370")}</div>
-    </div>
-
-    <div class="totals-box">
-      ${discountValue > 0 ? `<div><strong>Discount:</strong> &nbsp;&nbsp; (-) INR ${money(discountValue)}</div>` : ""}
-      <div><strong>Total Taxable Value:</strong> &nbsp;&nbsp; INR ${money(taxableTotal)}</div>
-      <div><strong>Total Tax Amount:</strong> &nbsp;&nbsp; INR ${money(totalTaxAmount)}</div>
-      ${roundOff !== 0 ? `<div><strong>Rounded Off:</strong> &nbsp;&nbsp; ${roundOff < 0 ? "(-)" : ""} INR ${money(Math.abs(roundOff))}</div>` : ""}
-      <div><strong>Total Value (in figure):</strong> &nbsp;&nbsp; INR ${money(total)}</div>
-      <div><strong>Total Value (in words):</strong> &nbsp;&nbsp; <strong>INR ${escapeHtml(words)}</strong></div>
-    </div>
-  </div>
-  `
-      : ""
-  }
-
-  <div class="terms-section">
+  <div class="sheet-bottom">
     ${
       isCreditNote
-        ? `
-      <div class="sig-box" style="text-align:left;width:30%">
-        <div style="border-top:1px solid #cbd5e1;padding-top:4px;font-size:10px;font-weight:700;color:#0f172a">Provider Signature</div>
-      </div>
-      <div class="sig-box" style="text-align:right;width:30%">
-        <div style="border-top:1px solid #cbd5e1;padding-top:4px;font-size:10px;font-weight:700;color:#0f172a">Receiver Signature</div>
-      </div>
-    `
-        : `
-      <div class="terms-box">
-        <div style="font-size:11px;font-weight:700;color:#0f172a;margin-bottom:4px">Terms &amp; Conditions</div>
-        ${hasTerms ? `<ol>${terms.map((t) => `<li>${escapeHtml(t.replace(/^\d+[.)]\s*/, ""))}</li>`).join("")}</ol>` : '<p style="font-style:italic">Payment within 7 Days.</p>'}
-      </div>
-
-      <div class="sig-box">
-        ${safeSignature ? `<img src="${escapeHtml(safeSignature)}" style="max-height:45px;object-fit:contain;margin-bottom:4px"><br>` : ""}
-        <div style="border-top:1px solid #cbd5e1;padding-top:4px;font-size:10px;font-weight:700;color:#0f172a">Provider Signature</div>
-      </div>
-    `
+        ? `<div class="sigs">
+      <div class="sig"><div class="sig-line">Provider Signature</div></div>
+      <div class="sig"><div class="sig-line">Receiver Signature</div></div>
+    </div>`
+        : `<div class="terms">
+      <div class="terms-title">Terms &amp; Conditions</div>
+      ${hasTerms ? terms.map((t, i) => `<p>${i + 1}. ${escapeHtml(t.replace(/^\d+[.)]\s*/, ""))}</p>`).join("") : "<p>Payment within 7 Days.</p>"}
+    </div>
+    <div class="sig">
+      ${safeSignature ? `<img src="${escapeHtml(safeSignature)}" alt="">` : ""}
+      <div class="sig-line">Provider Signature</div>
+    </div>`
     }
   </div>
 </section>
 </body></html>`);
   popup.document.close();
   popup.focus();
-  window.setTimeout(() => popup.print(), 250);
+  // Print once the document font has loaded, so the PDF uses Fira Sans.
+  const fonts = popup.document.fonts;
+  const fontsReady = fonts
+    ? Promise.all(
+        ["400 11px", "italic 400 11px", "600 11px", "700 11px"].map((spec) =>
+          fonts.load(`${spec} "Fira Sans"`).catch(() => []),
+        ),
+      )
+    : Promise.resolve();
+  void fontsReady.then(() => window.setTimeout(() => popup.print(), 150));
 }
 
 interface DocumentListProps {
@@ -1600,7 +1616,7 @@ export function DocumentList({
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: "16px",
+        gap: "1rem",
         minWidth: 0,
       }}
     >
@@ -1609,8 +1625,8 @@ export function DocumentList({
           style={{
             background: "var(--altrex-surface)",
             border: "1px solid var(--altrex-border)",
-            borderRadius: "8px",
-            padding: "20px",
+            borderRadius: "0.5rem",
+            padding: "1.25rem",
           }}
         >
           <div
@@ -1619,24 +1635,24 @@ export function DocumentList({
               alignItems: "center",
               justifyContent: "space-between",
               flexWrap: "wrap",
-              gap: "12px",
-              marginBottom: "16px",
+              gap: "0.75rem",
+              marginBottom: "1rem",
             }}
           >
             <div>
               <h2 style={{ margin: 0 }}>Drafts</h2>
               <p
                 style={{
-                  margin: "4px 0 0",
+                  margin: "0.25rem 0 0",
                   color: "var(--altrex-muted)",
-                  fontSize: "14px",
+                  fontSize: "0.875rem",
                 }}
               >
                 Continue editing a saved {title.toLowerCase()} or save it as a
                 document.
               </p>
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -1668,14 +1684,14 @@ export function DocumentList({
             <p
               style={{
                 color: "var(--altrex-muted)",
-                padding: "24px 0",
+                padding: "1.5rem 0",
                 textAlign: "center",
               }}
             >
               No saved drafts.
             </p>
           ) : (
-            <div style={{ display: "grid", gap: "10px" }}>
+            <div style={{ display: "grid", gap: "0.625rem" }}>
               {savedDrafts.map((draft) => (
                 <article
                   key={draft.id}
@@ -1684,10 +1700,10 @@ export function DocumentList({
                     alignItems: "center",
                     justifyContent: "space-between",
                     flexWrap: "wrap",
-                    gap: "12px",
+                    gap: "0.75rem",
                     border: "1px solid var(--altrex-border)",
-                    borderRadius: "8px",
-                    padding: "14px",
+                    borderRadius: "0.5rem",
+                    padding: "0.875rem",
                   }}
                 >
                   <div>
@@ -1695,8 +1711,8 @@ export function DocumentList({
                     <div
                       style={{
                         color: "var(--altrex-muted)",
-                        fontSize: "13px",
-                        marginTop: "4px",
+                        fontSize: "0.8125rem",
+                        marginTop: "0.25rem",
                       }}
                     >
                       {draft.data.docDate || "No date"} ·{" "}
@@ -1705,7 +1721,7 @@ export function DocumentList({
                       {new Date(draft.updatedAt).toLocaleString()}
                     </div>
                   </div>
-                  <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ display: "flex", gap: "0.5rem" }}>
                     <Button
                       variant="outline"
                       onClick={() => {
@@ -1733,7 +1749,7 @@ export function DocumentList({
         <div
           style={{
             display: "flex",
-            gap: "16px",
+            gap: "1rem",
             minWidth: 0,
             width: "100%",
             alignItems: "flex-start",
@@ -1742,12 +1758,12 @@ export function DocumentList({
           {/* Left Column: Condensed Document List matching SleekBill */}
           <div
             style={{
-              width: "350px",
+              width: "min(100%, 21.875rem)",
               flexShrink: 0,
               display: "flex",
               flexDirection: "column",
               background: "var(--altrex-surface)",
-              borderRadius: "8px",
+              borderRadius: "0.5rem",
               border: "1px solid var(--altrex-border)",
               boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
               overflow: "hidden",
@@ -1759,10 +1775,10 @@ export function DocumentList({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                padding: "10px 12px",
+                padding: "0.625rem 0.75rem",
                 borderBottom: "1px solid var(--altrex-border)",
                 background: "var(--altrex-canvas)",
-                gap: "8px",
+                gap: "0.5rem",
               }}
             >
               <select
@@ -1773,9 +1789,9 @@ export function DocumentList({
                   setCurrentPage(1);
                 }}
                 style={{
-                  height: "32px",
-                  fontSize: "13px",
-                  width: "150px",
+                  height: "2rem",
+                  fontSize: "0.8125rem",
+                  width: "min(100%, 9.375rem)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
                 }}
@@ -1800,8 +1816,8 @@ export function DocumentList({
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
                   border: "1px solid var(--altrex-border)",
-                  borderRadius: "5px",
-                  padding: "6px 10px",
+                  borderRadius: "0.3125rem",
+                  padding: "0.375rem 0.625rem",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
                 }}
@@ -1820,13 +1836,13 @@ export function DocumentList({
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: "0.25rem",
                   backgroundColor: "#0f172a",
                   color: "#ffffff",
                   fontWeight: 600,
-                  fontSize: "13px",
-                  padding: "6px 12px",
-                  borderRadius: "5px",
+                  fontSize: "0.8125rem",
+                  padding: "0.375rem 0.75rem",
+                  borderRadius: "0.3125rem",
                   border: "none",
                   cursor: "pointer",
                 }}
@@ -1840,7 +1856,7 @@ export function DocumentList({
               style={{
                 display: "flex",
                 flexDirection: "column",
-                maxHeight: "calc(100vh - 200px)",
+                maxHeight: "calc(100vh - 12.5rem)",
                 overflowY: "auto",
               }}
             >
@@ -1850,10 +1866,10 @@ export function DocumentList({
                   aria-live="polite"
                   aria-busy="true"
                   style={{
-                    padding: "24px",
+                    padding: "1.5rem",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "14px",
+                    fontSize: "0.875rem",
                   }}
                 >
                   <span className="altrex-spinner" aria-hidden="true" /> Loading{" "}
@@ -1862,10 +1878,10 @@ export function DocumentList({
               ) : paginatedDocs.length === 0 ? (
                 <div
                   style={{
-                    padding: "24px",
+                    padding: "1.5rem",
                     textAlign: "center",
                     color: "var(--altrex-muted)",
-                    fontSize: "14px",
+                    fontSize: "0.875rem",
                   }}
                 >
                   No documents found.
@@ -1894,7 +1910,7 @@ export function DocumentList({
                       key={idStr}
                       onClick={() => setPreviewDoc(d)}
                       style={{
-                        padding: "12px 14px",
+                        padding: "0.75rem 0.875rem",
                         borderBottom: "1px solid var(--altrex-line)",
                         cursor: "pointer",
                         backgroundColor: isSelected
@@ -1912,18 +1928,18 @@ export function DocumentList({
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
-                          marginBottom: "4px",
+                          marginBottom: "0.25rem",
                         }}
                       >
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "13.5px",
+                            fontSize: "0.8438rem",
                             color: "var(--altrex-text)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
-                            maxWidth: "200px",
+                            maxWidth: "12.5rem",
                           }}
                           title={partyName}
                         >
@@ -1932,7 +1948,7 @@ export function DocumentList({
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: "13.5px",
+                            fontSize: "0.8438rem",
                             color: "var(--altrex-text)",
                             whiteSpace: "nowrap",
                           }}
@@ -1951,7 +1967,7 @@ export function DocumentList({
                       >
                         <span
                           style={{
-                            fontSize: "12px",
+                            fontSize: "0.75rem",
                             color: "var(--altrex-muted)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -1962,7 +1978,7 @@ export function DocumentList({
                         </span>
                         <span
                           style={{
-                            fontSize: "11px",
+                            fontSize: "0.6875rem",
                             fontWeight: 700,
                             color: isSelected
                               ? "#3b82f6"
@@ -1970,8 +1986,8 @@ export function DocumentList({
                             background: isSelected
                               ? "rgba(59, 130, 246, 0.12)"
                               : "var(--altrex-canvas)",
-                            padding: "1px 6px",
-                            borderRadius: "3px",
+                            padding: "1px 0.375rem",
+                            borderRadius: "0.1875rem",
                             border: "1px solid var(--altrex-border)",
                             whiteSpace: "nowrap",
                           }}
@@ -1991,26 +2007,30 @@ export function DocumentList({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                padding: "8px 12px",
+                padding: "0.5rem 0.75rem",
                 borderTop: "1px solid var(--altrex-border)",
                 background: "var(--altrex-canvas)",
-                fontSize: "12.5px",
+                fontSize: "0.7813rem",
               }}
             >
               <div
-                style={{ display: "flex", alignItems: "center", gap: "4px" }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.25rem",
+                }}
               >
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safeCurrentPage === 1}
                   style={{
-                    padding: "2px 8px",
-                    fontSize: "13px",
+                    padding: "2px 0.5rem",
+                    fontSize: "0.8125rem",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
-                    borderRadius: "4px",
+                    borderRadius: "0.25rem",
                     cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
                     opacity: safeCurrentPage === 1 ? 0.4 : 1,
                   }}
@@ -2027,12 +2047,12 @@ export function DocumentList({
                   }
                   disabled={safeCurrentPage === totalPages}
                   style={{
-                    padding: "2px 8px",
-                    fontSize: "13px",
+                    padding: "2px 0.5rem",
+                    fontSize: "0.8125rem",
                     border: "1px solid var(--altrex-border)",
                     background: "var(--altrex-surface)",
                     color: "var(--altrex-text)",
-                    borderRadius: "4px",
+                    borderRadius: "0.25rem",
                     cursor:
                       safeCurrentPage === totalPages
                         ? "not-allowed"
@@ -2044,7 +2064,9 @@ export function DocumentList({
                 </button>
               </div>
 
-              <span style={{ color: "var(--altrex-muted)", fontSize: "12px" }}>
+              <span
+                style={{ color: "var(--altrex-muted)", fontSize: "0.75rem" }}
+              >
                 Total: {sorted.length}
               </span>
             </div>
@@ -2107,10 +2129,10 @@ export function DocumentList({
               justifyContent: "space-between",
               alignItems: "center",
               flexWrap: "wrap",
-              gap: "12px",
+              gap: "0.75rem",
               background: "var(--altrex-surface)",
-              padding: "12px 16px",
-              borderRadius: "8px",
+              padding: "0.75rem 1rem",
+              borderRadius: "0.5rem",
               boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
               border: "1px solid var(--altrex-border)",
             }}
@@ -2119,7 +2141,7 @@ export function DocumentList({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "12px",
+                gap: "0.75rem",
                 flexWrap: "wrap",
               }}
             >
@@ -2132,9 +2154,9 @@ export function DocumentList({
                   setCurrentPage(1);
                 }}
                 style={{
-                  width: "160px",
-                  height: "36px",
-                  fontSize: "14px",
+                  width: "min(100%, 10rem)",
+                  height: "2.25rem",
+                  fontSize: "0.875rem",
                   background: "var(--altrex-canvas)",
                   color: "var(--altrex-text)",
                 }}
@@ -2150,12 +2172,12 @@ export function DocumentList({
               </select>
 
               {/* Search Box */}
-              <div style={{ position: "relative", width: "240px" }}>
+              <div style={{ position: "relative", width: "min(100%, 15rem)" }}>
                 <Search
                   size={15}
                   style={{
                     position: "absolute",
-                    left: "10px",
+                    left: "0.625rem",
                     top: "50%",
                     transform: "translateY(-50%)",
                     color: "var(--altrex-muted)",
@@ -2171,9 +2193,9 @@ export function DocumentList({
                     setCurrentPage(1);
                   }}
                   style={{
-                    paddingLeft: "32px",
-                    height: "36px",
-                    fontSize: "14px",
+                    paddingLeft: "2rem",
+                    height: "2.25rem",
+                    fontSize: "0.875rem",
                     width: "100%",
                     background: "var(--altrex-canvas)",
                     color: "var(--altrex-text)",
@@ -2182,7 +2204,9 @@ export function DocumentList({
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}
+            >
               <Button
                 variant="outline"
                 onClick={() => {
@@ -2203,7 +2227,7 @@ export function DocumentList({
           <div
             style={{
               background: "var(--altrex-surface)",
-              borderRadius: "8px",
+              borderRadius: "0.5rem",
               border: "1px solid var(--altrex-border)",
               overflowX: "auto",
               boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
@@ -2213,7 +2237,7 @@ export function DocumentList({
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                fontSize: "13.5px",
+                fontSize: "0.8438rem",
                 color: "var(--altrex-text)",
                 textAlign: "left",
               }}
@@ -2228,8 +2252,8 @@ export function DocumentList({
                 >
                   <th
                     style={{
-                      padding: "10px 12px",
-                      width: "36px",
+                      padding: "0.625rem 0.75rem",
+                      width: "min(100%, 2.25rem)",
                       textAlign: "center",
                     }}
                   >
@@ -2248,7 +2272,7 @@ export function DocumentList({
                   <th
                     onClick={() => handleSort("date")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
@@ -2257,13 +2281,13 @@ export function DocumentList({
                     Issue Date{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     onClick={() => handleSort("docNo")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
@@ -2272,12 +2296,12 @@ export function DocumentList({
                     Doc. No.{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       whiteSpace: "nowrap",
                     }}
@@ -2287,7 +2311,7 @@ export function DocumentList({
                   <th
                     onClick={() => handleSort("party")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
@@ -2296,13 +2320,13 @@ export function DocumentList({
                     {partyLabel}{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     onClick={() => handleSort("dueDate")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
@@ -2311,13 +2335,13 @@ export function DocumentList({
                     Due Date{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     onClick={() => handleSort("tax")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       textAlign: "right",
@@ -2327,13 +2351,13 @@ export function DocumentList({
                     Tax{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     onClick={() => handleSort("amount")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       textAlign: "right",
@@ -2343,12 +2367,12 @@ export function DocumentList({
                     Amount{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       textAlign: "center",
                       whiteSpace: "nowrap",
@@ -2359,7 +2383,7 @@ export function DocumentList({
                   <th
                     onClick={() => handleSort("balance")}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       cursor: "pointer",
                       textAlign: "right",
@@ -2369,12 +2393,12 @@ export function DocumentList({
                     Balance{" "}
                     <ArrowUpDown
                       size={12}
-                      style={{ display: "inline", marginLeft: "4px" }}
+                      style={{ display: "inline", marginLeft: "0.25rem" }}
                     />
                   </th>
                   <th
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       textAlign: "center",
                       whiteSpace: "nowrap",
@@ -2384,7 +2408,7 @@ export function DocumentList({
                   </th>
                   <th
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       fontWeight: 700,
                       textAlign: "center",
                       whiteSpace: "nowrap",
@@ -2400,7 +2424,7 @@ export function DocumentList({
                     <td
                       colSpan={12}
                       style={{
-                        padding: "32px",
+                        padding: "2rem",
                         textAlign: "center",
                         color: "var(--altrex-muted)",
                       }}
@@ -2413,7 +2437,7 @@ export function DocumentList({
                     <td
                       colSpan={12}
                       style={{
-                        padding: "32px",
+                        padding: "2rem",
                         textAlign: "center",
                         color: "#ef4444",
                       }}
@@ -2426,7 +2450,7 @@ export function DocumentList({
                     <td
                       colSpan={12}
                       style={{
-                        padding: "32px",
+                        padding: "2rem",
                         textAlign: "center",
                         color: "var(--altrex-muted)",
                       }}
@@ -2452,7 +2476,10 @@ export function DocumentList({
                         }}
                       >
                         <td
-                          style={{ padding: "10px 12px", textAlign: "center" }}
+                          style={{
+                            padding: "0.625rem 0.75rem",
+                            textAlign: "center",
+                          }}
                         >
                           <input
                             type="checkbox"
@@ -2467,7 +2494,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             color: "var(--altrex-muted)",
                             whiteSpace: "nowrap",
                           }}
@@ -2475,7 +2502,10 @@ export function DocumentList({
                           {fmtTableDate(getDocDate(doc))}
                         </td>
                         <td
-                          style={{ padding: "10px 12px", whiteSpace: "nowrap" }}
+                          style={{
+                            padding: "0.625rem 0.75rem",
+                            whiteSpace: "nowrap",
+                          }}
                         >
                           <button
                             type="button"
@@ -2497,7 +2527,10 @@ export function DocumentList({
                           </button>
                         </td>
                         <td
-                          style={{ padding: "10px 12px", whiteSpace: "nowrap" }}
+                          style={{
+                            padding: "0.625rem 0.75rem",
+                            whiteSpace: "nowrap",
+                          }}
                         >
                           <StatusPill
                             status={
@@ -2509,9 +2542,9 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             color: "var(--altrex-text)",
-                            maxWidth: "200px",
+                            maxWidth: "12.5rem",
                           }}
                         >
                           <span
@@ -2529,7 +2562,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             color: "var(--altrex-muted)",
                             whiteSpace: "nowrap",
                           }}
@@ -2538,7 +2571,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "right",
                             whiteSpace: "nowrap",
                           }}
@@ -2547,7 +2580,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "right",
                             whiteSpace: "nowrap",
                           }}
@@ -2556,7 +2589,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "center",
                             color: "var(--altrex-muted)",
                           }}
@@ -2567,7 +2600,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "right",
                             whiteSpace: "nowrap",
                           }}
@@ -2576,7 +2609,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "center",
                             color: "var(--altrex-muted)",
                           }}
@@ -2585,7 +2618,7 @@ export function DocumentList({
                         </td>
                         <td
                           style={{
-                            padding: "10px 12px",
+                            padding: "0.625rem 0.75rem",
                             textAlign: "center",
                             whiteSpace: "nowrap",
                           }}
@@ -2593,7 +2626,7 @@ export function DocumentList({
                           <div
                             style={{
                               display: "flex",
-                              gap: "6px",
+                              gap: "0.375rem",
                               justifyContent: "center",
                             }}
                           >
@@ -2623,9 +2656,9 @@ export function DocumentList({
                                 background: "var(--altrex-raised)",
                                 color: "var(--altrex-text)",
                                 border: "1px solid var(--altrex-border)",
-                                borderRadius: "4px",
-                                padding: "2px 8px",
-                                fontSize: "12.5px",
+                                borderRadius: "0.25rem",
+                                padding: "2px 0.5rem",
+                                fontSize: "0.7813rem",
                                 cursor: "pointer",
                               }}
                             >
@@ -2641,9 +2674,9 @@ export function DocumentList({
                                 background: "var(--altrex-raised)",
                                 color: "var(--altrex-text)",
                                 border: "1px solid var(--altrex-border)",
-                                borderRadius: "4px",
-                                padding: "2px 8px",
-                                fontSize: "12.5px",
+                                borderRadius: "0.25rem",
+                                padding: "2px 0.5rem",
+                                fontSize: "0.7813rem",
                                 cursor: "pointer",
                               }}
                             >
@@ -2667,9 +2700,9 @@ export function DocumentList({
                                 background: "rgba(220, 38, 38, 0.08)",
                                 color: "#dc2626",
                                 border: "1px solid rgba(220, 38, 38, 0.2)",
-                                borderRadius: "4px",
-                                padding: "2px 6px",
-                                fontSize: "12.5px",
+                                borderRadius: "0.25rem",
+                                padding: "2px 0.375rem",
+                                fontSize: "0.7813rem",
                                 cursor: "pointer",
                               }}
                             >
@@ -2696,7 +2729,7 @@ export function DocumentList({
                   <td
                     colSpan={6}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       color: "var(--altrex-text)",
                     }}
                   >
@@ -2704,7 +2737,7 @@ export function DocumentList({
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
@@ -2713,26 +2746,30 @@ export function DocumentList({
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
                   >
                     {fmtCurrency(pageAmountTotal)}
                   </td>
-                  <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                  <td
+                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
+                  >
                     —
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
                   >
                     {fmtCurrency(pageBalanceTotal)}
                   </td>
-                  <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                  <td
+                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
+                  >
                     {docType === "credit_note" ? "Cr" : "Dr"}
                   </td>
                   <td />
@@ -2741,7 +2778,7 @@ export function DocumentList({
                   <td
                     colSpan={6}
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       color: "var(--altrex-text)",
                     }}
                   >
@@ -2749,7 +2786,7 @@ export function DocumentList({
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
@@ -2758,26 +2795,30 @@ export function DocumentList({
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
                   >
                     {fmtCurrency(grandAmountTotal)}
                   </td>
-                  <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                  <td
+                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
+                  >
                     —
                   </td>
                   <td
                     style={{
-                      padding: "10px 12px",
+                      padding: "0.625rem 0.75rem",
                       textAlign: "right",
                       whiteSpace: "nowrap",
                     }}
                   >
                     {fmtCurrency(grandBalanceTotal)}
                   </td>
-                  <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                  <td
+                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
+                  >
                     {docType === "credit_note" ? "Cr" : "Dr"}
                   </td>
                   <td />
@@ -2793,22 +2834,24 @@ export function DocumentList({
               justifyContent: "space-between",
               alignItems: "center",
               flexWrap: "wrap",
-              gap: "12px",
-              padding: "8px 4px",
+              gap: "0.75rem",
+              padding: "0.5rem 0.25rem",
             }}
           >
             {/* Page Buttons */}
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}
+            >
               <button
                 type="button"
                 onClick={() => setCurrentPage(1)}
                 disabled={safeCurrentPage === 1}
                 style={{
-                  padding: "4px 8px",
+                  padding: "0.25rem 0.5rem",
                   border: "1px solid var(--altrex-border)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
-                  borderRadius: "4px",
+                  borderRadius: "0.25rem",
                   cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
                   opacity: safeCurrentPage === 1 ? 0.4 : 1,
                 }}
@@ -2820,11 +2863,11 @@ export function DocumentList({
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={safeCurrentPage === 1}
                 style={{
-                  padding: "4px 8px",
+                  padding: "0.25rem 0.5rem",
                   border: "1px solid var(--altrex-border)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
-                  borderRadius: "4px",
+                  borderRadius: "0.25rem",
                   cursor: safeCurrentPage === 1 ? "not-allowed" : "pointer",
                   opacity: safeCurrentPage === 1 ? 0.4 : 1,
                 }}
@@ -2845,8 +2888,8 @@ export function DocumentList({
                     type="button"
                     onClick={() => setCurrentPage(p)}
                     style={{
-                      padding: "4px 10px",
-                      fontSize: "13.5px",
+                      padding: "0.25rem 0.625rem",
+                      fontSize: "0.8438rem",
                       fontWeight: p === safeCurrentPage ? 700 : 500,
                       border: "1px solid var(--altrex-border)",
                       background:
@@ -2857,7 +2900,7 @@ export function DocumentList({
                         p === safeCurrentPage
                           ? "#ffffff"
                           : "var(--altrex-text)",
-                      borderRadius: "4px",
+                      borderRadius: "0.25rem",
                       cursor: "pointer",
                     }}
                   >
@@ -2872,11 +2915,11 @@ export function DocumentList({
                 }
                 disabled={safeCurrentPage === totalPages}
                 style={{
-                  padding: "4px 8px",
+                  padding: "0.25rem 0.5rem",
                   border: "1px solid var(--altrex-border)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
-                  borderRadius: "4px",
+                  borderRadius: "0.25rem",
                   cursor:
                     safeCurrentPage === totalPages ? "not-allowed" : "pointer",
                   opacity: safeCurrentPage === totalPages ? 0.4 : 1,
@@ -2889,11 +2932,11 @@ export function DocumentList({
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={safeCurrentPage === totalPages}
                 style={{
-                  padding: "4px 8px",
+                  padding: "0.25rem 0.5rem",
                   border: "1px solid var(--altrex-border)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
-                  borderRadius: "4px",
+                  borderRadius: "0.25rem",
                   cursor:
                     safeCurrentPage === totalPages ? "not-allowed" : "pointer",
                   opacity: safeCurrentPage === totalPages ? 0.4 : 1,
@@ -2904,7 +2947,9 @@ export function DocumentList({
             </div>
 
             {/* Page Size Selector */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
+            >
               <select
                 className="altrex-input altrex-select"
                 value={pageSize}
@@ -2913,9 +2958,9 @@ export function DocumentList({
                   setCurrentPage(1);
                 }}
                 style={{
-                  height: "32px",
-                  fontSize: "13.5px",
-                  width: "120px",
+                  height: "2rem",
+                  fontSize: "0.8438rem",
+                  width: "min(100%, 7.5rem)",
                   background: "var(--altrex-surface)",
                   color: "var(--altrex-text)",
                   border: "1px solid var(--altrex-border)",

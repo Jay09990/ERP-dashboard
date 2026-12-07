@@ -139,12 +139,14 @@ export function UserFormDrawer({ user, onClose }: Props) {
         aria-labelledby="user-drawer-title"
       >
         <div className="altrex-dialog-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <div
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
+                width: "min(100%, 2.5rem)",
+                height: "2.5rem",
+                borderRadius: "0.625rem",
                 background: isEdit
                   ? "rgba(37,99,235,0.1)"
                   : "rgba(16,185,129,0.1)",
@@ -185,13 +187,13 @@ export function UserFormDrawer({ user, onClose }: Props) {
               id="user-form"
               className="altrex-user-form"
               onSubmit={editForm.handleSubmit(onEditSubmit)}
-              style={{ display: "grid", gap: "16px" }}
+              style={{ display: "grid", gap: "1rem" }}
             >
               <div
                 className="altrex-user-form-grid"
                 style={{
                   display: "grid",
-                  gap: "16px",
+                  gap: "1rem",
                 }}
               >
                 <div className="altrex-field">
@@ -224,7 +226,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                 className="altrex-user-form-grid"
                 style={{
                   display: "grid",
-                  gap: "16px",
+                  gap: "1rem",
                 }}
               >
                 <div className="altrex-field">
@@ -280,13 +282,13 @@ export function UserFormDrawer({ user, onClose }: Props) {
               id="user-form"
               className="altrex-user-form"
               onSubmit={createForm.handleSubmit(onCreateSubmit)}
-              style={{ display: "grid", gap: "16px" }}
+              style={{ display: "grid", gap: "1rem" }}
             >
               <div
                 className="altrex-user-form-grid"
                 style={{
                   display: "grid",
-                  gap: "16px",
+                  gap: "1rem",
                 }}
               >
                 <div className="altrex-field">
@@ -351,7 +353,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                 className="altrex-user-form-grid"
                 style={{
                   display: "grid",
-                  gap: "16px",
+                  gap: "1rem",
                 }}
               >
                 <div className="altrex-field">
@@ -407,7 +409,11 @@ export function UserFormDrawer({ user, onClose }: Props) {
             form="user-form"
             disabled={isPending}
             aria-busy={isPending}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             {isPending && <Loader2 className="animate-spin" size={16} />}
             {isPending ? "Saving..." : isEdit ? "Update User" : "Create User"}

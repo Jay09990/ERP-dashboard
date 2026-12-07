@@ -2,7 +2,7 @@
 
 import { PartyInsights } from "@/features/parties/shared/components/PartyInsights";
 import { toSafeExternalUrl } from "@/features/profile/components/CompanyProfileView";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { LoadingState } from "@altrex/ui";
 import {
   ArrowLeft,
@@ -50,7 +50,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
     return (
       <div
         style={{
-          padding: 40,
+          padding: "2.5rem",
           textAlign: "center",
           color: "var(--altrex-muted)",
         }}
@@ -77,7 +77,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
   return (
     <div>
       <div className="altrex-page-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
           <Link
             href="/parties/vendors"
             className="altrex-icon-button"
@@ -94,7 +94,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
           type="button"
           onClick={() => setDrawerOpen(true)}
           className="altrex-button altrex-button-secondary"
-          style={{ display: "flex", alignItems: "center", gap: 8 }}
+          style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
         >
           <Edit2 size={15} />
           <span>Edit Vendor</span>
@@ -107,34 +107,36 @@ export function VendorDetail({ id }: VendorDetailProps) {
         className="party-detail-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 340px",
-          gap: 20,
+          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 21.25rem)",
+          gap: "1.25rem",
           alignItems: "start",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}
+        >
           {/* Identity */}
           <div className="altrex-card">
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 16,
-                paddingBottom: 18,
+                gap: "1rem",
+                paddingBottom: "1.125rem",
                 borderBottom: "1px solid var(--altrex-line)",
-                marginBottom: 18,
+                marginBottom: "1.125rem",
               }}
             >
               <div
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 12,
+                  width: "min(100%, 3.5rem)",
+                  height: "3.5rem",
+                  borderRadius: "0.75rem",
                   background: "var(--altrex-hover)",
                   color: "var(--altrex-primary)",
                   display: "grid",
                   placeItems: "center",
-                  fontSize: 22,
+                  fontSize: "1.375rem",
                   fontWeight: 800,
                   flexShrink: 0,
                 }}
@@ -145,14 +147,16 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 <h2
                   style={{
                     margin: "0 0 2px",
-                    fontSize: 20,
+                    fontSize: "1.25rem",
                     fontWeight: 800,
                     color: "var(--altrex-text)",
                   }}
                 >
                   {vendor.party_name}
                 </h2>
-                <span style={{ fontSize: 14, color: "var(--altrex-muted)" }}>
+                <span
+                  style={{ fontSize: "0.875rem", color: "var(--altrex-muted)" }}
+                >
                   Vendor ID: #{id}
                 </span>
               </div>
@@ -160,15 +164,15 @@ export function VendorDetail({ id }: VendorDetailProps) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 16),
-                gap: 16,
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               {vendor.phone && (
                 <div>
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -181,14 +185,14 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
-                      marginTop: 4,
+                      gap: "0.375rem",
+                      marginTop: "0.25rem",
                     }}
                   >
                     <Phone size={13} style={{ color: "var(--altrex-muted)" }} />
                     <span
                       style={{
-                        fontSize: 15,
+                        fontSize: "0.9375rem",
                         fontWeight: 600,
                         color: "var(--altrex-text)",
                       }}
@@ -202,7 +206,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 <div>
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -215,14 +219,14 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
-                      marginTop: 4,
+                      gap: "0.375rem",
+                      marginTop: "0.25rem",
                     }}
                   >
                     <Mail size={13} style={{ color: "var(--altrex-muted)" }} />
                     <span
                       style={{
-                        fontSize: 15,
+                        fontSize: "0.9375rem",
                         fontWeight: 600,
                         color: "var(--altrex-text)",
                       }}
@@ -236,7 +240,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 <div>
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -245,10 +249,10 @@ export function VendorDetail({ id }: VendorDetailProps) {
                   >
                     GSTIN
                   </span>
-                  <div style={{ marginTop: 4 }}>
+                  <div style={{ marginTop: "0.25rem" }}>
                     <span
                       style={{
-                        fontSize: 14,
+                        fontSize: "0.875rem",
                         fontFamily: "monospace",
                         color: "var(--altrex-text)",
                         fontWeight: 600,
@@ -263,7 +267,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 <div>
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -272,10 +276,10 @@ export function VendorDetail({ id }: VendorDetailProps) {
                   >
                     PAN
                   </span>
-                  <div style={{ marginTop: 4 }}>
+                  <div style={{ marginTop: "0.25rem" }}>
                     <span
                       style={{
-                        fontSize: 14,
+                        fontSize: "0.875rem",
                         fontFamily: "monospace",
                         color: "var(--altrex-text)",
                         fontWeight: 600,
@@ -290,7 +294,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 <div>
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -303,8 +307,8 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
-                      marginTop: 4,
+                      gap: "0.375rem",
+                      marginTop: "0.25rem",
                     }}
                   >
                     <Globe size={13} style={{ color: "var(--altrex-muted)" }} />
@@ -313,12 +317,12 @@ export function VendorDetail({ id }: VendorDetailProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{
-                        fontSize: 15,
+                        fontSize: "0.9375rem",
                         color: "var(--altrex-link)",
                         fontWeight: 600,
                         display: "flex",
                         alignItems: "center",
-                        gap: 4,
+                        gap: "0.25rem",
                       }}
                     >
                       {vendor.website} <ExternalLink size={11} />
@@ -330,14 +334,14 @@ export function VendorDetail({ id }: VendorDetailProps) {
             {vendor.notes && (
               <div
                 style={{
-                  marginTop: 16,
-                  paddingTop: 14,
+                  marginTop: "1rem",
+                  paddingTop: "0.875rem",
                   borderTop: "1px solid var(--altrex-line)",
                 }}
               >
                 <span
                   style={{
-                    fontSize: 12,
+                    fontSize: "0.75rem",
                     fontWeight: 700,
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
@@ -348,8 +352,8 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 </span>
                 <p
                   style={{
-                    margin: "6px 0 0",
-                    fontSize: 14,
+                    margin: "0.375rem 0 0",
+                    fontSize: "0.875rem",
                     color: "var(--altrex-text)",
                     lineHeight: 1.6,
                   }}
@@ -365,12 +369,12 @@ export function VendorDetail({ id }: VendorDetailProps) {
             <div className="altrex-card">
               <h3
                 style={{
-                  margin: "0 0 16px",
-                  fontSize: 16,
+                  margin: "0 0 1rem",
+                  fontSize: "1rem",
                   fontWeight: 800,
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: "0.5rem",
                 }}
               >
                 <MapPin size={16} style={{ color: "var(--altrex-primary)" }} />
@@ -379,17 +383,17 @@ export function VendorDetail({ id }: VendorDetailProps) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 14),
-                  gap: 14,
+                  gridTemplateColumns: fluidColumns(2),
+                  gap: FORM_GAP,
                 }}
               >
                 {addresses.map((addr: any, i: number) => (
                   <div
                     key={addr.address_id || addr.id || i}
                     style={{
-                      padding: 14,
+                      padding: "0.875rem",
                       border: "1px solid var(--altrex-border)",
-                      borderRadius: 8,
+                      borderRadius: "0.5rem",
                       background: "var(--altrex-canvas)",
                     }}
                   >
@@ -398,12 +402,12 @@ export function VendorDetail({ id }: VendorDetailProps) {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        marginBottom: 8,
+                        marginBottom: "0.5rem",
                       }}
                     >
                       <span
                         style={{
-                          fontSize: 13,
+                          fontSize: "0.8125rem",
                           fontWeight: 700,
                           color: "var(--altrex-text)",
                         }}
@@ -412,13 +416,13 @@ export function VendorDetail({ id }: VendorDetailProps) {
                       </span>
                       <span
                         style={{
-                          fontSize: 11,
+                          fontSize: "0.6875rem",
                           fontWeight: 700,
                           textTransform: "uppercase",
                           background: "var(--altrex-hover)",
                           color: "var(--altrex-primary)",
-                          padding: "2px 8px",
-                          borderRadius: 99,
+                          padding: "2px 0.5rem",
+                          borderRadius: "6.1875rem",
                         }}
                       >
                         {addr.address_type || "billing"}
@@ -428,7 +432,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                       <p
                         style={{
                           margin: "0 0 2px",
-                          fontSize: 13,
+                          fontSize: "0.8125rem",
                           fontWeight: 600,
                           color: "var(--altrex-text)",
                         }}
@@ -439,7 +443,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     <p
                       style={{
                         margin: 0,
-                        fontSize: 13,
+                        fontSize: "0.8125rem",
                         color: "var(--altrex-muted)",
                         lineHeight: 1.6,
                       }}
@@ -459,19 +463,23 @@ export function VendorDetail({ id }: VendorDetailProps) {
             <div className="altrex-card">
               <h3
                 style={{
-                  margin: "0 0 16px",
-                  fontSize: 16,
+                  margin: "0 0 1rem",
+                  fontSize: "1rem",
                   fontWeight: 800,
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: "0.5rem",
                 }}
               >
                 <User size={16} style={{ color: "var(--altrex-primary)" }} />
                 Contact Persons ({contactPersons.length})
               </h3>
               <div
-                style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.625rem",
+                }}
               >
                 {contactPersons.map((cp: any, i: number) => (
                   <div
@@ -479,24 +487,24 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 12,
-                      padding: 12,
+                      gap: "0.75rem",
+                      padding: "0.75rem",
                       border: "1px solid var(--altrex-border)",
-                      borderRadius: 8,
+                      borderRadius: "0.5rem",
                       background: "var(--altrex-canvas)",
                     }}
                   >
                     <div
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: "min(100%, 2.25rem)",
+                        height: "2.25rem",
                         borderRadius: "50%",
                         background: "var(--altrex-hover)",
                         color: "var(--altrex-primary)",
                         display: "grid",
                         placeItems: "center",
                         fontWeight: 800,
-                        fontSize: 15,
+                        fontSize: "0.9375rem",
                         flexShrink: 0,
                       }}
                     >
@@ -505,7 +513,7 @@ export function VendorDetail({ id }: VendorDetailProps) {
                     <div style={{ flex: 1 }}>
                       <div
                         style={{
-                          fontSize: 15,
+                          fontSize: "0.9375rem",
                           fontWeight: 700,
                           color: "var(--altrex-text)",
                         }}
@@ -513,7 +521,10 @@ export function VendorDetail({ id }: VendorDetailProps) {
                         {cp.name}
                       </div>
                       <div
-                        style={{ fontSize: 13, color: "var(--altrex-muted)" }}
+                        style={{
+                          fontSize: "0.8125rem",
+                          color: "var(--altrex-muted)",
+                        }}
                       >
                         {[cp.email, cp.phone].filter(Boolean).join(" · ")}
                       </div>
@@ -530,8 +541,8 @@ export function VendorDetail({ id }: VendorDetailProps) {
           <div className="altrex-card">
             <h3
               style={{
-                margin: "0 0 14px",
-                fontSize: 15,
+                margin: "0 0 0.875rem",
+                fontSize: "0.9375rem",
                 fontWeight: 800,
                 color: "var(--altrex-text)",
               }}
@@ -541,13 +552,13 @@ export function VendorDetail({ id }: VendorDetailProps) {
             <div
               style={{
                 borderBottom: "1px solid var(--altrex-line)",
-                paddingBottom: 14,
-                marginBottom: 14,
+                paddingBottom: "0.875rem",
+                marginBottom: "0.875rem",
               }}
             >
               <span
                 style={{
-                  fontSize: 12,
+                  fontSize: "0.75rem",
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
@@ -558,28 +569,39 @@ export function VendorDetail({ id }: VendorDetailProps) {
               </span>
               <div
                 style={{
-                  fontSize: 26,
+                  fontSize: "1.625rem",
                   fontWeight: 800,
                   fontVariantNumeric: "tabular-nums",
                   color:
                     balance < 0
                       ? "var(--altrex-danger-text)"
                       : "var(--altrex-text)",
-                  marginTop: 4,
+                  marginTop: "0.25rem",
                 }}
               >
                 ₹{" "}
                 {balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
               </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.625rem",
+              }}
+            >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+                <span
+                  style={{
+                    fontSize: "0.8125rem",
+                    color: "var(--altrex-muted)",
+                  }}
+                >
                   Address Points
                 </span>
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: "0.875rem",
                     fontWeight: 700,
                     color: "var(--altrex-text)",
                   }}
@@ -588,12 +610,17 @@ export function VendorDetail({ id }: VendorDetailProps) {
                 </span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+                <span
+                  style={{
+                    fontSize: "0.8125rem",
+                    color: "var(--altrex-muted)",
+                  }}
+                >
                   Contact Persons
                 </span>
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: "0.875rem",
                     fontWeight: 700,
                     color: "var(--altrex-text)",
                   }}

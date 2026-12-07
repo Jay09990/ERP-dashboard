@@ -294,7 +294,7 @@ export function MasterListModal<T extends Record<string, any>>({
               <Button
                 variant="outline"
                 onClick={() => handleOpenEdit(row)}
-                style={{ fontSize: "13px", padding: "4px 10px" }}
+                style={{ fontSize: "0.8125rem", padding: "0.25rem 0.625rem" }}
               >
                 <Edit size={13} />
                 Edit
@@ -316,8 +316,8 @@ export function MasterListModal<T extends Record<string, any>>({
                 style={{
                   color: "var(--altrex-danger-text)",
                   borderColor: "rgba(220, 38, 38, 0.2)",
-                  fontSize: "13px",
-                  padding: "4px 10px",
+                  fontSize: "0.8125rem",
+                  padding: "0.25rem 0.625rem",
                 }}
               >
                 <Trash2 size={13} />
@@ -335,14 +335,14 @@ export function MasterListModal<T extends Record<string, any>>({
       <div className="altrex-page-header">
         <div>
           <span className="altrex-eyebrow">{eyebrow}</span>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
             {title}
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             {subtitle}
@@ -350,7 +350,11 @@ export function MasterListModal<T extends Record<string, any>>({
         </div>
         <Button
           onClick={handleOpenAdd}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+          }}
         >
           <Plus size={16} />
           Add Record
@@ -374,7 +378,7 @@ export function MasterListModal<T extends Record<string, any>>({
               setSearch("");
             }
           }}
-          style={{ width: "320px", minWidth: 0 }}
+          style={{ width: "min(100%, 20rem)", minWidth: 0 }}
         />
       </FilterBar>
 
@@ -447,7 +451,7 @@ export function MasterListModal<T extends Record<string, any>>({
             <form onSubmit={handleSubmit}>
               <div
                 className="altrex-dialog-body"
-                style={{ display: "grid", gap: "18px" }}
+                style={{ display: "grid", gap: "1.125rem" }}
               >
                 {fields
                   .filter((f) => !f.editOnly || activeItem)

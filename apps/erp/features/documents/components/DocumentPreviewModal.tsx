@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 
 import { lineText } from "@/features/documents/line-text";
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { Edit, FileText, Printer, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import type { DocumentType } from "./DocumentForm";
 import {
   DOCUMENT_PRINT_CONFIG,
@@ -67,6 +67,8 @@ interface DocumentPreviewModalProps {
   onDelete: () => void;
   inline?: boolean;
 }
+
+const DOCUMENT_SHEET_FONTS = documentSheetFonts();
 
 export function DocumentPreviewModal({
   doc,
@@ -421,9 +423,16 @@ export function DocumentPreviewModal({
       stateRows,
       billingAddress.state_id ?? company.state_id,
     );
-    const code = stateObj.state_code ?? stateObj.code ?? "GJ (24)";
-    const name = stateObj.state_name ?? stateObj.name ?? "Gujarat";
-    return `${name} (${code.replace(/^(GJ|IN-)?/i, "")})`;
+    const name = stateObj.state_name ?? stateObj.name ?? "";
+    // GST state code: digits from the state master, else the GSTIN of
+    // whoever the state came from (the party, or the company as fallback).
+    const gstin =
+      billingAddress.state_id != null ? customerData.gst_no : company.gst_no;
+    const digits =
+      /d{1,2}/.exec(
+        String(stateObj.gst_state_code ?? stateObj.state_code ?? ""),
+      )?.[0] ?? /^d{2}/.exec(String(gstin ?? ""))?.[0];
+    return digits ? `${name} (${digits})`.trim() : name;
   };
 
   const hasDiscountInItems = items.some(
@@ -517,848 +526,473 @@ export function DocumentPreviewModal({
 
   const safeLogo = toSafeImageUrl(company.logo);
 
+  const qtyText = (value: number) =>
+    value.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const pctText = (value: unknown) => String(Number(Number(value).toFixed(2)));
+  const columnCount = isDeliveryChallan ? 4 : hasDiscountInItems ? 10 : 9;
+
+  // Taxes and totals for one line, as the PDF prints them.
+  const lineFigures = (item: any, idx: number) => {
+    const quantity = Number(item.quantity || 0);
+    const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
+    const flatDiscount = Number(item.discount_flat ?? 0);
+    const pctDiscount = Number(item.discount_percent ?? 0);
+    const grossRate =
+      item.total_rate != null ? Number(item.total_rate) : quantity * rate;
+    const discAmt =
+      flatDiscount > 0 ? flatDiscount : grossRate * (pctDiscount / 100);
+    const taxable =
+      item.taxable_value != null
+        ? Number(item.taxable_value)
+        : item.total_rate != null && (flatDiscount > 0 || pctDiscount > 0)
+          ? grossRate - discAmt
+          : item.total_amount != null && item.tax_amount != null
+            ? Number(item.total_amount) - Number(item.tax_amount)
+            : grossRate - discAmt;
+    const unit = lookup(units, item.unit_id);
+    const lineId = item[config.itemIdKey];
+    const itemTaxes = allTaxDetails.filter((tax: any) => {
+      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
+      return String(ref) === String(lineId ?? idx);
+    });
+    const taxName = (tax: any) =>
+      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
+    const cgst = itemTaxes.find((tax: any) => /cgst/i.test(taxName(tax)));
+    const sgst = itemTaxes.find((tax: any) => /sgst/i.test(taxName(tax)));
+    const igst = itemTaxes.find((tax: any) => /igst/i.test(taxName(tax)));
+    const itemTaxSum =
+      itemTaxes.length > 0
+        ? itemTaxes.reduce(
+            (sum: number, t: any) => sum + Number(t.tax_amount || 0),
+            0,
+          )
+        : Number(item.tax_amount || 0);
+    const cgstAmt = cgst
+      ? Number(cgst.tax_amount)
+      : igst
+        ? Number(igst.tax_amount)
+        : itemTaxes.length === 1
+          ? Number(itemTaxes[0].tax_amount)
+          : itemTaxSum > 0 && !sgst
+            ? itemTaxSum / 2
+            : 0;
+    const sgstAmt = sgst
+      ? Number(sgst.tax_amount)
+      : itemTaxes.length > 1
+        ? Number(itemTaxes[1].tax_amount)
+        : itemTaxSum > 0 && !cgst && !igst
+          ? itemTaxSum / 2
+          : 0;
+    return {
+      quantity,
+      rate,
+      pctDiscount,
+      discAmt,
+      taxable,
+      cgstAmt,
+      sgstAmt,
+      cgstPct:
+        cgst?.tax_percent ??
+        (cgstAmt > 0 && taxable > 0 ? (cgstAmt / taxable) * 100 : 9),
+      sgstPct:
+        sgst?.tax_percent ??
+        (sgstAmt > 0 && taxable > 0 ? (sgstAmt / taxable) * 100 : 9),
+      lineTotal:
+        item.total_amount != null
+          ? Number(item.total_amount)
+          : taxable + itemTaxSum,
+      uom: unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
+    };
+  };
+
+  const metaRows: [string, string][] = [
+    [isDeliveryChallan ? "Date:" : "Issue Date:", fmtDate(date)],
+    ...(validUntil
+      ? [
+          [
+            docType === "quotation" || docType === "purchase_order"
+              ? "Valid Until:"
+              : isDeliveryChallan
+                ? "Shipping Date:"
+                : "Due Date:",
+            fmtDate(validUntil),
+          ] as [string, string],
+        ]
+      : []),
+    ["Place of Supply:", placeOfSupply()],
+  ];
+
+  const summaryRows: [string, string][] = [
+    ...(discountValue > 0
+      ? [["Discount", `(-) INR ${money(discountValue)}`] as [string, string]]
+      : []),
+    ["Total Taxable Value", `INR ${money(taxableTotal)}`],
+    ...(roundOff !== 0
+      ? [
+          [
+            "Rounded Off",
+            `${roundOff < 0 ? "(-) " : ""}INR ${money(Math.abs(roundOff))}`,
+          ] as [string, string],
+        ]
+      : []),
+    ["Total Value (in figure)", `INR ${money(total)}`],
+    ["Total Value (in words)", `INR ${words}`],
+  ];
+
+  const partyBlock = (title: string, addr: any) => {
+    const attention =
+      addr.attention_to ?? addr.contact_name ?? primaryContact?.name ?? "";
+    const phone =
+      addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
+    const contactLine = [attention, phone].filter(Boolean).join(" ");
+    return (
+      <div>
+        <div className="sheet-party-title">{title}</div>
+        <div className="sheet-party-name">{customerName}</div>
+        {contactLine && <p>{contactLine}</p>}
+        {addressText(addr) && <p>{addressText(addr)}</p>}
+        {customerData.gst_no && (
+          <p>
+            <b>GSTIN:</b> {customerData.gst_no}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  const ribbon = isApproved
+    ? "Approved"
+    : isConverted || documentMode === "tax_invoice"
+      ? "Converted"
+      : null;
+  const signature = toSafeImageUrl(company.authorized_signature);
+
+  // The sheet sits in a size container and takes its base font size from the
+  // container width; everything inside is in em, so a narrow pane shows the
+  // whole page scaled down, like the PDF, instead of squeezing or clipping it.
   const renderPaperCard = () => (
     <div
       style={{
         width: "100%",
-        maxWidth: "820px",
-        background: "#ffffff",
-        color: "#1e293b",
-        padding: "32px",
-        borderRadius: "4px",
-        boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-        position: "relative",
-        fontSize: "12px",
-        fontFamily: "Arial, sans-serif",
+        maxWidth: "52rem",
+        containerType: "inline-size",
+        alignSelf: "flex-start",
       }}
     >
-      {/* Status Ribbon if Approved or Converted */}
-      {isApproved ? (
-        <div
-          style={{
-            position: "absolute",
-            top: "24px",
-            left: "-32px",
-            background: "#10b981",
-            color: "#ffffff",
-            fontSize: "11px",
-            fontWeight: 800,
-            textTransform: "uppercase",
-            padding: "4px 36px",
-            transform: "rotate(-45deg)",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-            letterSpacing: "1px",
-          }}
-        >
-          Approved
-        </div>
-      ) : isConverted || documentMode === "tax_invoice" ? (
-        <div
-          style={{
-            position: "absolute",
-            top: "24px",
-            left: "-32px",
-            background: "#10b981",
-            color: "#ffffff",
-            fontSize: "11px",
-            fontWeight: 800,
-            textTransform: "uppercase",
-            padding: "4px 36px",
-            transform: "rotate(-45deg)",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-            letterSpacing: "1px",
-          }}
-        >
-          Converted
-        </div>
-      ) : null}
-
-      {/* Header Section */}
       <div
+        className="doc-sheet"
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: "20px",
+          position: "relative",
+          fontSize: "clamp(5px, calc(100cqi / 72), 11px)",
+          padding: "2.3em",
+          borderRadius: "0.25rem",
+          boxShadow: "0 0.6rem 1.9rem rgba(0, 0, 0, 0.2)",
+          overflow: "hidden",
         }}
       >
-        <div style={{ maxWidth: "56%" }}>
-          {toSafeImageUrl(company.logo) && (
-            <img
-              src={toSafeImageUrl(company.logo)!}
-              alt="Company Logo"
-              style={{
-                maxHeight: "55px",
-                maxWidth: "200px",
-                objectFit: "contain",
-                marginBottom: "6px",
-              }}
-            />
-          )}
+        <style>{DOCUMENT_SHEET_FONTS + DOCUMENT_SHEET_CSS}</style>
+        {ribbon && (
           <div
             style={{
-              fontSize: "18px",
-              fontWeight: 800,
-              color: "#0f172a",
-              marginBottom: "3px",
-            }}
-          >
-            {company.company_name ?? "Teton Projects PVT LTD"}
-          </div>
-          <p style={{ margin: "2px 0", color: "#475569" }}>
-            {companyAddressText() ||
-              "Plot 88, GIDC Industrial Estate, Vatva Phase IV, Ahmedabad, Gujarat, 400057, India"}
-          </p>
-          <p style={{ margin: "2px 0", color: "#475569" }}>
-            +{company.phone ?? "9109811223344"}
-          </p>
-          <p style={{ margin: "2px 0", color: "#475569" }}>
-            {company.email ?? "sales@bharatsteel.in"}
-          </p>
-          <p style={{ margin: "2px 0", color: "#475569" }}>
-            <strong>GSTIN:</strong> {company.gst_no ?? "2TAAACA123411Z5"}{" "}
-            <span>
-              &nbsp;<strong>Website:</strong>{" "}
-              {company.website ?? "https://tetonmep.com/"}
-            </span>
-          </p>
-          <p style={{ margin: "2px 0", color: "#475569" }}>
-            <strong>Contact Name:</strong>{" "}
-            {company.contact_name ?? "Ramesh Gupta"}
-          </p>
-        </div>
-
-        <div style={{ width: "40%", textAlign: "right" }}>
-          <div
-            style={{
-              fontSize: "20px",
-              fontWeight: 800,
-              color: "#0f172a",
-              letterSpacing: "0.5px",
-            }}
-          >
-            {docType === "sales_invoice" || docType === "proforma"
-              ? documentMode === "proforma"
-                ? "PROFORMA"
-                : "TAX INVOICE"
-              : config.label}
-          </div>
-          <div
-            style={{
-              fontSize: "15px",
+              position: "absolute",
+              top: "0.9em",
+              left: "-3.4em",
+              padding: "0.25em 3.2em",
+              background: "#10b981",
+              color: "#ffffff",
+              fontSize: "0.8em",
               fontWeight: 700,
-              color: "#334155",
-              marginBottom: "10px",
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              transform: "rotate(-45deg)",
+              boxShadow: "0 0.125rem 0.25rem rgba(0,0,0,0.2)",
             }}
           >
-            {docRefNo}
+            {ribbon}
+          </div>
+        )}
+
+        <header className="sheet-header">
+          <div>
+            {safeLogo && <img className="sheet-logo" src={safeLogo} alt="" />}
+            <div className="sheet-company">{company.company_name ?? ""}</div>
+            {companyAddressText() && <p>{companyAddressText()}</p>}
+            {company.phone && (
+              <p>+91{String(company.phone).replace(/^(\+91|91)/, "")}</p>
+            )}
+            {company.email && <p>{company.email}</p>}
+            {(company.gst_no || company.website) && (
+              <p>
+                {company.gst_no && (
+                  <>
+                    <b>GSTIN:</b> {company.gst_no}{" "}
+                  </>
+                )}
+                {company.website && (
+                  <>
+                    <b>Website:</b> {company.website}
+                  </>
+                )}
+              </p>
+            )}
+            {company.contact_name && (
+              <p>
+                <b>Contact Name:</b> {company.contact_name}
+              </p>
+            )}
           </div>
 
-          {!isDeliveryChallan && (
-            <div
-              style={{
-                backgroundColor: "#2b5b84",
-                color: "#ffffff",
-                padding: "8px 14px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                borderRadius: "3px",
-                marginBottom: "10px",
-              }}
-            >
-              <span style={{ fontSize: "13px", fontWeight: 600 }}>
-                {isCreditNote ? "Credits Available:" : "Amount Due:"}
+          <div>
+            {(docType === "sales_invoice" ||
+              docType === "purchase_invoice") && (
+              <div className="sheet-copy">Original Copy</div>
+            )}
+            <div className="sheet-title">
+              <span>
+                {docType === "sales_invoice" || docType === "proforma"
+                  ? documentMode === "proforma"
+                    ? "PROFORMA"
+                    : "TAX INVOICE"
+                  : config.label}
               </span>
-              <span style={{ fontSize: "16px", fontWeight: 800 }}>
-                INR {money(total)}
-              </span>
+              <span>{docRefNo}</span>
             </div>
-          )}
-
-          <div
-            style={{ fontSize: "11.5px", color: "#334155", lineHeight: 1.6 }}
-          >
-            <div>
-              <strong>Issue Date:</strong> &nbsp;&nbsp; {fmtDate(date)}
-            </div>
-            {validUntil && (
-              <div>
-                <strong>
-                  {docType === "quotation" || docType === "purchase_order"
-                    ? "Valid Until:"
-                    : isDeliveryChallan
-                      ? "Shipping Date:"
-                      : "Due Date:"}
-                </strong>{" "}
-                &nbsp;&nbsp; {fmtDate(validUntil)}
+            {!isDeliveryChallan && (
+              <div className="sheet-amount">
+                <span>
+                  {isCreditNote ? "Credits Available:" : "Amount Due:"}
+                </span>
+                <span>INR {money(total)}</span>
               </div>
             )}
-            <div>
-              <strong>Place of Supply:</strong> &nbsp;&nbsp; {placeOfSupply()}
+            <div className="sheet-meta">
+              {metaRows.map(([label, value]) => (
+                <Fragment key={label}>
+                  <span>{label}</span>
+                  <span>{value}</span>
+                </Fragment>
+              ))}
             </div>
           </div>
-        </div>
-      </div>
+        </header>
 
-      {/* Party Details Grid */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: fluidColumns(2, 20),
-          gap: "20px",
-          marginBottom: "20px",
-          background: "#f8fafc",
-          padding: "14px",
-          borderRadius: "6px",
-          border: "1px solid #e2e8f0",
-        }}
-      >
-        <div>
-          <div
-            style={{
-              fontSize: "12px",
-              fontWeight: 700,
-              color: "#1e293b",
-              marginBottom: "4px",
-            }}
-          >
-            {docType === "quotation"
+        <div className="sheet-parties">
+          {partyBlock(
+            docType === "quotation"
               ? "Quote To"
               : isVendorDoc
                 ? "Vendor"
-                : "Bill To"}
-          </div>
-          <div
-            style={{ fontSize: "13.5px", fontWeight: 700, color: "#0f172a" }}
-          >
-            {customerName}
-          </div>
-          {primaryContact?.name && (
-            <p style={{ margin: "2px 0", color: "#475569" }}>
-              {primaryContact.name}
-            </p>
+                : "Bill To",
+            billingAddress,
           )}
-          {addressText(billingAddress) ? (
-            <p style={{ margin: "2px 0", color: "#475569" }}>
-              {addressText(billingAddress)}
-            </p>
-          ) : null}
-          {customerData.phone && (
-            <p style={{ margin: "2px 0", color: "#475569" }}>
-              Ph: {customerData.phone}
-            </p>
-          )}
-          {customerData.gst_no && (
-            <p style={{ margin: "2px 0", color: "#475569" }}>
-              <strong>GSTIN:</strong> {customerData.gst_no}
-            </p>
-          )}
+          {partyBlock("Ship To", shippingAddress)}
         </div>
 
-        <div>
-          <div
-            style={{
-              fontSize: "12px",
-              fontWeight: 700,
-              color: "#1e293b",
-              marginBottom: "4px",
-            }}
-          >
-            Ship To
-          </div>
-          <div
-            style={{ fontSize: "13.5px", fontWeight: 700, color: "#0f172a" }}
-          >
-            {customerName}
-          </div>
-          {addressText(shippingAddress) ? (
-            <p style={{ margin: "2px 0", color: "#475569" }}>
-              {addressText(shippingAddress)}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Items Table matching official PDF output */}
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          marginBottom: "20px",
-          fontSize: "11px",
-        }}
-      >
-        <thead>
-          <tr
-            style={{ background: "#2b5b84", color: "#ffffff", fontWeight: 700 }}
-          >
-            <th
-              style={{
-                padding: "7px 4px",
-                border: "1px solid #2b5b84",
-                textAlign: "center",
-                width: "4%",
-              }}
-            >
-              S.NO
-            </th>
-            <th
-              style={{
-                padding: "7px 6px",
-                border: "1px solid #2b5b84",
-                textAlign: "left",
-              }}
-            >
-              ITEM DESCRIPTION
-            </th>
-            <th
-              style={{
-                padding: "7px 4px",
-                border: "1px solid #2b5b84",
-                textAlign: "center",
-                width: "9%",
-              }}
-            >
-              HSN/SAC
-            </th>
-            <th
-              style={{
-                padding: "7px 4px",
-                border: "1px solid #2b5b84",
-                textAlign: "center",
-                width: "9%",
-              }}
-            >
-              QTY UOM
-            </th>
-            {!isDeliveryChallan && (
-              <>
-                <th
-                  style={{
-                    padding: "7px 4px",
-                    border: "1px solid #2b5b84",
-                    textAlign: "right",
-                    width: "10%",
-                  }}
-                >
-                  PRICE (INR)
-                </th>
-                {hasDiscountInItems && (
-                  <th
-                    style={{
-                      padding: "7px 4px",
-                      border: "1px solid #2b5b84",
-                      textAlign: "right",
-                      width: "10%",
-                    }}
-                  >
-                    DISCOUNT (INR)
+        <table className="sheet-lines">
+          <thead>
+            <tr>
+              <th className="center" style={{ width: "5%" }}>
+                S.No
+              </th>
+              <th className="left">
+                Item
+                <br />
+                Description
+              </th>
+              <th className="center" style={{ width: "9%" }}>
+                HSN/SAC
+              </th>
+              <th style={{ width: "8%" }}>
+                Qty<small>UoM</small>
+              </th>
+              {!isDeliveryChallan && (
+                <>
+                  <th style={{ width: "10%" }}>
+                    Price<small>(INR)</small>
                   </th>
-                )}
-                <th
-                  style={{
-                    padding: "7px 4px",
-                    border: "1px solid #2b5b84",
-                    textAlign: "right",
-                    width: "11%",
-                  }}
-                >
-                  TAXABLE VALUE (INR)
-                </th>
-                <th
-                  style={{
-                    padding: "7px 4px",
-                    border: "1px solid #2b5b84",
-                    textAlign: "right",
-                    width: "10%",
-                  }}
-                >
-                  CGST (INR)
-                </th>
-                <th
-                  style={{
-                    padding: "7px 4px",
-                    border: "1px solid #2b5b84",
-                    textAlign: "right",
-                    width: "10%",
-                  }}
-                >
-                  SGST (INR)
-                </th>
-                <th
-                  style={{
-                    padding: "7px 4px",
-                    border: "1px solid #2b5b84",
-                    textAlign: "right",
-                    width: "12%",
-                  }}
-                >
-                  AMOUNT (INR)
-                </th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td
-                colSpan={isDeliveryChallan ? 4 : hasDiscountInItems ? 10 : 9}
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-                style={{
-                  padding: "24px",
-                  textAlign: "center",
-                  color: "#64748b",
-                }}
-              >
-                <span className="altrex-spinner" aria-hidden="true" /> Loading
-                document preview details...
-              </td>
+                  {hasDiscountInItems && (
+                    <th style={{ width: "9%" }}>
+                      Discount<small>(INR)</small>
+                    </th>
+                  )}
+                  <th style={{ width: "12%" }}>
+                    Taxable Value<small>(INR)</small>
+                  </th>
+                  <th style={{ width: "8.5%" }}>
+                    CGST<small>(INR)</small>
+                  </th>
+                  <th style={{ width: "8.5%" }}>
+                    SGST<small>(INR)</small>
+                  </th>
+                  <th style={{ width: hasDiscountInItems ? "9%" : "14%" }}>
+                    Amount<small>(INR)</small>
+                  </th>
+                </>
+              )}
             </tr>
-          ) : items.length === 0 ? (
-            <tr>
-              <td
-                colSpan={isDeliveryChallan ? 4 : hasDiscountInItems ? 10 : 9}
-                style={{
-                  padding: "24px",
-                  textAlign: "center",
-                  color: "#64748b",
-                }}
-              >
-                No items in document.
-              </td>
-            </tr>
-          ) : (
-            items.map((item: any, idx: number) => {
-              const quantity = Number(item.quantity || 0);
-              const rate = Number(
-                item.unit_rate ?? item.sales_rate ?? item.rate ?? 0,
-              );
-              const flatDiscount = Number(item.discount_flat ?? 0);
-              const pctDiscount = Number(item.discount_percent ?? 0);
-              const grossRate =
-                item.total_rate != null
-                  ? Number(item.total_rate)
-                  : quantity * rate;
-              const discAmt =
-                flatDiscount > 0
-                  ? flatDiscount
-                  : grossRate * (pctDiscount / 100);
-              const taxable =
-                item.taxable_value != null
-                  ? Number(item.taxable_value)
-                  : item.total_rate != null &&
-                      (flatDiscount > 0 || pctDiscount > 0)
-                    ? grossRate - discAmt
-                    : item.total_amount != null && item.tax_amount != null
-                      ? Number(item.total_amount) - Number(item.tax_amount)
-                      : grossRate - discAmt;
-
-              const unit = lookup(units, item.unit_id);
-              const lineId = item[config.itemIdKey];
-              const itemTaxes = allTaxDetails.filter((tax: any) => {
-                const ref =
-                  tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
-                return String(ref) === String(lineId ?? idx);
-              });
-              const taxName = (tax: any) =>
-                tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
-              const cgst = itemTaxes.find((tax: any) =>
-                /cgst/i.test(taxName(tax)),
-              );
-              const sgst = itemTaxes.find((tax: any) =>
-                /sgst/i.test(taxName(tax)),
-              );
-              const igst = itemTaxes.find((tax: any) =>
-                /igst/i.test(taxName(tax)),
-              );
-              const itemTaxSum =
-                itemTaxes.length > 0
-                  ? itemTaxes.reduce(
-                      (sum: number, t: any) => sum + Number(t.tax_amount || 0),
-                      0,
-                    )
-                  : Number(item.tax_amount || 0);
-
-              const cgstAmt = cgst
-                ? Number(cgst.tax_amount)
-                : igst
-                  ? Number(igst.tax_amount)
-                  : itemTaxes.length === 1
-                    ? Number(itemTaxes[0].tax_amount)
-                    : itemTaxSum > 0 && !sgst
-                      ? itemTaxSum / 2
-                      : 0;
-              const sgstAmt = sgst
-                ? Number(sgst.tax_amount)
-                : itemTaxes.length > 1
-                  ? Number(itemTaxes[1].tax_amount)
-                  : itemTaxSum > 0 && !cgst && !igst
-                    ? itemTaxSum / 2
-                    : 0;
-
-              const cgstPctVal =
-                cgst?.tax_percent ??
-                (cgstAmt > 0 && taxable > 0 ? (cgstAmt / taxable) * 100 : 9);
-              const sgstPctVal =
-                sgst?.tax_percent ??
-                (sgstAmt > 0 && taxable > 0 ? (sgstAmt / taxable) * 100 : 9);
-
-              const lineTotal =
-                item.total_amount != null
-                  ? Number(item.total_amount)
-                  : taxable + itemTaxSum;
-              const uomStr =
-                unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS";
-
-              if (isDeliveryChallan) {
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <tr className="line">
+                <td
+                  colSpan={columnCount}
+                  className="empty"
+                  role="status"
+                  aria-live="polite"
+                  aria-busy="true"
+                >
+                  <span className="altrex-spinner" aria-hidden="true" /> Loading
+                  document preview details...
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr className="line">
+                <td colSpan={columnCount} className="empty">
+                  No items in document.
+                </td>
+              </tr>
+            ) : (
+              items.map((item: any, idx: number) => {
+                const f = lineFigures(item, idx);
+                const { title, note } = lineText(item);
                 return (
-                  <tr key={idx} style={{ borderBottom: "1px solid #cbd5e1" }}>
-                    <td
-                      style={{
-                        padding: "6px 4px",
-                        textAlign: "center",
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      {idx + 1}
+                  <tr key={idx} className="line">
+                    <td className="sno">{idx + 1}</td>
+                    <td>
+                      <div className="item-name">{title}</div>
+                      {note && <div className="item-desc">{note}</div>}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 6px",
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      <strong>{lineText(item).title}</strong>
-                      {lineText(item).note && (
-                        <div
-                          style={{
-                            color: "#475569",
-                            fontSize: "10.5px",
-                            whiteSpace: "pre-line",
-                          }}
-                        >
-                          {lineText(item).note}
-                        </div>
-                      )}
+                    <td className="num">
+                      <b>{item.hsn_code ?? ""}</b>
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 4px",
-                        textAlign: "center",
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      {item.hsn_code || "—"}
+                    <td className="num">
+                      <b>{qtyText(f.quantity)}</b>
+                      <div className="sub strong">{f.uom}</div>
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 4px",
-                        textAlign: "center",
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      <strong>{quantity.toFixed(2)}</strong>
-                      <br />
-                      <span style={{ fontSize: "10px", color: "#64748b" }}>
-                        {uomStr}
-                      </span>
-                    </td>
+                    {!isDeliveryChallan && (
+                      <>
+                        <td className="num">
+                          <b>{money(f.rate)}</b>
+                        </td>
+                        {hasDiscountInItems && (
+                          <td className="num">
+                            <b>{money(f.discAmt)}</b>
+                            {f.pctDiscount > 0 && (
+                              <div className="sub">
+                                {pctText(f.pctDiscount)}%
+                              </div>
+                            )}
+                          </td>
+                        )}
+                        <td className="num">
+                          <b>{money(f.taxable)}</b>
+                        </td>
+                        <td className="num">
+                          <b>{money(f.cgstAmt)}</b>
+                          <div className="sub">{pctText(f.cgstPct)}%</div>
+                        </td>
+                        <td className="num">
+                          <b>{money(f.sgstAmt)}</b>
+                          <div className="sub">{pctText(f.sgstPct)}%</div>
+                        </td>
+                        <td className="num">
+                          <b>{money(f.lineTotal)}</b>
+                        </td>
+                      </>
+                    )}
                   </tr>
                 );
-              }
-
-              return (
-                <tr key={idx} style={{ borderBottom: "1px solid #cbd5e1" }}>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "center",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {idx + 1}
+              })
+            )}
+            {!isDeliveryChallan && (
+              <>
+                <tr>
+                  <td className="bank" colSpan={2} rowSpan={2}>
+                    <div>
+                      <b>Bank Name:</b>{" "}
+                      <span>
+                        {bank.bank_name ??
+                          company.bank_name ??
+                          company.bank ??
+                          ""}
+                      </span>
+                    </div>
+                    <div>
+                      <b>Account Number:</b>{" "}
+                      <span>
+                        {company.account_no ?? company.account_number ?? ""}
+                      </span>
+                    </div>
+                    <div>
+                      <b>Branch Name:</b>{" "}
+                      <span>{company.branch_name ?? company.branch ?? ""}</span>
+                    </div>
+                    <div>
+                      <b>IFSC Code:</b>{" "}
+                      <span>{company.ifsc_code ?? bank.ifsc_code ?? ""}</span>
+                    </div>
                   </td>
                   <td
-                    style={{ padding: "6px 6px", border: "1px solid #cbd5e1" }}
+                    className="total-label"
+                    colSpan={hasDiscountInItems ? 4 : 3}
                   >
-                    <strong>{lineText(item).title}</strong>
-                    {lineText(item).note && (
-                      <div
-                        style={{
-                          color: "#475569",
-                          fontSize: "10.5px",
-                          whiteSpace: "pre-line",
-                        }}
-                      >
-                        {lineText(item).note}
-                      </div>
-                    )}
+                    Total {cgstTotal || sgstTotal || igstTotal ? "@18%" : ""}
                   </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "center",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {item.hsn_code || "—"}
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "center",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {quantity.toLocaleString("en-IN", {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 2,
-                    })}
-                    <br />
-                    <span style={{ fontSize: "10px", color: "#64748b" }}>
-                      {uomStr}
-                    </span>
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "right",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {money(rate)}
-                  </td>
-                  {hasDiscountInItems && (
-                    <td
-                      style={{
-                        padding: "6px 4px",
-                        textAlign: "right",
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      {money(discAmt)}
-                      {pctDiscount > 0 && (
-                        <span style={{ fontSize: "10px", color: "#64748b" }}>
-                          <br />
-                          {pctDiscount}%
-                        </span>
-                      )}
-                    </td>
-                  )}
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "right",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {money(taxable)}
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "right",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {money(cgstAmt)}
-                    <br />
-                    <span style={{ fontSize: "10px", color: "#64748b" }}>
-                      {cgstPctVal}%
-                    </span>
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "right",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    {money(sgstAmt)}
-                    <br />
-                    <span style={{ fontSize: "10px", color: "#64748b" }}>
-                      {sgstPctVal}%
-                    </span>
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 4px",
-                      textAlign: "right",
-                      border: "1px solid #cbd5e1",
-                      fontWeight: 700,
-                    }}
-                  >
-                    {money(lineTotal)}
+                  <td className="total-value">{money(taxableTotal)}</td>
+                  <td className="total-value">{money(cgstTotal)}</td>
+                  <td className="total-value">{money(sgstTotal)}</td>
+                  <td className="total-value">{money(total)}</td>
+                </tr>
+                <tr>
+                  <td className="summary" colSpan={columnCount - 2}>
+                    <div className="sum">
+                      {summaryRows.map(([label, value]) => (
+                        <Fragment key={label}>
+                          <span>{label}</span>
+                          <span>{value}</span>
+                        </Fragment>
+                      ))}
+                    </div>
                   </td>
                 </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-
-      {/* Bottom Summary Section */}
-      {!isDeliveryChallan && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: "16px",
-          }}
-        >
-          {/* Bank Details */}
-          <div
-            style={{ fontSize: "11.5px", color: "#334155", lineHeight: 1.6 }}
-          >
-            <div>
-              <strong>Bank Name:</strong>{" "}
-              {bank.bank_name ??
-                company.bank_name ??
-                company.bank ??
-                "HDFC Bank"}
-            </div>
-            <div>
-              <strong>Account Number:</strong>{" "}
-              {company.account_no ?? company.account_number ?? "50200012345678"}
-            </div>
-            <div>
-              <strong>Branch Name:</strong>{" "}
-              {company.branch_name ??
-                company.branch ??
-                "Vile Parle East, Mumbai"}
-            </div>
-            <div>
-              <strong>IFSC Code:</strong>{" "}
-              {company.ifsc_code ?? bank.ifsc_code ?? "HDFC0001234"}
-            </div>
-          </div>
-
-          {/* Financial Totals Box */}
-          <div
-            style={{
-              textAlign: "right",
-              fontSize: "12px",
-              lineHeight: 1.7,
-              minWidth: "320px",
-            }}
-          >
-            {discountValue > 0 && (
-              <div>
-                <strong>Discount:</strong> &nbsp;&nbsp; (-) INR{" "}
-                {money(discountValue)}
-              </div>
+              </>
             )}
-            <div>
-              <strong>Total Taxable Value:</strong> &nbsp;&nbsp; INR{" "}
-              {money(taxableTotal)}
-            </div>
-            <div>
-              <strong>Total Tax Amount:</strong> &nbsp;&nbsp; INR{" "}
-              {money(totalTaxAmount)}
-            </div>
-            {roundOff !== 0 && (
-              <div>
-                <strong>Rounded Off:</strong> &nbsp;&nbsp;{" "}
-                {roundOff < 0 ? "(-)" : ""} INR {money(Math.abs(roundOff))}
+          </tbody>
+        </table>
+
+        <div className="sheet-bottom">
+          {isCreditNote ? (
+            <div className="sigs">
+              <div className="sig">
+                <div className="sig-line">Provider Signature</div>
               </div>
-            )}
-            <div
-              style={{
-                fontSize: "13.5px",
-                fontWeight: 800,
-                color: "#0f172a",
-                marginTop: "4px",
-              }}
-            >
-              Total Value (in figure): &nbsp;&nbsp; INR {money(total)}
+              <div className="sig">
+                <div className="sig-line">Receiver Signature</div>
+              </div>
             </div>
-            <div
-              style={{ fontSize: "11.5px", fontWeight: 700, color: "#334155" }}
-            >
-              Total Value (in words): &nbsp;&nbsp; INR {words}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Terms & Conditions */}
-      {hasTerms && (
-        <div
-          style={{
-            marginTop: "24px",
-            borderTop: "1px solid #e2e8f0",
-            paddingTop: "12px",
-          }}
-        >
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: "12px",
-              color: "#1e293b",
-              marginBottom: "4px",
-            }}
-          >
-            Terms &amp; Conditions
-          </div>
-          {terms.map((term: string, i: number) => (
-            <div key={i} style={{ fontSize: "11px", color: "#475569" }}>
-              {i + 1}. {term}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Provider Signature */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: isCreditNote ? "space-between" : "flex-end",
-          marginTop: "40px",
-          paddingTop: "12px",
-          borderTop: "1px solid #e2e8f0",
-        }}
-      >
-        {isCreditNote && (
-          <div style={{ textAlign: "left", width: "200px" }}>
-            <div
-              style={{
-                borderTop: "1px solid #cbd5e1",
-                paddingTop: "4px",
-                fontWeight: 700,
-                fontSize: "12px",
-              }}
-            >
-              Provider Signature
-            </div>
-          </div>
-        )}
-        <div style={{ textAlign: "right", width: "200px" }}>
-          {toSafeImageUrl(company.authorized_signature) && (
-            <img
-              src={toSafeImageUrl(company.authorized_signature)!}
-              alt="Authorized Signature"
-              style={{
-                maxHeight: "45px",
-                objectFit: "contain",
-                marginBottom: "4px",
-                display: "block",
-                marginLeft: "auto",
-              }}
-            />
+          ) : (
+            <>
+              <div className="terms">
+                <div className="terms-title">Terms &amp; Conditions</div>
+                {hasTerms ? (
+                  terms.map((term: string, i: number) => (
+                    <p key={i}>
+                      {i + 1}. {term.replace(/^\d+[.)]\s*/, "")}
+                    </p>
+                  ))
+                ) : (
+                  <p>Payment within 7 Days.</p>
+                )}
+              </div>
+              <div className="sig">
+                {signature && <img src={signature} alt="" />}
+                <div className="sig-line">Provider Signature</div>
+              </div>
+            </>
           )}
-          <div
-            style={{
-              borderTop: "1px solid #cbd5e1",
-              paddingTop: "4px",
-              fontWeight: 700,
-              fontSize: "12px",
-            }}
-          >
-            {isCreditNote ? "Receiver Signature" : "Provider Signature"}
-          </div>
         </div>
       </div>
     </div>

@@ -226,7 +226,7 @@ export function AdjustmentFormDrawer({
             backgroundColor: "var(--altrex-bg-card, #ffffff)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #e2e8f0)",
-            maxWidth: "960px",
+            maxWidth: "60rem",
             width: "95%",
           }}
         >
@@ -258,13 +258,13 @@ export function AdjustmentFormDrawer({
             </button>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} className="form-lines-host">
             <div
               className="altrex-dialog-body"
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "16px",
+                gap: "1rem",
                 maxHeight: "80vh",
                 overflowY: "auto",
                 overflowX: "hidden",
@@ -273,8 +273,9 @@ export function AdjustmentFormDrawer({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "12px",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))",
+                  gap: "0.75rem",
                 }}
               >
                 <label className="altrex-field">
@@ -282,7 +283,7 @@ export function AdjustmentFormDrawer({
                     style={{
                       fontWeight: 600,
                       color: "var(--altrex-text, #0f172a)",
-                      marginBottom: "4px",
+                      marginBottom: "0.25rem",
                       display: "block",
                     }}
                   >
@@ -296,8 +297,8 @@ export function AdjustmentFormDrawer({
                     required
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
+                      padding: "0.5rem 0.75rem",
+                      borderRadius: "0.375rem",
                       border: "1px solid var(--altrex-border, #cbd5e1)",
                       backgroundColor: "var(--altrex-bg, #ffffff)",
                       color: "var(--altrex-text, #0f172a)",
@@ -310,7 +311,7 @@ export function AdjustmentFormDrawer({
                     style={{
                       fontWeight: 600,
                       color: "var(--altrex-text, #0f172a)",
-                      marginBottom: "4px",
+                      marginBottom: "0.25rem",
                       display: "block",
                     }}
                   >
@@ -323,8 +324,8 @@ export function AdjustmentFormDrawer({
                     required
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
+                      padding: "0.5rem 0.75rem",
+                      borderRadius: "0.375rem",
                       border: "1px solid var(--altrex-border, #cbd5e1)",
                       backgroundColor: "var(--altrex-bg, #ffffff)",
                       color: "var(--altrex-text, #0f172a)",
@@ -349,7 +350,7 @@ export function AdjustmentFormDrawer({
                     style={{
                       fontWeight: 600,
                       color: "var(--altrex-text, #0f172a)",
-                      marginBottom: "4px",
+                      marginBottom: "0.25rem",
                       display: "block",
                     }}
                   >
@@ -362,8 +363,8 @@ export function AdjustmentFormDrawer({
                     onChange={(e) => setReason(e.target.value)}
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
+                      padding: "0.5rem 0.75rem",
+                      borderRadius: "0.375rem",
                       border: "1px solid var(--altrex-border, #cbd5e1)",
                       backgroundColor: "var(--altrex-bg, #ffffff)",
                       color: "var(--altrex-text, #0f172a)",
@@ -379,19 +380,21 @@ export function AdjustmentFormDrawer({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    marginBottom: "8px",
+                    marginBottom: "0.5rem",
                   }}
                 >
                   <span
                     style={{
                       fontWeight: 600,
                       color: "var(--altrex-text, #0f172a)",
-                      fontSize: "15px",
+                      fontSize: "0.9375rem",
                     }}
                   >
                     Adjusted Items *
                   </span>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <div
+                    style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+                  >
                     <Button
                       type="button"
                       variant="outline"
@@ -399,9 +402,9 @@ export function AdjustmentFormDrawer({
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
-                        gap: "4px",
-                        fontSize: "13px",
-                        padding: "4px 8px",
+                        gap: "0.25rem",
+                        fontSize: "0.8125rem",
+                        padding: "0.25rem 0.5rem",
                       }}
                     >
                       <PackagePlus size={14} /> Create new item
@@ -413,9 +416,9 @@ export function AdjustmentFormDrawer({
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
-                        gap: "4px",
-                        fontSize: "13px",
-                        padding: "4px 8px",
+                        gap: "0.25rem",
+                        fontSize: "0.8125rem",
+                        padding: "0.25rem 0.5rem",
                       }}
                     >
                       <Plus size={14} /> Add Line Item
@@ -425,13 +428,14 @@ export function AdjustmentFormDrawer({
 
                 <div style={{ width: "100%", overflowX: "auto" }}>
                   <table
+                    className="form-lines"
                     style={{
                       width: "100%",
                       tableLayout: "fixed",
                       borderCollapse: "collapse",
                       border: "1px solid var(--altrex-border, #e2e8f0)",
-                      borderRadius: "6px",
-                      fontSize: "14px",
+                      borderRadius: "0.375rem",
+                      fontSize: "0.875rem",
                     }}
                   >
                     <thead>
@@ -444,7 +448,7 @@ export function AdjustmentFormDrawer({
                       >
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "left",
                             color: "var(--altrex-text, #0f172a)",
                             width: "32%",
@@ -454,7 +458,7 @@ export function AdjustmentFormDrawer({
                         </th>
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "left",
                             color: "var(--altrex-text, #0f172a)",
                             width: "20%",
@@ -464,7 +468,7 @@ export function AdjustmentFormDrawer({
                         </th>
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "left",
                             color: "var(--altrex-text, #0f172a)",
                             width: "18%",
@@ -474,7 +478,7 @@ export function AdjustmentFormDrawer({
                         </th>
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "left",
                             color: "var(--altrex-text, #0f172a)",
                             width: "13%",
@@ -484,7 +488,7 @@ export function AdjustmentFormDrawer({
                         </th>
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "left",
                             color: "var(--altrex-text, #0f172a)",
                             width: "11%",
@@ -494,7 +498,7 @@ export function AdjustmentFormDrawer({
                         </th>
                         <th
                           style={{
-                            padding: "8px",
+                            padding: "0.5rem",
                             textAlign: "center",
                             color: "var(--altrex-text, #0f172a)",
                             width: "6%",
@@ -516,7 +520,10 @@ export function AdjustmentFormDrawer({
                                 "1px solid var(--altrex-border, #e2e8f0)",
                             }}
                           >
-                            <td style={{ padding: "6px" }}>
+                            <td
+                              data-label="Item"
+                              style={{ padding: "0.375rem" }}
+                            >
                               <select
                                 className="altrex-input"
                                 value={row.item_id}
@@ -532,7 +539,7 @@ export function AdjustmentFormDrawer({
                                   width: "100%",
                                   minWidth: 0,
                                   boxSizing: "border-box",
-                                  padding: "6px 8px",
+                                  padding: "0.375rem 0.5rem",
                                   backgroundColor: "var(--altrex-bg, #ffffff)",
                                   color: "var(--altrex-text, #0f172a)",
                                   borderColor: "var(--altrex-border, #cbd5e1)",
@@ -556,7 +563,10 @@ export function AdjustmentFormDrawer({
                                 })}
                               </select>
                             </td>
-                            <td style={{ padding: "6px" }}>
+                            <td
+                              data-label="Batch (Optional)"
+                              style={{ padding: "0.375rem" }}
+                            >
                               <select
                                 className="altrex-input"
                                 value={row.batch_id || ""}
@@ -571,7 +581,7 @@ export function AdjustmentFormDrawer({
                                   width: "100%",
                                   minWidth: 0,
                                   boxSizing: "border-box",
-                                  padding: "6px 8px",
+                                  padding: "0.375rem 0.5rem",
                                   backgroundColor: "var(--altrex-bg, #ffffff)",
                                   color: "var(--altrex-text, #0f172a)",
                                   borderColor: "var(--altrex-border, #cbd5e1)",
@@ -588,7 +598,10 @@ export function AdjustmentFormDrawer({
                                 })}
                               </select>
                             </td>
-                            <td style={{ padding: "6px" }}>
+                            <td
+                              data-label="Adjustment Type"
+                              style={{ padding: "0.375rem" }}
+                            >
                               <select
                                 className="altrex-input"
                                 value={row.adjustment_type}
@@ -603,7 +616,7 @@ export function AdjustmentFormDrawer({
                                   width: "100%",
                                   minWidth: 0,
                                   boxSizing: "border-box",
-                                  padding: "6px 8px",
+                                  padding: "0.375rem 0.5rem",
                                   color:
                                     row.adjustment_type === "increase"
                                       ? "#10b981"
@@ -617,7 +630,10 @@ export function AdjustmentFormDrawer({
                                 <option value="decrease">- Decrease</option>
                               </select>
                             </td>
-                            <td style={{ padding: "6px" }}>
+                            <td
+                              data-label="Quantity"
+                              style={{ padding: "0.375rem" }}
+                            >
                               <input
                                 type="number"
                                 step="any"
@@ -636,14 +652,17 @@ export function AdjustmentFormDrawer({
                                   width: "100%",
                                   minWidth: 0,
                                   boxSizing: "border-box",
-                                  padding: "6px 8px",
+                                  padding: "0.375rem 0.5rem",
                                   backgroundColor: "var(--altrex-bg, #ffffff)",
                                   color: "var(--altrex-text, #0f172a)",
                                   borderColor: "var(--altrex-border, #cbd5e1)",
                                 }}
                               />
                             </td>
-                            <td style={{ padding: "6px" }}>
+                            <td
+                              data-label="Unit"
+                              style={{ padding: "0.375rem" }}
+                            >
                               <select
                                 className="altrex-input"
                                 value={row.unit_id || ""}
@@ -658,7 +677,7 @@ export function AdjustmentFormDrawer({
                                   width: "100%",
                                   minWidth: 0,
                                   boxSizing: "border-box",
-                                  padding: "6px 8px",
+                                  padding: "0.375rem 0.5rem",
                                   backgroundColor: "var(--altrex-bg, #ffffff)",
                                   color: "var(--altrex-text, #0f172a)",
                                   borderColor: "var(--altrex-border, #cbd5e1)",
@@ -677,14 +696,21 @@ export function AdjustmentFormDrawer({
                                 })}
                               </select>
                             </td>
-                            <td style={{ padding: "6px", textAlign: "center" }}>
+                            <td
+                              data-label="Remove"
+                              className="form-line-remove"
+                              style={{
+                                padding: "0.375rem",
+                                textAlign: "center",
+                              }}
+                            >
                               <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => handleRemoveRow(index)}
                                 disabled={lineItems.length <= 1}
                                 style={{
-                                  padding: "4px",
+                                  padding: "0.25rem",
                                   color: "var(--altrex-danger-text, #ef4444)",
                                 }}
                               >
@@ -704,7 +730,7 @@ export function AdjustmentFormDrawer({
                   style={{
                     fontWeight: 600,
                     color: "var(--altrex-text, #0f172a)",
-                    marginBottom: "4px",
+                    marginBottom: "0.25rem",
                     display: "block",
                   }}
                 >
@@ -718,8 +744,8 @@ export function AdjustmentFormDrawer({
                   onChange={(e) => setNotes(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
+                    padding: "0.5rem 0.75rem",
+                    borderRadius: "0.375rem",
                     border: "1px solid var(--altrex-border, #cbd5e1)",
                     backgroundColor: "var(--altrex-bg, #ffffff)",
                     color: "var(--altrex-text, #0f172a)",
@@ -733,7 +759,7 @@ export function AdjustmentFormDrawer({
               className="altrex-dialog-footer"
               style={{
                 borderTop: "1px solid var(--altrex-border, #e2e8f0)",
-                padding: "16px",
+                padding: "1rem",
               }}
             >
               <Button variant="outline" type="button" onClick={onClose}>

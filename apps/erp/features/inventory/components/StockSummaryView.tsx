@@ -192,7 +192,7 @@ export function StockSummaryView() {
       key: "item_name" as const,
       label: "Item Name & Code",
       render: (s: StockSummary) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
           <Boxes
             size={16}
             style={{ color: "var(--altrex-primary, #2563eb)" }}
@@ -202,7 +202,7 @@ export function StockSummaryView() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "15px",
+                fontSize: "0.9375rem",
                 display: "block",
               }}
             >
@@ -212,7 +212,7 @@ export function StockSummaryView() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "13px",
+                  fontSize: "0.8125rem",
                 }}
               >
                 Code: {s.item_code}
@@ -226,13 +226,16 @@ export function StockSummaryView() {
       key: "warehouse_name" as const,
       label: "Warehouse Location",
       render: (s: StockSummary) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
           <Building
             size={14}
             style={{ color: "var(--altrex-muted, #94a3b8)" }}
           />
           <span
-            style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
+            style={{
+              color: "var(--altrex-text, #0f172a)",
+              fontSize: "0.875rem",
+            }}
           >
             {s.warehouse_name ||
               (s.warehouse_id
@@ -257,12 +260,12 @@ export function StockSummaryView() {
 
   return (
     <>
-      <div className="altrex-page-header" style={{ marginBottom: "20px" }}>
+      <div className="altrex-page-header" style={{ marginBottom: "1.25rem" }}>
         <div>
           <span className="altrex-eyebrow">Inventory Overview</span>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "1.5rem",
               fontWeight: 700,
               margin: 0,
               color: "var(--altrex-text, #0f172a)",
@@ -272,9 +275,9 @@ export function StockSummaryView() {
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Real-time item-wise stock balances across all warehouse locations.
@@ -284,7 +287,11 @@ export function StockSummaryView() {
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <Download size={15} />
             Export Excel
@@ -296,26 +303,27 @@ export function StockSummaryView() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "16px",
-          marginBottom: "20px",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr))",
+          gap: "1rem",
+          marginBottom: "1.25rem",
         }}
       >
         <div
           style={{
-            padding: "16px 20px",
-            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            borderRadius: "0.625rem",
             backgroundColor: "var(--altrex-bg-card, #ffffff)",
             border: "1px solid var(--altrex-border, #e2e8f0)",
             display: "flex",
             alignItems: "center",
-            gap: "14px",
+            gap: "0.875rem",
           }}
         >
           <div
             style={{
-              padding: "10px",
-              borderRadius: "8px",
+              padding: "0.625rem",
+              borderRadius: "0.5rem",
               backgroundColor: "rgba(37, 99, 235, 0.1)",
               color: "#2563eb",
             }}
@@ -325,7 +333,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}
@@ -334,7 +342,7 @@ export function StockSummaryView() {
             </span>
             <div
               style={{
-                fontSize: "20px",
+                fontSize: "1.25rem",
                 fontWeight: 700,
                 color: "var(--altrex-text, #0f172a)",
               }}
@@ -346,19 +354,19 @@ export function StockSummaryView() {
 
         <div
           style={{
-            padding: "16px 20px",
-            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            borderRadius: "0.625rem",
             backgroundColor: "var(--altrex-bg-card, #ffffff)",
             border: "1px solid var(--altrex-border, #e2e8f0)",
             display: "flex",
             alignItems: "center",
-            gap: "14px",
+            gap: "0.875rem",
           }}
         >
           <div
             style={{
-              padding: "10px",
-              borderRadius: "8px",
+              padding: "0.625rem",
+              borderRadius: "0.5rem",
               backgroundColor: "rgba(16, 185, 129, 0.1)",
               color: "#10b981",
             }}
@@ -368,7 +376,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}
@@ -377,7 +385,7 @@ export function StockSummaryView() {
             </span>
             <div
               style={{
-                fontSize: "20px",
+                fontSize: "1.25rem",
                 fontWeight: 700,
                 color: "var(--altrex-text, #0f172a)",
               }}
@@ -389,19 +397,19 @@ export function StockSummaryView() {
 
         <div
           style={{
-            padding: "16px 20px",
-            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            borderRadius: "0.625rem",
             backgroundColor: "var(--altrex-bg-card, #ffffff)",
             border: "1px solid var(--altrex-border, #e2e8f0)",
             display: "flex",
             alignItems: "center",
-            gap: "14px",
+            gap: "0.875rem",
           }}
         >
           <div
             style={{
-              padding: "10px",
-              borderRadius: "8px",
+              padding: "0.625rem",
+              borderRadius: "0.5rem",
               backgroundColor: "rgba(239, 68, 68, 0.1)",
               color: "#ef4444",
             }}
@@ -411,7 +419,7 @@ export function StockSummaryView() {
           <div>
             <span
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 fontWeight: 500,
                 color: "var(--altrex-muted, #64748b)",
               }}
@@ -419,7 +427,7 @@ export function StockSummaryView() {
               Low Stock Alerts
             </span>
             <div
-              style={{ fontSize: "20px", fontWeight: 700, color: "#ef4444" }}
+              style={{ fontSize: "1.25rem", fontWeight: 700, color: "#ef4444" }}
             >
               {lowStockCount}
             </div>
@@ -431,23 +439,29 @@ export function StockSummaryView() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          gap: "0.75rem",
           alignItems: "center",
-          marginBottom: "16px",
+          marginBottom: "1rem",
           flexWrap: "wrap",
-          padding: "12px 16px",
-          borderRadius: "8px",
+          padding: "0.75rem 1rem",
+          borderRadius: "0.5rem",
           backgroundColor: "var(--altrex-bg-card, #ffffff)",
           border: "1px solid var(--altrex-border, #e2e8f0)",
           color: "var(--altrex-text, #0f172a)",
         }}
       >
-        <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+        <div
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: "min(100%, 13.75rem)",
+          }}
+        >
           <Search
             size={16}
             style={{
               position: "absolute",
-              left: "10px",
+              left: "0.625rem",
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--altrex-muted, #94a3b8)",
@@ -459,7 +473,7 @@ export function StockSummaryView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
-              paddingLeft: "34px",
+              paddingLeft: "2.125rem",
               width: "100%",
               backgroundColor: "var(--altrex-bg, #f8fafc)",
               color: "var(--altrex-text, #0f172a)",
@@ -473,7 +487,7 @@ export function StockSummaryView() {
           value={selectedWarehouseId}
           onChange={(e) => setSelectedWarehouseId(e.target.value)}
           style={{
-            minWidth: "180px",
+            minWidth: "min(100%, 11.25rem)",
             backgroundColor: "var(--altrex-bg, #f8fafc)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #cbd5e1)",

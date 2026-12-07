@@ -481,7 +481,7 @@ export function ProjectList() {
           <h1>Projects</h1>
           <p>Plan delivery, manage project execution, and track financials.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
           <fieldset className="view-toggle" aria-label="Project view">
             <button
               type="button"
@@ -512,16 +512,16 @@ export function ProjectList() {
 
       <MutationError error={mutationError} />
       {!dialog && <MutationError error={lookups.error} />}
-      <section className="altrex-card" style={{ marginBottom: 16 }}>
+      <section className="altrex-card" style={{ marginBottom: "1rem" }}>
         <div
           style={{
             display: "flex",
             alignItems: "end",
-            gap: 12,
+            gap: "0.75rem",
             flexWrap: "wrap",
           }}
         >
-          <label className="altrex-field" style={{ maxWidth: 280 }}>
+          <label className="altrex-field" style={{ maxWidth: "17.5rem" }}>
             <span>Filter by status</span>
             <select
               className="altrex-input"
@@ -536,7 +536,7 @@ export function ProjectList() {
               ))}
             </select>
           </label>
-          <div className="altrex-field" style={{ maxWidth: 320 }}>
+          <div className="altrex-field" style={{ maxWidth: "20rem" }}>
             <label htmlFor="project-customer-filter">Filter by customer</label>
             <SearchableReferencePicker
               id="project-customer-filter"
@@ -684,7 +684,7 @@ export function ProjectList() {
                       <div
                         style={{
                           display: "flex",
-                          gap: 6,
+                          gap: "0.375rem",
                           alignItems: "center",
                         }}
                       >
@@ -731,7 +731,10 @@ export function ProjectList() {
               })}
               {projects.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: "center", padding: 28 }}>
+                  <td
+                    colSpan={7}
+                    style={{ textAlign: "center", padding: "1.75rem" }}
+                  >
                     No projects match this filter.
                   </td>
                 </tr>

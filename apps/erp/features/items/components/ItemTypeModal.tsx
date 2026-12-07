@@ -90,13 +90,13 @@ export function ItemTypeList() {
       key: "item_type_name" as const,
       label: "Item Type Name",
       render: (t: ItemType) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
           <Tag size={16} style={{ color: "var(--altrex-primary)" }} />
           <span
             style={{
               fontWeight: 600,
               color: "var(--altrex-text)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             {getTypeName(t)}
@@ -128,8 +128,8 @@ export function ItemTypeList() {
             style={{
               color: "var(--altrex-danger-text)",
               borderColor: "rgba(220,38,38,0.2)",
-              fontSize: "13px",
-              padding: "4px 10px",
+              fontSize: "0.8125rem",
+              padding: "0.25rem 0.625rem",
             }}
           >
             <Trash2 size={13} />
@@ -144,14 +144,14 @@ export function ItemTypeList() {
       <div className="altrex-page-header">
         <div>
           <span className="altrex-eyebrow">Inventory Master</span>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
             Item Types
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage item classification types (e.g. Raw Material, Finished Good,
@@ -160,7 +160,11 @@ export function ItemTypeList() {
         </div>
         <Button
           onClick={() => setIsOpenModal(true)}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+          }}
         >
           <Plus size={16} />
           Add Item Type

@@ -179,7 +179,9 @@ export function TransferList() {
           ? new Date(rawDate).toLocaleDateString("en-IN")
           : "—";
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}
+          >
             <ArrowRightLeft
               size={16}
               style={{ color: "var(--altrex-primary, #2563eb)" }}
@@ -189,7 +191,7 @@ export function TransferList() {
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  fontSize: "15px",
+                  fontSize: "0.9375rem",
                   display: "block",
                 }}
               >
@@ -198,7 +200,7 @@ export function TransferList() {
               <span
                 style={{
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "13px",
+                  fontSize: "0.8125rem",
                 }}
               >
                 Date: {fmtDate}
@@ -216,8 +218,8 @@ export function TransferList() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "6px",
-            fontSize: "14px",
+            gap: "0.375rem",
+            fontSize: "0.875rem",
           }}
         >
           <span
@@ -244,7 +246,7 @@ export function TransferList() {
             style={{
               fontWeight: 500,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "14px",
+              fontSize: "0.875rem",
             }}
           >
             {count} {count === 1 ? "item" : "items"}
@@ -280,9 +282,9 @@ export function TransferList() {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              padding: "2px 8px",
-              borderRadius: "12px",
-              fontSize: "13px",
+              padding: "2px 0.5rem",
+              borderRadius: "0.75rem",
+              fontSize: "0.8125rem",
               fontWeight: 600,
               backgroundColor: bgColor,
               color: textColor,
@@ -307,7 +309,7 @@ export function TransferList() {
             <span
               style={{
                 color: "var(--altrex-muted, #94a3b8)",
-                fontSize: "13px",
+                fontSize: "0.8125rem",
               }}
             >
               —
@@ -315,7 +317,9 @@ export function TransferList() {
           );
 
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+          >
             {status === "draft" && (
               <Button
                 variant="outline"
@@ -330,11 +334,11 @@ export function TransferList() {
                 }
                 disabled={isUpdatingStatus}
                 style={{
-                  padding: "4px 8px",
-                  fontSize: "12px",
+                  padding: "0.25rem 0.5rem",
+                  fontSize: "0.75rem",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: "0.25rem",
                 }}
               >
                 <Send size={12} /> Start Transit
@@ -355,13 +359,13 @@ export function TransferList() {
                 }
                 disabled={isUpdatingStatus}
                 style={{
-                  padding: "4px 8px",
-                  fontSize: "12px",
+                  padding: "0.25rem 0.5rem",
+                  fontSize: "0.75rem",
                   color: "#10b981",
                   borderColor: "rgba(16,185,129,0.3)",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: "0.25rem",
                 }}
               >
                 <CheckCircle2 size={12} /> Mark Complete
@@ -389,13 +393,13 @@ export function TransferList() {
                 }}
                 disabled={isUpdatingStatus}
                 style={{
-                  padding: "4px 8px",
-                  fontSize: "12px",
+                  padding: "0.25rem 0.5rem",
+                  fontSize: "0.75rem",
                   color: "#ef4444",
                   borderColor: "rgba(239,68,68,0.3)",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: "0.25rem",
                 }}
               >
                 <XCircle size={12} /> Cancel
@@ -421,13 +425,13 @@ export function TransferList() {
               title={`Delete ${label}`}
               aria-label={`Delete ${label}`}
               style={{
-                padding: "4px 8px",
-                fontSize: "12px",
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.75rem",
                 color: "#ef4444",
                 borderColor: "rgba(239,68,68,0.3)",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "4px",
+                gap: "0.25rem",
               }}
             >
               <Trash2 size={12} />
@@ -440,12 +444,12 @@ export function TransferList() {
 
   return (
     <>
-      <div className="altrex-page-header" style={{ marginBottom: "20px" }}>
+      <div className="altrex-page-header" style={{ marginBottom: "1.25rem" }}>
         <div>
           <span className="altrex-eyebrow">Inventory Movements</span>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "1.5rem",
               fontWeight: 700,
               margin: 0,
               color: "var(--altrex-text, #0f172a)",
@@ -455,9 +459,9 @@ export function TransferList() {
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage and track inter-warehouse inventory dispatch and receipt.
@@ -466,7 +470,7 @@ export function TransferList() {
         <div
           style={{
             display: "flex",
-            gap: "10px",
+            gap: "0.625rem",
             alignItems: "center",
             flexWrap: "wrap",
           }}
@@ -505,23 +509,29 @@ export function TransferList() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          gap: "0.75rem",
           alignItems: "center",
-          marginBottom: "16px",
+          marginBottom: "1rem",
           flexWrap: "wrap",
-          padding: "12px 16px",
-          borderRadius: "8px",
+          padding: "0.75rem 1rem",
+          borderRadius: "0.5rem",
           backgroundColor: "var(--altrex-bg-card, #ffffff)",
           border: "1px solid var(--altrex-border, #e2e8f0)",
           color: "var(--altrex-text, #0f172a)",
         }}
       >
-        <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+        <div
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: "min(100%, 13.75rem)",
+          }}
+        >
           <Search
             size={16}
             style={{
               position: "absolute",
-              left: "10px",
+              left: "0.625rem",
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--altrex-muted, #94a3b8)",
@@ -533,7 +543,7 @@ export function TransferList() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
-              paddingLeft: "34px",
+              paddingLeft: "2.125rem",
               width: "100%",
               backgroundColor: "var(--altrex-bg, #f8fafc)",
               color: "var(--altrex-text, #0f172a)",
@@ -547,7 +557,7 @@ export function TransferList() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
-            width: "160px",
+            width: "min(100%, 10rem)",
             backgroundColor: "var(--altrex-bg, #f8fafc)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #cbd5e1)",

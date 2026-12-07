@@ -168,7 +168,10 @@ export function StockLedgerView() {
             : "—";
           return (
             <span
-              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
+              style={{
+                color: "var(--altrex-text, #0f172a)",
+                fontSize: "0.875rem",
+              }}
             >
               {fmtDate}
             </span>
@@ -184,7 +187,7 @@ export function StockLedgerView() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "14px",
+                fontSize: "0.875rem",
                 display: "block",
               }}
             >
@@ -197,13 +200,18 @@ export function StockLedgerView() {
         key: "warehouse_name" as const,
         label: "Warehouse Location",
         render: (e: StockLedgerEntry) => (
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+          >
             <Building
               size={14}
               style={{ color: "var(--altrex-muted, #94a3b8)" }}
             />
             <span
-              style={{ color: "var(--altrex-text, #0f172a)", fontSize: "14px" }}
+              style={{
+                color: "var(--altrex-text, #0f172a)",
+                fontSize: "0.875rem",
+              }}
             >
               {e.warehouse_name ||
                 (e.warehouse_id ? `Warehouse #${e.warehouse_id}` : "N/A")}
@@ -220,7 +228,7 @@ export function StockLedgerView() {
               style={{
                 fontWeight: 500,
                 color: "var(--altrex-text, #0f172a)",
-                fontSize: "14px",
+                fontSize: "0.875rem",
               }}
             >
               {e.voucher_no || "—"}
@@ -230,7 +238,7 @@ export function StockLedgerView() {
                 style={{
                   display: "block",
                   color: "var(--altrex-muted, #64748b)",
-                  fontSize: "12px",
+                  fontSize: "0.75rem",
                 }}
               >
                 {e.voucher_type}
@@ -264,10 +272,10 @@ export function StockLedgerView() {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "4px",
-                padding: "2px 8px",
-                borderRadius: "12px",
-                fontSize: "13px",
+                gap: "0.25rem",
+                padding: "2px 0.5rem",
+                borderRadius: "0.75rem",
+                fontSize: "0.8125rem",
                 fontWeight: 600,
                 backgroundColor: bgColor,
                 color: textColor,
@@ -298,7 +306,7 @@ export function StockLedgerView() {
             <span
               style={{
                 fontWeight: 700,
-                fontSize: "14px",
+                fontSize: "0.875rem",
                 color: isOut ? "#ef4444" : "#10b981",
               }}
             >
@@ -316,7 +324,7 @@ export function StockLedgerView() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "14px",
+              fontSize: "0.875rem",
             }}
           >
             {e.balance != null
@@ -331,12 +339,12 @@ export function StockLedgerView() {
 
   return (
     <>
-      <div className="altrex-page-header" style={{ marginBottom: "20px" }}>
+      <div className="altrex-page-header" style={{ marginBottom: "1.25rem" }}>
         <div>
           <span className="altrex-eyebrow">Inventory Overview</span>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "1.5rem",
               fontWeight: 700,
               margin: 0,
               color: "var(--altrex-text, #0f172a)",
@@ -346,20 +354,24 @@ export function StockLedgerView() {
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Audit trail of all inbound, outbound, and adjustment stock
             transactions.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "0.625rem" }}>
           <Button
             variant="outline"
             onClick={() => refetch()}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <RefreshCw size={15} />
             Refresh
@@ -367,7 +379,11 @@ export function StockLedgerView() {
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <Download size={15} />
             Export Excel
@@ -379,23 +395,29 @@ export function StockLedgerView() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          gap: "0.75rem",
           alignItems: "center",
-          marginBottom: "16px",
+          marginBottom: "1rem",
           flexWrap: "wrap",
-          padding: "12px 16px",
-          borderRadius: "8px",
+          padding: "0.75rem 1rem",
+          borderRadius: "0.5rem",
           backgroundColor: "var(--altrex-bg-card, #ffffff)",
           border: "1px solid var(--altrex-border, #e2e8f0)",
           color: "var(--altrex-text, #0f172a)",
         }}
       >
-        <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+        <div
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: "min(100%, 13.75rem)",
+          }}
+        >
           <Search
             size={16}
             style={{
               position: "absolute",
-              left: "10px",
+              left: "0.625rem",
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--altrex-muted, #94a3b8)",
@@ -407,7 +429,7 @@ export function StockLedgerView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
-              paddingLeft: "34px",
+              paddingLeft: "2.125rem",
               width: "100%",
               backgroundColor: "var(--altrex-bg, #f8fafc)",
               color: "var(--altrex-text, #0f172a)",
@@ -421,7 +443,7 @@ export function StockLedgerView() {
           value={selectedItemId}
           onChange={(e) => setSelectedItemId(e.target.value)}
           style={{
-            minWidth: "160px",
+            minWidth: "min(100%, 10rem)",
             backgroundColor: "var(--altrex-bg, #f8fafc)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #cbd5e1)",
@@ -444,7 +466,7 @@ export function StockLedgerView() {
           value={selectedWarehouseId}
           onChange={(e) => setSelectedWarehouseId(e.target.value)}
           style={{
-            minWidth: "160px",
+            minWidth: "min(100%, 10rem)",
             backgroundColor: "var(--altrex-bg, #f8fafc)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #cbd5e1)",

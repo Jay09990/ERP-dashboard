@@ -1,6 +1,6 @@
 "use client";
 
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 
 import { Checkbox } from "@altrex/ui";
 import { Plus, Trash2, User } from "lucide-react";
@@ -67,21 +67,21 @@ export function ContactPersonRepeater({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 12,
+          marginBottom: "0.75rem",
         }}
       >
         <div>
           <h4
             style={{
               margin: 0,
-              fontSize: 15,
+              fontSize: "0.9375rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
           >
             Contact Persons ({fields.length})
           </h4>
-          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: "0.8125rem", color: "var(--altrex-muted)" }}>
             Key representatives, department leads, or account managers
           </span>
         </div>
@@ -90,12 +90,12 @@ export function ContactPersonRepeater({
           onClick={handleAddPerson}
           className="altrex-button altrex-button-secondary"
           style={{
-            height: 32,
-            fontSize: 13,
-            padding: "0 10px",
+            height: "2rem",
+            fontSize: "0.8125rem",
+            padding: "0 0.625rem",
             display: "flex",
             alignItems: "center",
-            gap: 6,
+            gap: "0.375rem",
           }}
         >
           <Plus size={14} />
@@ -106,47 +106,49 @@ export function ContactPersonRepeater({
       {fields.length === 0 && (
         <div
           style={{
-            padding: 20,
+            padding: "1.25rem",
             border: "1px dashed var(--altrex-border)",
-            borderRadius: 8,
+            borderRadius: "0.5rem",
             textAlign: "center",
             background: "var(--altrex-canvas)",
             color: "var(--altrex-muted)",
-            fontSize: 14,
+            fontSize: "0.875rem",
           }}
         >
-          <User size={24} style={{ margin: "0 auto 8px", opacity: 0.6 }} />
+          <User size={24} style={{ margin: "0 auto 0.5rem", opacity: 0.6 }} />
           <p style={{ margin: 0 }}>
             No additional contact persons. Click &quot;Add Contact&quot; above.
           </p>
         </div>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div
+        style={{ display: "flex", flexDirection: "column", gap: "0.625rem" }}
+      >
         {fields.map((field, index) => (
           <div
             key={field.id}
             className="altrex-repeater-card"
             style={{
               border: "1px solid var(--altrex-border)",
-              borderRadius: 8,
-              padding: 14,
+              borderRadius: "0.5rem",
+              padding: "0.875rem",
               background: "var(--altrex-surface)",
               position: "relative",
-              paddingRight: 52,
+              paddingRight: "3.25rem",
               display: "grid",
-              gridTemplateColumns: fluidColumns(3, 10, 170),
-              gap: 10,
+              gridTemplateColumns: fluidColumns(3, FORM_GAP, 10.75),
+              gap: FORM_GAP,
               alignItems: "flex-start",
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 13 }}>Name *</span>
+              <span style={{ fontSize: "0.8125rem" }}>Name *</span>
               <input
                 type="text"
                 className="altrex-input"
                 placeholder="e.g. John Doe"
-                style={{ height: 36 }}
+                style={{ height: "2.25rem" }}
                 {...register(`contactPersons.${index}.name`)}
               />
               {errors?.contactPersons?.[index]?.name && (
@@ -157,12 +159,12 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 13 }}>Email</span>
+              <span style={{ fontSize: "0.8125rem" }}>Email</span>
               <input
                 type="email"
                 className="altrex-input"
                 placeholder="email@example.com"
-                style={{ height: 36 }}
+                style={{ height: "2.25rem" }}
                 {...register(`contactPersons.${index}.email`)}
               />
               {errors?.contactPersons?.[index]?.email && (
@@ -173,12 +175,12 @@ export function ContactPersonRepeater({
             </label>
 
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 13 }}>Phone *</span>
+              <span style={{ fontSize: "0.8125rem" }}>Phone *</span>
               <input
                 type="text"
                 className="altrex-input"
                 placeholder="Direct mobile"
-                style={{ height: 36 }}
+                style={{ height: "2.25rem" }}
                 {...register(`contactPersons.${index}.phone`)}
               />
               {errors?.contactPersons?.[index]?.phone && (
@@ -207,10 +209,10 @@ export function ContactPersonRepeater({
               onClick={() => remove(index)}
               className="altrex-icon-button"
               style={{
-                width: 32,
-                height: 32,
-                minWidth: 32,
-                minHeight: 32,
+                width: "min(100%, 2rem)",
+                height: "2rem",
+                minWidth: "min(100%, 2rem)",
+                minHeight: "2rem",
                 position: "absolute",
                 top: 36,
                 right: 12,

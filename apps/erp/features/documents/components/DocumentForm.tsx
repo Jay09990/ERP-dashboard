@@ -11,7 +11,6 @@ import { stateApi, taxTypesApi } from "@/features/masters/api";
 import { useCompanyProfile } from "@/features/profile/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -1206,20 +1205,22 @@ export function DocumentForm({
           maxHeight: "94vh",
           display: "flex",
           flexDirection: "column",
-          width: "min(1000px, calc(100vw - 32px))",
-          maxWidth: "calc(100vw - 32px)",
+          width: "min(62.5rem, calc(100vw - 2rem))",
+          maxWidth: "calc(100vw - 2rem)",
           minWidth: 0,
           boxSizing: "border-box",
         }}
       >
         {/* Header */}
         <div className="altrex-dialog-header" style={{ flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <div
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
+                width: "min(100%, 2.5rem)",
+                height: "2.5rem",
+                borderRadius: "0.625rem",
                 background: "rgba(37,99,235,0.1)",
                 color: "var(--altrex-primary)",
                 display: "flex",
@@ -1250,27 +1251,12 @@ export function DocumentForm({
         {/* Body */}
         <div
           className="altrex-dialog-body altrex-document-body doc-editor-body"
-          style={{ flex: 1, overflowY: "auto", padding: "20px", minWidth: 0 }}
+          style={{ flex: 1, overflowY: "auto", minWidth: 0 }}
         >
-          <form
-            id="doc-form"
-            onSubmit={handleSubmit}
-            style={{ display: "grid", gap: "20px", minWidth: 0 }}
-          >
+          <form id="doc-form" className="doc-form" onSubmit={handleSubmit}>
             {/* Top Details */}
-            <div
-              style={{
-                background: "var(--altrex-raised)",
-                padding: "16px",
-                borderRadius: "10px",
-                display: "grid",
-                gridTemplateColumns: fluidColumns(3, 14),
-                gap: "14px",
-                minWidth: 0,
-              }}
-              className="altrex-document-top-details"
-            >
-              <label className="altrex-field">
+            <div className="altrex-document-top-details doc-top-details">
+              <label className="altrex-field doc-top-party">
                 <span>
                   {isVendorDoc ? "Vendor / Supplier *" : "Customer / Party *"}
                 </span>
@@ -1323,7 +1309,7 @@ export function DocumentForm({
                 />
               </label>
 
-              <div className="altrex-field">
+              <div className="altrex-field doc-top-due">
                 <label htmlFor="doc-due-days">Valid Until / Due Date</label>
                 <div className="doc-due-row">
                   <select
@@ -1361,8 +1347,8 @@ export function DocumentForm({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 8,
-                      minHeight: 40,
+                      gap: "0.5rem",
+                      minHeight: "var(--ctl-h)",
                     }}
                   >
                     <StatusPill status="draft" />
@@ -1607,29 +1593,13 @@ export function DocumentForm({
 
             {/* Line Items Table Repeater */}
             <div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "10px",
-                }}
-              >
-                <span
-                  style={{
-                    fontWeight: 700,
-                    fontSize: "15px",
-                    color: "var(--altrex-text)",
-                  }}
-                >
-                  Line Items & Products
-                </span>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <div className="doc-lines-head">
+                <span className="doc-lines-title">Line Items & Products</span>
+                <div className="doc-lines-actions">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setCreatingItem(true)}
-                    style={{ fontSize: "13px", padding: "4px 10px" }}
                   >
                     <PackagePlus size={14} /> Create new item
                   </Button>
@@ -1637,7 +1607,6 @@ export function DocumentForm({
                     type="button"
                     variant="outline"
                     onClick={handleAddLine}
-                    style={{ fontSize: "13px", padding: "4px 10px" }}
                   >
                     <Plus size={14} /> Add Line Item
                   </Button>
@@ -1645,7 +1614,7 @@ export function DocumentForm({
               </div>
 
               <div className="altrex-table-wrap">
-                <table className="altrex-table altrex-document-line-items">
+                <table className="altrex-table altrex-document-line-items doc-lines">
                   <colgroup>
                     <col className="altrex-document-col-item" />
                     <col className="altrex-document-col-qty" />
@@ -1667,7 +1636,10 @@ export function DocumentForm({
                   <tbody>
                     {lineItems.map((line, idx) => (
                       <tr key={idx}>
-                        <td>
+                        <td
+                          data-label="Item / Product"
+                          className="doc-line-item"
+                        >
                           <select
                             className="altrex-input altrex-select"
                             value={line.item_id}
@@ -1676,7 +1648,6 @@ export function DocumentForm({
                             }
                             required
                             aria-label={`Line ${idx + 1} item`}
-                            style={{ height: "34px", fontSize: "14px" }}
                           >
                             <option value="">
                               {isItemsLoading
@@ -1714,7 +1685,7 @@ export function DocumentForm({
                             }
                           />
                         </td>
-                        <td>
+                        <td data-label="Qty">
                           <input
                             type="number"
                             min="0.01"
@@ -1730,10 +1701,9 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "14px" }}
                           />
                         </td>
-                        <td>
+                        <td data-label="Unit Rate (₹)">
                           <input
                             type="number"
                             step="0.01"
@@ -1751,10 +1721,9 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "14px" }}
                           />
                         </td>
-                        <td>
+                        <td data-label="Discount">
                           <select
                             className="altrex-input altrex-select"
                             value={line.discount_type}
@@ -1774,7 +1743,6 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{ height: "34px", fontSize: "14px" }}
                           >
                             <option value="percent">Percent (%)</option>
                             <option value="flat">Flat (₹)</option>
@@ -1809,31 +1777,12 @@ export function DocumentForm({
                                 ),
                               )
                             }
-                            style={{
-                              height: "34px",
-                              fontSize: "14px",
-                              marginTop: "4px",
-                            }}
                           />
                         </td>
-                        <td>
-                          <div
-                            className="altrex-document-tax-options"
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: fluidColumns(2, 6, 110),
-                              gap: "6px",
-                              minWidth: 0,
-                              width: "100%",
-                            }}
-                          >
+                        <td data-label="Taxes">
+                          <div className="altrex-document-tax-options doc-tax-options">
                             {taxTypes.length === 0 ? (
-                              <span
-                                style={{
-                                  fontSize: "12px",
-                                  color: "var(--altrex-muted)",
-                                }}
-                              >
+                              <span className="doc-tax-empty">
                                 No tax types configured
                               </span>
                             ) : (
@@ -1845,28 +1794,9 @@ export function DocumentForm({
                                   <button
                                     key={tid}
                                     type="button"
+                                    className={`doc-tax-chip${isChecked ? " is-on" : ""}`}
+                                    aria-pressed={isChecked}
                                     onClick={() => handleToggleTax(idx, tid)}
-                                    style={{
-                                      fontSize: "11px",
-                                      fontWeight: 600,
-                                      padding: "2px 6px",
-                                      minWidth: 0,
-                                      maxWidth: "100%",
-                                      overflow: "hidden",
-                                      textOverflow: "ellipsis",
-                                      whiteSpace: "nowrap",
-                                      borderRadius: "4px",
-                                      border: isChecked
-                                        ? "1px solid var(--altrex-primary)"
-                                        : "1px solid var(--altrex-border)",
-                                      background: isChecked
-                                        ? "rgba(37,99,235,0.1)"
-                                        : "transparent",
-                                      color: isChecked
-                                        ? "var(--altrex-primary)"
-                                        : "var(--altrex-muted)",
-                                      cursor: "pointer",
-                                    }}
                                   >
                                     {t.tax_name} ({getTaxValue(t)}
                                     {String(t.tax_type).toLowerCase() ===
@@ -1880,17 +1810,14 @@ export function DocumentForm({
                             )}
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Action" className="doc-line-action">
                           <Button
                             type="button"
                             variant="outline"
                             aria-label={`Remove line item ${idx + 1}`}
                             onClick={() => handleRemoveLine(idx)}
                             disabled={lineItems.length === 1}
-                            style={{
-                              color: "var(--altrex-danger-text)",
-                              padding: "4px 8px",
-                            }}
+                            style={{ color: "var(--altrex-danger-text)" }}
                           >
                             <Trash2 size={13} />
                           </Button>
@@ -1903,16 +1830,8 @@ export function DocumentForm({
             </div>
 
             {/* Calculations Summary & Notes */}
-            <div
-              className="altrex-document-summary"
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1fr) 300px",
-                gap: "20px",
-                minWidth: 0,
-              }}
-            >
-              <div style={{ display: "grid", gap: "12px" }}>
+            <div className="altrex-document-summary doc-summary">
+              <div className="doc-summary-notes">
                 <label className="altrex-field">
                   <span>Terms & Conditions</span>
                   <textarea
@@ -1939,17 +1858,17 @@ export function DocumentForm({
               <div
                 style={{
                   background: "var(--altrex-raised)",
-                  padding: "16px",
-                  borderRadius: "10px",
+                  padding: "1rem",
+                  borderRadius: "0.625rem",
                   border: "1px solid var(--altrex-line)",
                   display: "flex",
                   flexDirection: "column",
-                  gap: "10px",
+                  gap: "0.625rem",
                 }}
               >
                 <div
                   style={{
-                    fontSize: "13px",
+                    fontSize: "0.8125rem",
                     fontWeight: 700,
                     color: "var(--altrex-muted)",
                     textTransform: "uppercase",
@@ -1961,7 +1880,7 @@ export function DocumentForm({
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "14px",
+                    fontSize: "0.875rem",
                   }}
                 >
                   <span>Subtotal:</span>
@@ -1976,7 +1895,7 @@ export function DocumentForm({
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "14px",
+                    fontSize: "0.875rem",
                   }}
                 >
                   <span>Est. Taxes:</span>
@@ -1990,10 +1909,10 @@ export function DocumentForm({
                 <div
                   style={{
                     borderTop: "1px solid var(--altrex-line)",
-                    paddingTop: "10px",
+                    paddingTop: "0.625rem",
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "16px",
+                    fontSize: "1rem",
                     fontWeight: 700,
                   }}
                 >

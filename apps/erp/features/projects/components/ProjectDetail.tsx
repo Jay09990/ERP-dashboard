@@ -718,7 +718,7 @@ export function ProjectDetail({ id }: { id: string }) {
   return (
     <div>
       <div className="altrex-page-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <Link
             href="/projects"
             className="altrex-icon-button"
@@ -750,7 +750,12 @@ export function ProjectDetail({ id }: { id: string }) {
 
       <nav
         aria-label="Project sections"
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}
+        style={{
+          display: "flex",
+          gap: "0.5rem",
+          flexWrap: "wrap",
+          marginBottom: "1rem",
+        }}
       >
         {(Object.keys(sectionLabels) as Section[]).map((key) => (
           <Button
@@ -824,7 +829,10 @@ export function ProjectDetail({ id }: { id: string }) {
         </>
       ) : section === "materials" ? (
         <section className="altrex-card">
-          <div className="altrex-page-header" style={{ marginBottom: 12 }}>
+          <div
+            className="altrex-page-header"
+            style={{ marginBottom: "0.75rem" }}
+          >
             <div>
               <h2>Material journey</h2>
               <p>Each BOQ material from plan to site, with what to do next.</p>
@@ -837,7 +845,10 @@ export function ProjectDetail({ id }: { id: string }) {
         </section>
       ) : (
         <section className="altrex-card">
-          <div className="altrex-page-header" style={{ marginBottom: 12 }}>
+          <div
+            className="altrex-page-header"
+            style={{ marginBottom: "0.75rem" }}
+          >
             <div>
               <h2>{sectionLabels[section]}</h2>
               {section === "boq" && <p>Budget categories</p>}
@@ -857,9 +868,9 @@ export function ProjectDetail({ id }: { id: string }) {
             <div
               style={{
                 display: "flex",
-                gap: 10,
+                gap: "0.625rem",
                 flexWrap: "wrap",
-                marginBottom: 12,
+                marginBottom: "0.75rem",
               }}
             >
               {costs.map((cost, index) => (
@@ -904,9 +915,9 @@ export function ProjectDetail({ id }: { id: string }) {
             <div
               style={{
                 display: "flex",
-                gap: 10,
+                gap: "0.625rem",
                 flexWrap: "wrap",
-                marginBottom: 12,
+                marginBottom: "0.75rem",
               }}
             >
               <div className="altrex-stat-card">
@@ -937,9 +948,9 @@ export function ProjectDetail({ id }: { id: string }) {
             <div
               style={{
                 display: "flex",
-                gap: 10,
+                gap: "0.625rem",
                 flexWrap: "wrap",
-                marginBottom: 12,
+                marginBottom: "0.75rem",
               }}
             >
               <div className="altrex-stat-card">
@@ -1029,7 +1040,7 @@ export function ProjectDetail({ id }: { id: string }) {
                       </td>
                       {(editable || deletable) && (
                         <td>
-                          <div style={{ display: "flex", gap: 6 }}>
+                          <div style={{ display: "flex", gap: "0.375rem" }}>
                             {editable && (
                               <Button
                                 variant="outline"
@@ -1061,7 +1072,7 @@ export function ProjectDetail({ id }: { id: string }) {
                   <tr>
                     <td
                       colSpan={editable || deletable ? 4 : 3}
-                      style={{ textAlign: "center", padding: 24 }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No {sectionLabels[section].toLowerCase()} have been added.
                     </td>

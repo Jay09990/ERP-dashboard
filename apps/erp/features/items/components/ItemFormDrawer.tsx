@@ -3,7 +3,7 @@
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
 import { FormSheet } from "@/components/shared/FormSheet";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -217,14 +217,14 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
       <form
         id="item-form"
         onSubmit={form.handleSubmit(onSubmit)}
-        style={{ display: "grid", gap: "24px" }}
+        style={{ display: "grid", gap: "1.5rem" }}
       >
         {/* Section 1: Basic Identity */}
         <div
           style={{
             background: "var(--altrex-raised)",
-            padding: "16px",
-            borderRadius: "10px",
+            padding: "1rem",
+            borderRadius: "0.625rem",
             border: "1px solid var(--altrex-line)",
           }}
         >
@@ -232,10 +232,10 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "8px",
-              marginBottom: "14px",
+              gap: "0.5rem",
+              marginBottom: "0.875rem",
               fontWeight: 700,
-              fontSize: "15px",
+              fontSize: "0.9375rem",
               color: "var(--altrex-text)",
             }}
           >
@@ -245,11 +245,11 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: fluidColumns(2, 14),
-              gap: "14px",
+              gridTemplateColumns: fluidColumns(2),
+              gap: FORM_GAP,
             }}
           >
-            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+            <label className="altrex-field" style={{ gridColumn: "1 / -1" }}>
               <span>Item Name *</span>
               <input
                 className="altrex-input"
@@ -263,7 +263,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               )}
             </label>
 
-            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+            <label className="altrex-field" style={{ gridColumn: "1 / -1" }}>
               <span>Item Description</span>
               <textarea
                 className="altrex-input"
@@ -273,7 +273,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               />
             </label>
 
-            <label className="altrex-field" style={{ gridColumn: "span 2" }}>
+            <label className="altrex-field" style={{ gridColumn: "1 / -1" }}>
               <span>Item Specification</span>
               <textarea
                 className="altrex-input"
@@ -376,8 +376,8 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
         <div
           style={{
             background: "var(--altrex-raised)",
-            padding: "16px",
-            borderRadius: "10px",
+            padding: "1rem",
+            borderRadius: "0.625rem",
             border: "1px solid var(--altrex-line)",
           }}
         >
@@ -385,10 +385,10 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "8px",
-              marginBottom: "14px",
+              gap: "0.5rem",
+              marginBottom: "0.875rem",
               fontWeight: 700,
-              fontSize: "15px",
+              fontSize: "0.9375rem",
               color: "var(--altrex-text)",
             }}
           >
@@ -398,8 +398,8 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: fluidColumns(3, 14),
-              gap: "14px",
+              gridTemplateColumns: fluidColumns(3),
+              gap: FORM_GAP,
             }}
           >
             <label className="altrex-field">
@@ -466,16 +466,16 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: fluidColumns(2, 16),
-            gap: "16px",
+            gridTemplateColumns: fluidColumns(2),
+            gap: FORM_GAP,
           }}
         >
           {/* Sales Pricing Block */}
           <div
             style={{
               background: "rgba(16,185,129,0.04)",
-              padding: "16px",
-              borderRadius: "10px",
+              padding: "1rem",
+              borderRadius: "0.625rem",
               border: "1px solid rgba(16,185,129,0.2)",
             }}
           >
@@ -483,17 +483,17 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "8px",
-                marginBottom: "14px",
+                gap: "0.5rem",
+                marginBottom: "0.875rem",
                 fontWeight: 700,
-                fontSize: "15px",
+                fontSize: "0.9375rem",
                 color: "#10b981",
               }}
             >
               <ShoppingCart size={16} />
               Sales Pricing & Setup
             </div>
-            <div style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gap: "0.75rem" }}>
               <label className="altrex-field">
                 <span>Sales Quantity</span>
                 <input
@@ -564,8 +564,8 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
           <div
             style={{
               background: "rgba(59,130,246,0.04)",
-              padding: "16px",
-              borderRadius: "10px",
+              padding: "1rem",
+              borderRadius: "0.625rem",
               border: "1px solid rgba(59,130,246,0.2)",
             }}
           >
@@ -573,17 +573,17 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "8px",
-                marginBottom: "14px",
+                gap: "0.5rem",
+                marginBottom: "0.875rem",
                 fontWeight: 700,
-                fontSize: "15px",
+                fontSize: "0.9375rem",
                 color: "#3b82f6",
               }}
             >
               <DollarSign size={16} />
               Purchase Pricing & Setup
             </div>
-            <div style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gap: "0.75rem" }}>
               <label className="altrex-field">
                 <span>Purchase Quantity</span>
                 <input
@@ -655,16 +655,16 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
         <div
           style={{
             background: "var(--altrex-raised)",
-            padding: "16px",
-            borderRadius: "10px",
+            padding: "1rem",
+            borderRadius: "0.625rem",
             border: "1px solid var(--altrex-line)",
           }}
         >
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: fluidColumns(2, 14),
-              gap: "14px",
+              gridTemplateColumns: fluidColumns(2),
+              gap: FORM_GAP,
             }}
           >
             <label className="altrex-field">

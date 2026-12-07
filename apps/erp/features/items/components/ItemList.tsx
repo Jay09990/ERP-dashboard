@@ -121,12 +121,12 @@ export function ItemList() {
       key: "item_name" as const,
       label: "Item Details",
       render: (i: Item) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div
             style={{
-              width: "38px",
-              height: "38px",
-              borderRadius: "10px",
+              width: "min(100%, 2.375rem)",
+              height: "2.375rem",
+              borderRadius: "0.625rem",
               background: "rgba(37,99,235,0.1)",
               color: "var(--altrex-primary)",
               display: "flex",
@@ -143,12 +143,14 @@ export function ItemList() {
               style={{
                 fontWeight: 600,
                 color: "var(--altrex-text)",
-                fontSize: "15px",
+                fontSize: "0.9375rem",
               }}
             >
               {i.item_name}
             </span>
-            <span style={{ fontSize: "13px", color: "var(--altrex-muted)" }}>
+            <span
+              style={{ fontSize: "0.8125rem", color: "var(--altrex-muted)" }}
+            >
               Code: {i.item_code || "N/A"}{" "}
               {i.hsn_code ? `• HSN: ${i.hsn_code}` : ""}
             </span>
@@ -160,7 +162,9 @@ export function ItemList() {
       key: "sales_rate" as const,
       label: "Selling Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#10b981", fontSize: "14px" }}>
+        <span
+          style={{ fontWeight: 600, color: "#10b981", fontSize: "0.875rem" }}
+        >
           ₹
           {Number(i.sales_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -172,7 +176,9 @@ export function ItemList() {
       key: "purchase_rate" as const,
       label: "Purchase Rate",
       render: (i: Item) => (
-        <span style={{ fontWeight: 600, color: "#3b82f6", fontSize: "14px" }}>
+        <span
+          style={{ fontWeight: 600, color: "#3b82f6", fontSize: "0.875rem" }}
+        >
           ₹
           {Number(i.purchase_rate || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -188,10 +194,10 @@ export function ItemList() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "6px",
-            padding: "3px 10px",
-            borderRadius: "12px",
-            fontSize: "13px",
+            gap: "0.375rem",
+            padding: "0.1875rem 0.625rem",
+            borderRadius: "0.75rem",
+            fontSize: "0.8125rem",
             fontWeight: 600,
             background:
               i.status === "active"
@@ -202,8 +208,8 @@ export function ItemList() {
         >
           <span
             style={{
-              width: "6px",
-              height: "6px",
+              width: "min(100%, 0.375rem)",
+              height: "0.375rem",
               borderRadius: "50%",
               backgroundColor: i.status === "active" ? "#10b981" : "#94a3b8",
             }}
@@ -220,7 +226,7 @@ export function ItemList() {
         return (
           <div
             className="altrex-row-actions"
-            style={{ display: "flex", gap: "8px" }}
+            style={{ display: "flex", gap: "0.5rem" }}
           >
             <Button
               variant="outline"
@@ -230,11 +236,11 @@ export function ItemList() {
                 setIsOpenDrawer(true);
               }}
               style={{
-                fontSize: "13px",
-                padding: "4px 10px",
+                fontSize: "0.8125rem",
+                padding: "0.25rem 0.625rem",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "4px",
+                gap: "0.25rem",
               }}
             >
               <Edit size={13} />
@@ -258,8 +264,8 @@ export function ItemList() {
               style={{
                 color: "var(--altrex-danger-text)",
                 borderColor: "rgba(220, 38, 38, 0.2)",
-                fontSize: "13px",
-                padding: "4px 10px",
+                fontSize: "0.8125rem",
+                padding: "0.25rem 0.625rem",
               }}
             >
               <Trash2 size={13} />
@@ -276,21 +282,21 @@ export function ItemList() {
       <div className="altrex-page-header">
         <div>
           <span className="altrex-eyebrow">Inventory & Catalog</span>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
             Item Management
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage product catalog, HSN codes, UOM conversions, and dual
             sales/purchase pricing rates.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.625rem", alignItems: "center" }}>
           {can("view", "read", "list", "export") && (
             <Button
               variant="outline"
@@ -334,25 +340,26 @@ export function ItemList() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "16px",
-          marginBottom: "24px",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr))",
+          gap: "1rem",
+          marginBottom: "1.5rem",
         }}
       >
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(37, 99, 235, 0.1)",
               color: "var(--altrex-primary)",
               display: "flex",
@@ -365,7 +372,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -374,7 +381,7 @@ export function ItemList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -387,17 +394,17 @@ export function ItemList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(16, 185, 129, 0.1)",
               color: "#10b981",
               display: "flex",
@@ -410,7 +417,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -419,7 +426,7 @@ export function ItemList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -432,17 +439,17 @@ export function ItemList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(139, 92, 246, 0.1)",
               color: "#8b5cf6",
               display: "flex",
@@ -455,7 +462,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -464,7 +471,7 @@ export function ItemList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -477,17 +484,17 @@ export function ItemList() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "16px 20px",
+            padding: "1rem 1.25rem",
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            gap: "1rem",
           }}
         >
           <div
             style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
+              width: "min(100%, 2.625rem)",
+              height: "2.625rem",
+              borderRadius: "0.625rem",
               background: "rgba(245, 158, 11, 0.1)",
               color: "#f59e0b",
               display: "flex",
@@ -500,7 +507,7 @@ export function ItemList() {
           <div>
             <div
               style={{
-                fontSize: "13px",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
                 fontWeight: 600,
               }}
@@ -509,7 +516,7 @@ export function ItemList() {
             </div>
             <div
               style={{
-                fontSize: "22px",
+                fontSize: "1.375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -522,19 +529,19 @@ export function ItemList() {
 
       {/* FilterBar */}
       <FilterBar>
-        <div style={{ display: "flex", gap: "12px", width: "100%" }}>
+        <div style={{ display: "flex", gap: "0.75rem", width: "100%" }}>
           <input
             className="altrex-input"
             placeholder="Search by name, SKU code, HSN..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: "320px" }}
+            style={{ width: "min(100%, 20rem)" }}
           />
           <select
             className="altrex-input altrex-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ width: "160px" }}
+            style={{ width: "min(100%, 10rem)" }}
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
