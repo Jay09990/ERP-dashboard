@@ -123,7 +123,13 @@ export function readImportResult(body: unknown, ok: boolean): ImportOutcome {
     return [];
   };
   const errors = list("errors", "invalidRows", "invalid");
-  const message = typeof top.message === "string" ? top.message : undefined;
+  // The reason comes as `message` or `error` (e.g. an unreadable file).
+  const message =
+    typeof top.message === "string" && top.message
+      ? top.message
+      : typeof top.error === "string" && top.error
+        ? top.error
+        : undefined;
   return {
     ok: ok && top.success !== false,
     message,

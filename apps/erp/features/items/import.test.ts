@@ -52,6 +52,19 @@ describe("item import result", () => {
     ]);
   });
 
+  it("reads the reason from an `error` field", () => {
+    const outcome = readImportResult(
+      {
+        success: false,
+        error:
+          "The file could not be read as an Excel workbook. It may be damaged or password protected.",
+      },
+      false,
+    );
+    expect(outcome.ok).toBe(false);
+    expect(outcome.message).toMatch(/could not be read as an Excel workbook/);
+  });
+
   it("reads counts nested under data", () => {
     const outcome = readImportResult(
       { success: true, data: { totalRows: "12", created: 9, updated: [1, 2] } },
