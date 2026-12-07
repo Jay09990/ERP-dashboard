@@ -2451,3 +2451,29 @@ span.role-perm-summary {
     max-height: 260px;
   }
 }
+
+/* GST split note under the document header fields. */
+.doc-gst-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--altrex-border);
+  background: var(--altrex-accent-soft);
+  color: var(--altrex-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.doc-gst-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--altrex-accent);
+}
+.doc-gst-note-warn {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+}
+.doc-gst-note-warn svg {
+  color: #d97706;
+}
