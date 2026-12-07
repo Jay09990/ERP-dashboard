@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeProfile } from "../profile/form-values";
 import {
   applyGst,
   gstKind,
@@ -128,5 +129,36 @@ describe("GST taxes", () => {
       taxIds: [1],
       missing: ["IGST 18%"],
     });
+  });
+});
+
+describe("company place from the profile response", () => {
+  it("finds the state inside profile_details", () => {
+    const response = {
+      profile_details: {
+        company_name: "Altrex",
+        state_id: 12,
+        country_id: 1,
+        gst_no: "",
+      },
+      bank_details: { account_no: "1" },
+    };
+    const company = partyPlace(normalizeProfile(response));
+    expect(company.stateId).toBe("12");
+    expect(
+      gstRegime(company, { stateId: "12" }, new Map([["12", "Gujarat"]])),
+    ).toMatchObject({ regime: "intra", companyState: "Gujarat" });
+  });
+});
+
+describe("company place from an enveloped profile response", () => {
+  it("unwraps data before profile_details", () => {
+    const company = partyPlace(
+      normalizeProfile({
+        success: true,
+        data: { profile_details: { state_id: 7 }, bank_details: {} },
+      }),
+    );
+    expect(company.stateId).toBe("7");
   });
 });

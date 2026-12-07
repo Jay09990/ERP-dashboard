@@ -9,6 +9,7 @@ import { useItems } from "@/features/items/api";
 import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
 import { stateApi, taxTypesApi } from "@/features/masters/api";
 import { useCompanyProfile } from "@/features/profile/api";
+import { normalizeProfile } from "@/features/profile/form-values";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { useSessionStore } from "@/stores/session-store";
@@ -241,9 +242,9 @@ export function DocumentForm({
     return map;
   }, [statesData]);
   const companyPlace = useMemo(() => {
-    const raw = (profileData ?? {}) as any;
-    const profile = raw.profile ?? raw.company ?? raw.data ?? raw;
-    const place = partyPlace(profile);
+    // The backend wraps the profile (in profile_details); read it the way
+    // the profile page does, or the company's state is never found.
+    const place = partyPlace(normalizeProfile(profileData));
     return { ...place, gstin: place.gstin || session?.company?.gstNo };
   }, [profileData, session?.company?.gstNo]);
 
