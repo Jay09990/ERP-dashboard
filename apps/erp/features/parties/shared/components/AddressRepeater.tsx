@@ -1,7 +1,7 @@
 "use client";
 
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { MapPin, Plus, Trash2 } from "lucide-react";
 import React, { useCallback } from "react";
 import {
@@ -94,8 +94,8 @@ const AddressItem = React.memo(function AddressItem({
       className="altrex-repeater-card"
       style={{
         border: "1px solid var(--altrex-border)",
-        borderRadius: 8,
-        padding: 16,
+        borderRadius: "0.5rem",
+        padding: "1rem",
         background: "var(--altrex-surface)",
         position: "relative",
       }}
@@ -105,22 +105,22 @@ const AddressItem = React.memo(function AddressItem({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 12,
-          paddingBottom: 8,
+          marginBottom: "0.75rem",
+          paddingBottom: "0.5rem",
           borderBottom: "1px solid var(--altrex-line)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <span
             style={{
-              width: 22,
-              height: 22,
+              width: "min(100%, 1.375rem)",
+              height: "1.375rem",
               borderRadius: "50%",
               background: "var(--altrex-hover)",
               color: "var(--altrex-text)",
               display: "grid",
               placeItems: "center",
-              fontSize: 12,
+              fontSize: "0.75rem",
               fontWeight: 700,
             }}
           >
@@ -128,7 +128,7 @@ const AddressItem = React.memo(function AddressItem({
           </span>
           <span
             style={{
-              fontSize: 14,
+              fontSize: "0.875rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
@@ -142,10 +142,10 @@ const AddressItem = React.memo(function AddressItem({
           onClick={handleRemove}
           className="altrex-icon-button"
           style={{
-            width: 28,
-            height: 28,
-            minWidth: 28,
-            minHeight: 28,
+            width: "min(100%, 1.75rem)",
+            height: "1.75rem",
+            minWidth: "min(100%, 1.75rem)",
+            minHeight: "1.75rem",
             color: "var(--altrex-danger-text)",
           }}
           title="Remove Address"
@@ -159,8 +159,8 @@ const AddressItem = React.memo(function AddressItem({
         className="altrex-form-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: fluidColumns(2, 12),
-          gap: 12,
+          gridTemplateColumns: fluidColumns(2),
+          gap: FORM_GAP,
         }}
       >
         <label className="altrex-field">
@@ -295,21 +295,21 @@ export function AddressRepeater({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: 12,
+          marginBottom: "0.75rem",
         }}
       >
         <div>
           <h4
             style={{
               margin: 0,
-              fontSize: 15,
+              fontSize: "0.9375rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
           >
             Addresses ({fields.length})
           </h4>
-          <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: "0.8125rem", color: "var(--altrex-muted)" }}>
             Manage billing, shipping, and branch locations
           </span>
         </div>
@@ -318,12 +318,12 @@ export function AddressRepeater({
           onClick={handleAddAddress}
           className="altrex-button altrex-button-secondary"
           style={{
-            height: 32,
-            fontSize: 13,
-            padding: "0 10px",
+            height: "2rem",
+            fontSize: "0.8125rem",
+            padding: "0 0.625rem",
             display: "flex",
             alignItems: "center",
-            gap: 6,
+            gap: "0.375rem",
           }}
         >
           <Plus size={14} />
@@ -334,23 +334,25 @@ export function AddressRepeater({
       {fields.length === 0 && (
         <div
           style={{
-            padding: 20,
+            padding: "1.25rem",
             border: "1px dashed var(--altrex-border)",
-            borderRadius: 8,
+            borderRadius: "0.5rem",
             textAlign: "center",
             background: "var(--altrex-canvas)",
             color: "var(--altrex-muted)",
-            fontSize: 14,
+            fontSize: "0.875rem",
           }}
         >
-          <MapPin size={24} style={{ margin: "0 auto 8px", opacity: 0.6 }} />
+          <MapPin size={24} style={{ margin: "0 auto 0.5rem", opacity: 0.6 }} />
           <p style={{ margin: 0 }}>
             No addresses added yet. Click &quot;Add Address&quot; above.
           </p>
         </div>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div
+        style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}
+      >
         {fields.map((field, index) => (
           <AddressItem
             key={field.id}

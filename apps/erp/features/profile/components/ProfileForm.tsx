@@ -4,7 +4,7 @@ import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect
 import { bankApi, currencyApi, financialYearApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
 import { toOptions } from "@/features/masters/options";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { apiErrorMessage } from "@/lib/api/files";
 import { Button, LoadingState, toast } from "@altrex/ui";
@@ -64,8 +64,8 @@ function FileDropZone({
     <div>
       <div
         style={{
-          marginBottom: "8px",
-          fontSize: "14px",
+          marginBottom: "0.5rem",
+          fontSize: "0.875rem",
           fontWeight: 600,
           color: "var(--altrex-text)",
         }}
@@ -78,13 +78,13 @@ function FileDropZone({
             src={value}
             alt={label}
             style={{
-              maxHeight: "100px",
-              maxWidth: "240px",
-              borderRadius: "8px",
+              maxHeight: "6.25rem",
+              maxWidth: "15rem",
+              borderRadius: "0.5rem",
               border: "1px solid var(--altrex-border)",
               objectFit: "contain",
               background: "var(--altrex-raised)",
-              padding: "8px",
+              padding: "0.5rem",
             }}
           />
           <button
@@ -92,10 +92,10 @@ function FileDropZone({
             onClick={() => onChange(null)}
             style={{
               position: "absolute",
-              top: "-8px",
-              right: "-8px",
-              width: "22px",
-              height: "22px",
+              top: "-0.5rem",
+              right: "-0.5rem",
+              width: "min(100%, 1.375rem)",
+              height: "1.375rem",
               borderRadius: "50%",
               background: "var(--altrex-danger-text)",
               color: "#fff",
@@ -120,29 +120,29 @@ function FileDropZone({
           }}
           style={{
             border: "2px dashed var(--altrex-border)",
-            borderRadius: "10px",
-            padding: "28px 24px",
+            borderRadius: "0.625rem",
+            padding: "1.75rem 1.5rem",
             cursor: "pointer",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "8px",
+            gap: "0.5rem",
             background: "var(--altrex-raised)",
             transition: "border-color 150ms",
-            maxWidth: "280px",
+            maxWidth: "17.5rem",
           }}
         >
           <Upload size={24} style={{ color: "var(--altrex-muted)" }} />
           <span
             style={{
-              fontSize: "14px",
+              fontSize: "0.875rem",
               fontWeight: 600,
               color: "var(--altrex-text)",
             }}
           >
             Click or drag to upload
           </span>
-          <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+          <span style={{ fontSize: "0.75rem", color: "var(--altrex-muted)" }}>
             PNG, JPG, SVG up to 2MB
           </span>
         </div>
@@ -347,11 +347,11 @@ export function ProfileForm({
       <div
         className="altrex-detail-card"
         style={{
-          padding: "24px",
-          marginBottom: "24px",
+          padding: "1.5rem",
+          marginBottom: "1.5rem",
           display: "flex",
           alignItems: "center",
-          gap: "24px",
+          gap: "1.5rem",
           background:
             "linear-gradient(135deg, color-mix(in srgb, var(--altrex-primary) 6%, var(--altrex-surface)), var(--altrex-surface))",
           borderTop: "3px solid var(--altrex-primary)",
@@ -360,9 +360,9 @@ export function ProfileForm({
         {/* Logo / Avatar */}
         <div
           style={{
-            width: "72px",
-            height: "72px",
-            borderRadius: "16px",
+            width: "min(100%, 4.5rem)",
+            height: "4.5rem",
+            borderRadius: "1rem",
             border: "2px solid var(--altrex-border)",
             background: "var(--altrex-raised)",
             display: "flex",
@@ -386,8 +386,8 @@ export function ProfileForm({
         <div style={{ flex: 1 }}>
           <h2
             style={{
-              margin: "0 0 4px",
-              fontSize: "20px",
+              margin: "0 0 0.25rem",
+              fontSize: "1.25rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
             }}
@@ -399,33 +399,33 @@ export function ProfileForm({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
-                fontSize: "13px",
+                gap: "0.375rem",
+                fontSize: "0.8125rem",
                 color: "var(--altrex-muted)",
               }}
             >
               <span
                 style={{
-                  padding: "2px 8px",
-                  borderRadius: "6px",
+                  padding: "2px 0.5rem",
+                  borderRadius: "0.375rem",
                   background: "rgba(37,99,235,0.1)",
                   color: "var(--altrex-primary)",
                   fontWeight: 600,
-                  fontSize: "12px",
+                  fontSize: "0.75rem",
                 }}
               >
                 GST: {gstNo}
               </span>
             </div>
           )}
-          <div style={{ display: "flex", gap: "16px", marginTop: "8px" }}>
+          <div style={{ display: "flex", gap: "1rem", marginTop: "0.5rem" }}>
             {form.watch("email") && (
               <span
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "5px",
-                  fontSize: "13px",
+                  gap: "0.3125rem",
+                  fontSize: "0.8125rem",
                   color: "var(--altrex-muted)",
                 }}
               >
@@ -437,8 +437,8 @@ export function ProfileForm({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "5px",
-                  fontSize: "13px",
+                  gap: "0.3125rem",
+                  fontSize: "0.8125rem",
                   color: "var(--altrex-muted)",
                 }}
               >
@@ -453,12 +453,12 @@ export function ProfileForm({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "6px",
-              padding: "6px 12px",
-              borderRadius: "8px",
+              gap: "0.375rem",
+              padding: "0.375rem 0.75rem",
+              borderRadius: "0.5rem",
               background: "rgba(245,158,11,0.1)",
               color: "#f59e0b",
-              fontSize: "13px",
+              fontSize: "0.8125rem",
               fontWeight: 600,
             }}
           >
@@ -472,9 +472,9 @@ export function ProfileForm({
       <div
         style={{
           display: "flex",
-          gap: "4px",
+          gap: "0.25rem",
           borderBottom: "1px solid var(--altrex-line)",
-          marginBottom: "24px",
+          marginBottom: "1.5rem",
         }}
       >
         {TABS.map((tab) => (
@@ -485,8 +485,8 @@ export function ProfileForm({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "7px",
-              padding: "10px 16px",
+              gap: "0.4375rem",
+              padding: "0.625rem 1rem",
               background: "transparent",
               border: "none",
               borderBottom:
@@ -498,7 +498,7 @@ export function ProfileForm({
                   ? "var(--altrex-primary)"
                   : "var(--altrex-muted)",
               fontWeight: activeTab === tab.id ? 700 : 500,
-              fontSize: "14px",
+              fontSize: "0.875rem",
               cursor: "pointer",
               transition: "all 150ms",
               marginBottom: "-1px",
@@ -517,7 +517,7 @@ export function ProfileForm({
           <section className="altrex-detail-card">
             <h2
               className="altrex-detail-card-title"
-              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
               <Building2 size={16} style={{ color: "var(--altrex-primary)" }} />
               Company Identity
@@ -525,8 +525,8 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 16),
-                gap: "16px",
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               <label className="altrex-field">
@@ -590,19 +590,19 @@ export function ProfileForm({
           <section className="altrex-detail-card">
             <h2
               className="altrex-detail-card-title"
-              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
               <MapPin size={16} style={{ color: "var(--altrex-primary)" }} />
               Contact & Location
             </h2>
             <div
-              style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+              style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
             >
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 16),
-                  gap: "16px",
+                  gridTemplateColumns: fluidColumns(2),
+                  gap: FORM_GAP,
                 }}
               >
                 <label className="altrex-field">
@@ -659,8 +659,8 @@ export function ProfileForm({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 16),
-                  gap: "16px",
+                  gridTemplateColumns: fluidColumns(2),
+                  gap: FORM_GAP,
                 }}
               >
                 <LocationCascadeSelect
@@ -694,7 +694,7 @@ export function ProfileForm({
           <section className="altrex-detail-card">
             <h2
               className="altrex-detail-card-title"
-              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
               <CreditCard
                 size={16}
@@ -705,8 +705,8 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 16),
-                gap: "16px",
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               {/* Bank Name — dropdown from Bank Master */}
@@ -721,7 +721,7 @@ export function ProfileForm({
                         className="altrex-input"
                         style={{
                           appearance: "none",
-                          paddingRight: "32px",
+                          paddingRight: "2rem",
                           cursor: "pointer",
                         }}
                         value={field.value != null ? String(field.value) : ""}
@@ -770,7 +770,7 @@ export function ProfileForm({
                       <svg
                         style={{
                           position: "absolute",
-                          right: "10px",
+                          right: "0.625rem",
                           top: "50%",
                           transform: "translateY(-50%)",
                           pointerEvents: "none",
@@ -792,9 +792,9 @@ export function ProfileForm({
                   <p
                     role="alert"
                     style={{
-                      fontSize: "12px",
+                      fontSize: "0.75rem",
                       color: "var(--altrex-danger-text, #dc2626)",
-                      marginTop: "4px",
+                      marginTop: "0.25rem",
                     }}
                   >
                     Banks could not be loaded: {banksErrorText}{" "}
@@ -817,9 +817,9 @@ export function ProfileForm({
                 {bankList.length === 0 && !isBanksLoading && !banksError && (
                   <p
                     style={{
-                      fontSize: "12px",
+                      fontSize: "0.75rem",
                       color: "var(--altrex-muted)",
-                      marginTop: "4px",
+                      marginTop: "0.25rem",
                     }}
                   >
                     No banks found. Add banks in{" "}
@@ -839,14 +839,14 @@ export function ProfileForm({
                     return (
                       <div
                         style={{
-                          marginTop: "6px",
-                          padding: "8px 10px",
-                          borderRadius: "8px",
+                          marginTop: "0.375rem",
+                          padding: "0.5rem 0.625rem",
+                          borderRadius: "0.5rem",
                           background: "rgba(37,99,235,0.06)",
                           border: "1px solid rgba(37,99,235,0.15)",
                           display: "flex",
-                          gap: "16px",
-                          fontSize: "12px",
+                          gap: "1rem",
+                          fontSize: "0.75rem",
                           color: "var(--altrex-muted)",
                         }}
                       >
@@ -974,17 +974,17 @@ export function ProfileForm({
           <section className="altrex-detail-card">
             <h2
               className="altrex-detail-card-title"
-              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
               <ImageIcon size={16} style={{ color: "var(--altrex-primary)" }} />
               Branding & Logos
             </h2>
             <p
               style={{
-                fontSize: "14px",
+                fontSize: "0.875rem",
                 color: "var(--altrex-muted)",
                 marginTop: 0,
-                marginBottom: "24px",
+                marginBottom: "1.5rem",
               }}
             >
               Upload your company logo and authorized signature — these will
@@ -993,8 +993,8 @@ export function ProfileForm({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 32),
-                gap: "32px",
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               <Controller
@@ -1031,19 +1031,19 @@ export function ProfileForm({
           bottom: 0,
           background: "var(--altrex-surface)",
           borderTop: "1px solid var(--altrex-line)",
-          padding: "16px 0",
+          padding: "1rem 0",
           display: "flex",
           justifyContent: "flex-end",
           alignItems: "center",
-          gap: "12px",
-          marginTop: "24px",
+          gap: "0.75rem",
+          marginTop: "1.5rem",
           zIndex: 10,
         }}
       >
         {isDirty && (
           <span
             style={{
-              fontSize: "14px",
+              fontSize: "0.875rem",
               color: "var(--altrex-muted)",
               marginRight: "auto",
             }}
@@ -1064,7 +1064,11 @@ export function ProfileForm({
         <Button
           type="submit"
           disabled={isPending || !isDirty}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+          }}
         >
           <Save size={15} />
           {isPending ? "Saving..." : "Save Profile"}

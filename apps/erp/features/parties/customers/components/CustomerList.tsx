@@ -173,9 +173,9 @@ export function CustomerList() {
             <div className="altrex-stat-label">Total Customers</div>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
+                width: "min(100%, 2.125rem)",
+                height: "2.125rem",
+                borderRadius: "0.5rem",
                 background:
                   "color-mix(in srgb, var(--altrex-primary) 15%, transparent)",
                 color: "var(--altrex-primary)",
@@ -210,9 +210,9 @@ export function CustomerList() {
             <div className="altrex-stat-label">Active Directory</div>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
+                width: "min(100%, 2.125rem)",
+                height: "2.125rem",
+                borderRadius: "0.5rem",
                 background: "rgba(34, 197, 94, 0.15)",
                 color: "#22c55e",
                 display: "grid",
@@ -246,9 +246,9 @@ export function CustomerList() {
             <div className="altrex-stat-label">With GSTIN</div>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
+                width: "min(100%, 2.125rem)",
+                height: "2.125rem",
+                borderRadius: "0.5rem",
                 background: "rgba(168, 85, 247, 0.15)",
                 color: "#a855f7",
                 display: "grid",
@@ -280,9 +280,9 @@ export function CustomerList() {
             <div className="altrex-stat-label">Locations Saved</div>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
+                width: "min(100%, 2.125rem)",
+                height: "2.125rem",
+                borderRadius: "0.5rem",
                 background: "rgba(249, 115, 22, 0.15)",
                 color: "#f97316",
                 display: "grid",
@@ -301,19 +301,19 @@ export function CustomerList() {
       <div
         className="altrex-card"
         style={{
-          padding: "16px 20px",
-          marginBottom: 20,
+          padding: "1rem 1.25rem",
+          marginBottom: "1.25rem",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          gap: 16,
+          gap: "1rem",
         }}
       >
         <div
           style={{
             position: "relative",
             width: "100%",
-            maxWidth: 380,
+            maxWidth: "23.75rem",
           }}
         >
           <Search
@@ -332,11 +332,11 @@ export function CustomerList() {
             placeholder="Search by name, phone, email, GSTIN..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: "100%", paddingLeft: 36 }}
+            style={{ width: "100%", paddingLeft: "2.25rem" }}
           />
         </div>
 
-        <span style={{ fontSize: 14, color: "var(--altrex-muted)" }}>
+        <span style={{ fontSize: "0.875rem", color: "var(--altrex-muted)" }}>
           Showing <strong>{filteredCustomers.length}</strong> of{" "}
           <strong>{customers.length}</strong> customers
         </span>
@@ -366,7 +366,7 @@ export function CustomerList() {
                     aria-busy="true"
                     style={{
                       textAlign: "center",
-                      padding: 40,
+                      padding: "2.5rem",
                       color: "var(--altrex-muted)",
                     }}
                   >
@@ -380,7 +380,7 @@ export function CustomerList() {
                     colSpan={6}
                     style={{
                       textAlign: "center",
-                      padding: 48,
+                      padding: "3rem",
                       color: "var(--altrex-danger-text)",
                     }}
                   >
@@ -393,28 +393,33 @@ export function CustomerList() {
                     colSpan={6}
                     style={{
                       textAlign: "center",
-                      padding: 48,
+                      padding: "3rem",
                       color: "var(--altrex-muted)",
                     }}
                   >
                     <UserCheck
                       size={32}
                       style={{
-                        margin: "0 auto 10px",
+                        margin: "0 auto 0.625rem",
                         opacity: 0.5,
                         display: "block",
                       }}
                     />
                     <div
                       style={{
-                        fontSize: 15,
+                        fontSize: "0.9375rem",
                         fontWeight: 700,
                         color: "var(--altrex-text)",
                       }}
                     >
                       No customers found
                     </div>
-                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
+                    <p
+                      style={{
+                        margin: "0.25rem 0 0.875rem",
+                        fontSize: "0.8125rem",
+                      }}
+                    >
                       {searchQuery
                         ? "No results matched your search."
                         : "Start by registering your first customer account."}
@@ -424,7 +429,7 @@ export function CustomerList() {
                         type="button"
                         onClick={handleOpenCreate}
                         className="altrex-button altrex-button-secondary"
-                        style={{ height: 32, fontSize: 13 }}
+                        style={{ height: "2rem", fontSize: "0.8125rem" }}
                       >
                         Add Customer
                       </button>
@@ -446,20 +451,20 @@ export function CustomerList() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: 10,
+                            gap: "0.625rem",
                           }}
                         >
                           <div
                             style={{
-                              width: 34,
-                              height: 34,
-                              borderRadius: 8,
+                              width: "min(100%, 2.125rem)",
+                              height: "2.125rem",
+                              borderRadius: "0.5rem",
                               background: "var(--altrex-hover)",
                               color: "var(--altrex-primary)",
                               display: "grid",
                               placeItems: "center",
                               fontWeight: 800,
-                              fontSize: 14,
+                              fontSize: "0.875rem",
                               flexShrink: 0,
                             }}
                           >
@@ -484,11 +489,11 @@ export function CustomerList() {
                             {c.email && (
                               <div
                                 style={{
-                                  fontSize: 13,
+                                  fontSize: "0.8125rem",
                                   color: "var(--altrex-muted)",
                                   display: "flex",
                                   alignItems: "center",
-                                  gap: 4,
+                                  gap: "0.25rem",
                                 }}
                               >
                                 <Mail size={11} />
@@ -502,7 +507,7 @@ export function CustomerList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 14,
+                            fontSize: "0.875rem",
                             color: "var(--altrex-text)",
                             fontWeight: 500,
                           }}
@@ -514,11 +519,11 @@ export function CustomerList() {
                       <td>
                         <div
                           style={{
-                            fontSize: 14,
+                            fontSize: "0.875rem",
                             color: "var(--altrex-text)",
                             display: "flex",
                             alignItems: "center",
-                            gap: 4,
+                            gap: "0.25rem",
                           }}
                         >
                           <Phone
@@ -532,7 +537,7 @@ export function CustomerList() {
                       <td>
                         <span
                           style={{
-                            fontSize: 13,
+                            fontSize: "0.8125rem",
                             fontFamily: "monospace",
                             color: "var(--altrex-muted)",
                           }}
@@ -550,7 +555,7 @@ export function CustomerList() {
                         <span
                           style={{
                             fontWeight: 700,
-                            fontSize: 14,
+                            fontSize: "0.875rem",
                             color:
                               balance > 0
                                 ? "var(--altrex-text)"
@@ -572,7 +577,7 @@ export function CustomerList() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "flex-end",
-                            gap: 4,
+                            gap: "0.25rem",
                           }}
                         >
                           <Link
@@ -583,10 +588,10 @@ export function CustomerList() {
                             }
                             className="altrex-icon-button"
                             style={{
-                              width: 32,
-                              height: 32,
-                              minWidth: 32,
-                              minHeight: 32,
+                              width: "min(100%, 2rem)",
+                              height: "2rem",
+                              minWidth: "min(100%, 2rem)",
+                              minHeight: "2rem",
                             }}
                             title="View Details"
                             aria-label="View Details"
@@ -599,10 +604,10 @@ export function CustomerList() {
                             onClick={() => handleOpenEdit(c)}
                             className="altrex-icon-button"
                             style={{
-                              width: 32,
-                              height: 32,
-                              minWidth: 32,
-                              minHeight: 32,
+                              width: "min(100%, 2rem)",
+                              height: "2rem",
+                              minWidth: "min(100%, 2rem)",
+                              minHeight: "2rem",
                             }}
                             title="Edit Customer"
                             aria-label="Edit Customer"
@@ -615,10 +620,10 @@ export function CustomerList() {
                             onClick={() => setDeleteId(id)}
                             className="altrex-icon-button"
                             style={{
-                              width: 32,
-                              height: 32,
-                              minWidth: 32,
-                              minHeight: 32,
+                              width: "min(100%, 2rem)",
+                              height: "2rem",
+                              minWidth: "min(100%, 2rem)",
+                              minHeight: "2rem",
                               color: "var(--altrex-danger-text)",
                             }}
                             title="Delete Customer"
@@ -685,17 +690,17 @@ export function CustomerList() {
             style={{
               position: "relative",
               zIndex: 10,
-              maxWidth: 420,
+              maxWidth: "26.25rem",
               width: "100%",
-              padding: 24,
+              padding: "1.5rem",
               boxShadow: "0 12px 32px rgba(0, 0, 0, 0.25)",
             }}
           >
             <h3
               id="delete-customer-title"
               style={{
-                margin: "0 0 10px",
-                fontSize: 17,
+                margin: "0 0 0.625rem",
+                fontSize: "1.0625rem",
                 color: "var(--altrex-text)",
               }}
             >
@@ -703,8 +708,8 @@ export function CustomerList() {
             </h3>
             <p
               style={{
-                margin: "0 0 20px",
-                fontSize: 14,
+                margin: "0 0 1.25rem",
+                fontSize: "0.875rem",
                 color: "var(--altrex-muted)",
               }}
             >
@@ -713,7 +718,11 @@ export function CustomerList() {
             </p>
 
             <div
-              style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "0.625rem",
+              }}
             >
               <button
                 type="button"

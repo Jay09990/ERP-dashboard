@@ -115,7 +115,7 @@ export function WarehouseList() {
       key: "warehouse_name" as const,
       label: "Warehouse Name",
       render: (w: Warehouse) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
           <Building
             size={16}
             style={{ color: "var(--altrex-primary, #2563eb)" }}
@@ -124,7 +124,7 @@ export function WarehouseList() {
             style={{
               fontWeight: 600,
               color: "var(--altrex-text, #0f172a)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             {w.warehouse_name}
@@ -137,7 +137,10 @@ export function WarehouseList() {
       label: "Address / Location",
       render: (w: Warehouse) => (
         <span
-          style={{ color: "var(--altrex-muted, #64748b)", fontSize: "14px" }}
+          style={{
+            color: "var(--altrex-muted, #64748b)",
+            fontSize: "0.875rem",
+          }}
         >
           {w.address || "—"}
         </span>
@@ -153,9 +156,9 @@ export function WarehouseList() {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              padding: "2px 8px",
-              borderRadius: "12px",
-              fontSize: "13px",
+              padding: "2px 0.5rem",
+              borderRadius: "0.75rem",
+              fontSize: "0.8125rem",
               fontWeight: 500,
               backgroundColor: isActive
                 ? "rgba(16, 185, 129, 0.1)"
@@ -175,7 +178,7 @@ export function WarehouseList() {
       render: (w: Warehouse) => {
         const id = String(getId(w));
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Button
               variant="outline"
               aria-label={`Edit warehouse ${w.warehouse_name}`}
@@ -183,7 +186,7 @@ export function WarehouseList() {
                 setEditingWarehouse(w);
                 setIsOpenDrawer(true);
               }}
-              style={{ padding: "4px 8px", fontSize: "13px" }}
+              style={{ padding: "0.25rem 0.5rem", fontSize: "0.8125rem" }}
             >
               <Edit size={13} />
             </Button>
@@ -204,8 +207,8 @@ export function WarehouseList() {
               style={{
                 color: "var(--altrex-danger-text, #ef4444)",
                 borderColor: "rgba(239, 68, 68, 0.2)",
-                padding: "4px 8px",
-                fontSize: "13px",
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.8125rem",
               }}
             >
               <Trash2 size={13} />
@@ -218,12 +221,12 @@ export function WarehouseList() {
 
   return (
     <>
-      <div className="altrex-page-header" style={{ marginBottom: "20px" }}>
+      <div className="altrex-page-header" style={{ marginBottom: "1.25rem" }}>
         <div>
           <span className="altrex-eyebrow">Inventory Master</span>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "1.5rem",
               fontWeight: 700,
               margin: 0,
               color: "var(--altrex-text, #0f172a)",
@@ -233,15 +236,15 @@ export function WarehouseList() {
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted, #64748b)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage warehouse locations, stores, and depot master records.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.625rem", alignItems: "center" }}>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download size={15} />
             Export Excel
@@ -262,23 +265,29 @@ export function WarehouseList() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          gap: "0.75rem",
           alignItems: "center",
-          marginBottom: "16px",
+          marginBottom: "1rem",
           flexWrap: "wrap",
-          padding: "12px 16px",
-          borderRadius: "8px",
+          padding: "0.75rem 1rem",
+          borderRadius: "0.5rem",
           backgroundColor: "var(--altrex-bg-card, #ffffff)",
           border: "1px solid var(--altrex-border, #e2e8f0)",
           color: "var(--altrex-text, #0f172a)",
         }}
       >
-        <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+        <div
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: "min(100%, 13.75rem)",
+          }}
+        >
           <Search
             size={16}
             style={{
               position: "absolute",
-              left: "10px",
+              left: "0.625rem",
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--altrex-muted, #94a3b8)",
@@ -290,7 +299,7 @@ export function WarehouseList() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
-              paddingLeft: "34px",
+              paddingLeft: "2.125rem",
               width: "100%",
               backgroundColor: "var(--altrex-bg, #f8fafc)",
               color: "var(--altrex-text, #0f172a)",
@@ -304,7 +313,7 @@ export function WarehouseList() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
-            width: "140px",
+            width: "min(100%, 8.75rem)",
             backgroundColor: "var(--altrex-bg, #f8fafc)",
             color: "var(--altrex-text, #0f172a)",
             borderColor: "var(--altrex-border, #cbd5e1)",

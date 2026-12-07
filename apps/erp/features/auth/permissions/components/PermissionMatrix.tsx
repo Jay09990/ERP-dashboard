@@ -27,25 +27,25 @@ export function PermissionMatrix({
   }, [initialPermissions]);
 
   return (
-    <div className="altrex-detail-card" style={{ padding: 20 }}>
+    <div className="altrex-detail-card" style={{ padding: "1.25rem" }}>
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 12,
+          gap: "0.75rem",
           flexWrap: "wrap",
-          marginBottom: 16,
+          marginBottom: "1rem",
         }}
       >
         <h2
           style={{
             margin: 0,
-            fontSize: 20,
+            fontSize: "1.25rem",
             fontWeight: 700,
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            gap: "0.625rem",
           }}
         >
           <Shield size={20} style={{ color: "var(--altrex-primary)" }} />
@@ -54,7 +54,11 @@ export function PermissionMatrix({
         <Button
           onClick={() => onSave(permissions)}
           disabled={isSaving}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+          }}
         >
           <Check size={16} />
           {isSaving ? "Saving..." : "Save permissions"}

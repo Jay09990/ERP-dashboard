@@ -3,11 +3,18 @@
  * columns and folds to fewer (down to one) as its container narrows, so forms
  * stay usable on low-resolution or zoomed screens.
  *
- * Each column is at least `minPx` wide; `gapPx` must match the grid's `gap`
- * so the column cap is exact. Fields spanning `1 / -1` still span the full row.
+ * Sizes are in rem so they follow the user's font size. Each column is at
+ * least `minRem` wide; `gap` must match the grid's `gap` so the column cap is
+ * exact. Fields spanning `1 / -1` still span the full row.
  */
-export function fluidColumns(columns: number, gapPx = 12, minPx = 200): string {
+export const FORM_GAP = "var(--form-gap)";
+
+export function fluidColumns(
+  columns: number,
+  gap: string = FORM_GAP,
+  minRem = 11,
+): string {
   if (columns <= 1) return "minmax(0, 1fr)";
-  const capped = `calc((100% - ${(columns - 1) * gapPx}px) / ${columns})`;
-  return `repeat(auto-fit, minmax(min(100%, max(${minPx}px, ${capped})), 1fr))`;
+  const capped = `calc((100% - ${columns - 1} * ${gap}) / ${columns})`;
+  return `repeat(auto-fit, minmax(min(100%, max(${minRem}rem, ${capped})), 1fr))`;
 }

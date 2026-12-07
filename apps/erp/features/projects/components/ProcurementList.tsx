@@ -431,7 +431,7 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
           <h1>{config.title}</h1>
           <p>{config.description}</p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
           <Button variant="outline" onClick={() => activeQuery.refetch()}>
             <RefreshCw size={15} /> Refresh
           </Button>
@@ -446,7 +446,7 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
         </div>
       </div>
       {kind === "site-issue" && (
-        <div className="altrex-card" style={{ marginBottom: 16 }}>
+        <div className="altrex-card" style={{ marginBottom: "1rem" }}>
           Site issues require an approved or in-progress project, a site
           assigned to that project, an active warehouse and item, and enough
           available stock. These validations are enforced by the API when the
@@ -520,7 +520,11 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                     </td>
                     <td>
                       <div
-                        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                        style={{
+                          display: "flex",
+                          gap: "0.375rem",
+                          flexWrap: "wrap",
+                        }}
                       >
                         {id != null && (
                           <Button
@@ -563,7 +567,10 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
               })}
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: 28 }}>
+                  <td
+                    colSpan={6}
+                    style={{ textAlign: "center", padding: "1.75rem" }}
+                  >
                     No {config.title.toLowerCase()} found.
                   </td>
                 </tr>
@@ -632,8 +639,8 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                         style={{
                           display: "grid",
                           gridTemplateColumns:
-                            "repeat(auto-fit, minmax(200px, 1fr))",
-                          gap: 14,
+                            "repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))",
+                          gap: "0.875rem",
                           margin: 0,
                         }}
                       >
@@ -649,13 +656,16 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                               <dt
                                 style={{
                                   color: "var(--altrex-muted)",
-                                  fontSize: 13,
+                                  fontSize: "0.8125rem",
                                 }}
                               >
                                 {detailLabels[key] ?? formatLabel(key)}
                               </dt>
                               <dd
-                                style={{ margin: "6px 0 0", fontWeight: 600 }}
+                                style={{
+                                  margin: "0.375rem 0 0",
+                                  fontWeight: 600,
+                                }}
                               >
                                 {displayValue(key, value)}
                               </dd>
@@ -665,7 +675,7 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                       {Array.isArray(
                         (detail as Record<string, unknown>).itemsDetails,
                       ) && (
-                        <section style={{ marginTop: 20 }}>
+                        <section style={{ marginTop: "1.25rem" }}>
                           <h3>Items</h3>
                           <DetailItems
                             items={

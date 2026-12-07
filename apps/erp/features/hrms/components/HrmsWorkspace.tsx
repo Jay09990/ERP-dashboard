@@ -19,7 +19,7 @@ import {
   shiftApi,
 } from "@/features/masters/api";
 import { sessionHasPermission } from "@/lib/auth/permissions";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import {
   Button,
@@ -636,7 +636,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   };
 
   return (
-    <div className="altrex-workspace-container" style={{ padding: "24px" }}>
+    <div className="altrex-workspace-container" style={{ padding: "1.5rem" }}>
       {/* Header */}
       <header className="altrex-page-header hrms-page-header">
         <div>
@@ -646,7 +646,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         </div>
         <div
           className="hrms-header-actions"
-          style={{ display: "flex", gap: "8px" }}
+          style={{ display: "flex", gap: "0.5rem" }}
         >
           {activeTab === "employees" && (
             <Button
@@ -656,7 +656,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 setIsEmployeeDialogOpen(true);
               }}
             >
-              <Plus size={16} style={{ marginRight: 6 }} /> Add Employee
+              <Plus size={16} style={{ marginRight: "0.375rem" }} /> Add
+              Employee
             </Button>
           )}
           {activeTab === "attendance" && (
@@ -670,7 +671,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   })
                 }
               >
-                <RefreshCw size={16} style={{ marginRight: 6 }} /> Reprocess
+                <RefreshCw size={16} style={{ marginRight: "0.375rem" }} />{" "}
+                Reprocess
               </Button>
               <Button
                 onClick={() => {
@@ -684,7 +686,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   setIsAttendanceDialogOpen(true);
                 }}
               >
-                <Clock size={16} style={{ marginRight: 6 }} /> Mark Attendance
+                <Clock size={16} style={{ marginRight: "0.375rem" }} /> Mark
+                Attendance
               </Button>
             </>
           )}
@@ -703,18 +706,20 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 setIsLeaveDialogOpen(true);
               }}
             >
-              <CalendarRange size={16} style={{ marginRight: 6 }} /> Apply Leave
+              <CalendarRange size={16} style={{ marginRight: "0.375rem" }} />{" "}
+              Apply Leave
             </Button>
           )}
           {activeTab === "payroll" && (
             <Button onClick={() => setIsPayrollDialogOpen(true)}>
-              <Coins size={16} style={{ marginRight: 6 }} /> Generate Payroll
-              Run
+              <Coins size={16} style={{ marginRight: "0.375rem" }} /> Generate
+              Payroll Run
             </Button>
           )}
           {activeTab === "work-locations" && (
             <Button onClick={() => setIsLocationDialogOpen(true)}>
-              <MapPin size={16} style={{ marginRight: 6 }} /> Add Work Location
+              <MapPin size={16} style={{ marginRight: "0.375rem" }} /> Add Work
+              Location
             </Button>
           )}
         </div>
@@ -724,9 +729,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
       <section
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "16px",
-          marginBottom: "24px",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))",
+          gap: "1rem",
+          marginBottom: "1.5rem",
         }}
       >
         <StatCard
@@ -771,17 +777,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: fluidColumns(2, 24),
-            gap: "24px",
+            gridTemplateColumns: fluidColumns(2),
+            gap: FORM_GAP,
           }}
         >
           {/* Recent Employees */}
           <section
             className="altrex-card"
             style={{
-              padding: "20px",
+              padding: "1.25rem",
               border: "1px solid var(--border)",
-              borderRadius: "8px",
+              borderRadius: "0.5rem",
             }}
           >
             <div
@@ -789,10 +795,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold" }}>
+              <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: "bold" }}>
                 Recent Employees
               </h3>
               <Button
@@ -821,7 +827,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "13px",
+                            fontSize: "0.8125rem",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -838,7 +844,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <tr>
                       <td
                         colSpan={3}
-                        style={{ textAlign: "center", padding: "16px" }}
+                        style={{ textAlign: "center", padding: "1rem" }}
                       >
                         No employees recorded.
                       </td>
@@ -853,9 +859,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
           <section
             className="altrex-card"
             style={{
-              padding: "20px",
+              padding: "1.25rem",
               border: "1px solid var(--border)",
-              borderRadius: "8px",
+              borderRadius: "0.5rem",
             }}
           >
             <div
@@ -863,10 +869,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold" }}>
+              <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: "bold" }}>
                 Pending Leaves
               </h3>
               <Button
@@ -912,7 +918,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <tr>
                       <td
                         colSpan={4}
-                        style={{ textAlign: "center", padding: "16px" }}
+                        style={{ textAlign: "center", padding: "1rem" }}
                       >
                         No pending leaves.
                       </td>
@@ -930,22 +936,22 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "20px",
+            padding: "1.25rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
+            borderRadius: "0.5rem",
           }}
         >
           <FilterBar>
-            <div style={{ display: "flex", gap: "12px", width: "100%" }}>
+            <div style={{ display: "flex", gap: "0.75rem", width: "100%" }}>
               <div
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
+                  gap: "0.5rem",
                   flex: 1,
                   background: "var(--background)",
-                  padding: "6px 12px",
-                  borderRadius: "6px",
+                  padding: "0.375rem 0.75rem",
+                  borderRadius: "0.375rem",
                   border: "1px solid var(--border)",
                 }}
               >
@@ -965,7 +971,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               </div>
               <select
                 className="altrex-input"
-                style={{ width: "180px" }}
+                style={{ width: "min(100%, 11.25rem)" }}
                 value={employeeStatusFilter}
                 onChange={(e) => setEmployeeStatusFilter(e.target.value)}
               >
@@ -978,7 +984,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             </div>
           </FilterBar>
 
-          <div className="altrex-table-wrap" style={{ marginTop: "16px" }}>
+          <div className="altrex-table-wrap" style={{ marginTop: "1rem" }}>
             <table className="altrex-table" style={{ width: "100%" }}>
               <thead>
                 <tr>
@@ -1003,7 +1009,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </strong>
                         <div
                           style={{
-                            fontSize: "13px",
+                            fontSize: "0.8125rem",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -1030,7 +1036,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         <StatusPill status={emp.status} />
                       </td>
                       <td>
-                        <div style={{ display: "flex", gap: "6px" }}>
+                        <div style={{ display: "flex", gap: "0.375rem" }}>
                           <Button
                             variant="outline"
                             onClick={() => {
@@ -1065,7 +1071,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <tr>
                     <td
                       colSpan={7}
-                      style={{ textAlign: "center", padding: "24px" }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No employees match your search criteria.
                     </td>
@@ -1082,84 +1088,97 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "20px",
+            padding: "1.25rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
+            borderRadius: "0.5rem",
           }}
         >
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: "12px",
-              marginBottom: "16px",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr))",
+              gap: "0.75rem",
+              marginBottom: "1rem",
             }}
           >
             <div
               style={{
-                padding: "12px",
+                padding: "0.75rem",
                 border: "1px solid var(--border)",
-                borderRadius: "6px",
+                borderRadius: "0.375rem",
                 background: "var(--card)",
               }}
             >
               <div
-                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
+                style={{
+                  fontSize: "0.8125rem",
+                  color: "var(--muted-foreground)",
+                }}
               >
                 Present Days (this month)
               </div>
-              <strong style={{ fontSize: "20px" }}>
+              <strong style={{ fontSize: "1.25rem" }}>
                 {attendanceStats.present}
               </strong>
             </div>
             <div
               style={{
-                padding: "12px",
+                padding: "0.75rem",
                 border: "1px solid var(--border)",
-                borderRadius: "6px",
+                borderRadius: "0.375rem",
                 background: "var(--card)",
               }}
             >
               <div
-                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
+                style={{
+                  fontSize: "0.8125rem",
+                  color: "var(--muted-foreground)",
+                }}
               >
                 Worked Hours
               </div>
-              <strong style={{ fontSize: "20px" }}>
+              <strong style={{ fontSize: "1.25rem" }}>
                 {Math.round(attendanceStats.workedHours * 10) / 10} hrs
               </strong>
             </div>
             <div
               style={{
-                padding: "12px",
+                padding: "0.75rem",
                 border: "1px solid var(--border)",
-                borderRadius: "6px",
+                borderRadius: "0.375rem",
                 background: "var(--card)",
               }}
             >
               <div
-                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
+                style={{
+                  fontSize: "0.8125rem",
+                  color: "var(--muted-foreground)",
+                }}
               >
                 Late Marks
               </div>
-              <strong style={{ fontSize: "20px" }}>
+              <strong style={{ fontSize: "1.25rem" }}>
                 {attendanceStats.late}
               </strong>
             </div>
             <div
               style={{
-                padding: "12px",
+                padding: "0.75rem",
                 border: "1px solid var(--border)",
-                borderRadius: "6px",
+                borderRadius: "0.375rem",
                 background: "var(--card)",
               }}
             >
               <div
-                style={{ fontSize: "13px", color: "var(--muted-foreground)" }}
+                style={{
+                  fontSize: "0.8125rem",
+                  color: "var(--muted-foreground)",
+                }}
               >
                 Overtime Hours
               </div>
-              <strong style={{ fontSize: "20px" }}>
+              <strong style={{ fontSize: "1.25rem" }}>
                 {attendanceStats.overtime == null
                   ? "—"
                   : `${attendanceStats.overtime} hrs`}
@@ -1210,7 +1229,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <tr>
                     <td
                       colSpan={7}
-                      style={{ textAlign: "center", padding: "24px" }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No attendance logs recorded.
                     </td>
@@ -1227,16 +1246,16 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "20px",
+            padding: "1.25rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
+            borderRadius: "0.5rem",
           }}
         >
           <h3
             style={{
-              fontSize: "16px",
+              fontSize: "1rem",
               fontWeight: "bold",
-              marginBottom: "12px",
+              marginBottom: "0.75rem",
             }}
           >
             Leave Requests
@@ -1289,7 +1308,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                       </td>
                       <td>
                         {req.status === "pending" && (
-                          <div style={{ display: "flex", gap: "6px" }}>
+                          <div style={{ display: "flex", gap: "0.375rem" }}>
                             <Button
                               onClick={() =>
                                 reviewLeaveMutation.mutate({
@@ -1323,7 +1342,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <tr>
                     <td
                       colSpan={8}
-                      style={{ textAlign: "center", padding: "24px" }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No leave requests recorded.
                     </td>
@@ -1340,16 +1359,16 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "20px",
+            padding: "1.25rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
+            borderRadius: "0.5rem",
           }}
         >
           <h3
             style={{
-              fontSize: "16px",
+              fontSize: "1rem",
               fontWeight: "bold",
-              marginBottom: "12px",
+              marginBottom: "0.75rem",
             }}
           >
             Monthly Payroll Runs
@@ -1406,7 +1425,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <tr>
                     <td
                       colSpan={7}
-                      style={{ textAlign: "center", padding: "24px" }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No payroll runs generated.
                     </td>
@@ -1423,9 +1442,9 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "20px",
+            padding: "1.25rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
+            borderRadius: "0.5rem",
           }}
         >
           <div className="altrex-table-wrap">
@@ -1463,7 +1482,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <tr>
                     <td
                       colSpan={5}
-                      style={{ textAlign: "center", padding: "24px" }}
+                      style={{ textAlign: "center", padding: "1.5rem" }}
                     >
                       No work locations added yet.
                     </td>
@@ -1480,17 +1499,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
         <section
           className="altrex-card"
           style={{
-            padding: "24px",
+            padding: "1.5rem",
             border: "1px solid var(--border)",
-            borderRadius: "8px",
-            maxWidth: "800px",
+            borderRadius: "0.5rem",
+            maxWidth: "50rem",
           }}
         >
           <h3
             style={{
-              fontSize: "18px",
+              fontSize: "1.125rem",
               fontWeight: "bold",
-              marginBottom: "16px",
+              marginBottom: "1rem",
             }}
           >
             HR Company Settings & Policies
@@ -1508,8 +1527,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               onSubmit={handleSaveSettings}
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 16),
-                gap: "16px",
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               {SETTINGS_FIELDS.map((field) => (
@@ -1534,10 +1553,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <div
                 style={{
                   gridColumn: "1 / -1",
-                  marginTop: "12px",
+                  marginTop: "0.75rem",
                   display: "flex",
                   alignItems: "center",
-                  gap: "12px",
+                  gap: "0.75rem",
                 }}
               >
                 <Button
@@ -1552,7 +1571,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   <span
                     role={settingsMessage.tone === "error" ? "alert" : "status"}
                     style={{
-                      fontSize: "14px",
+                      fontSize: "0.875rem",
                       color:
                         settingsMessage.tone === "error"
                           ? "#ef4444"
@@ -1586,19 +1605,19 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             className="altrex-dialog"
             style={{
               background: "var(--background)",
-              borderRadius: "8px",
-              padding: "24px",
+              borderRadius: "0.5rem",
+              padding: "1.5rem",
               width: "100%",
-              maxWidth: "600px",
+              maxWidth: "37.5rem",
               maxHeight: "90vh",
               overflowY: "auto",
             }}
           >
             <h3
               style={{
-                fontSize: "18px",
+                fontSize: "1.125rem",
                 fontWeight: "bold",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
               {selectedEmployee ? "Edit Employee" : "Add New Employee"}
@@ -1607,8 +1626,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: fluidColumns(2, 12),
-                  gap: "12px",
+                  gridTemplateColumns: fluidColumns(2),
+                  gap: FORM_GAP,
                 }}
               >
                 <label className="altrex-field">
@@ -1818,8 +1837,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
-                  marginTop: "20px",
+                  gap: "0.5rem",
+                  marginTop: "1.25rem",
                 }}
               >
                 <Button
@@ -1856,17 +1875,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             className="altrex-dialog"
             style={{
               background: "var(--background)",
-              borderRadius: "8px",
-              padding: "24px",
+              borderRadius: "0.5rem",
+              padding: "1.5rem",
               width: "100%",
-              maxWidth: "480px",
+              maxWidth: "30rem",
             }}
           >
             <h3
               style={{
-                fontSize: "18px",
+                fontSize: "1.125rem",
                 fontWeight: "bold",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
               Mark Employee Attendance
@@ -1876,7 +1895,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "0.75rem",
                 }}
               >
                 <label className="altrex-field">
@@ -1968,8 +1987,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
-                  marginTop: "20px",
+                  gap: "0.5rem",
+                  marginTop: "1.25rem",
                 }}
               >
                 <Button
@@ -2004,17 +2023,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             className="altrex-dialog"
             style={{
               background: "var(--background)",
-              borderRadius: "8px",
-              padding: "24px",
+              borderRadius: "0.5rem",
+              padding: "1.5rem",
               width: "100%",
-              maxWidth: "480px",
+              maxWidth: "30rem",
             }}
           >
             <h3
               style={{
-                fontSize: "18px",
+                fontSize: "1.125rem",
                 fontWeight: "bold",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
               Apply for Leave
@@ -2024,7 +2043,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "0.75rem",
                 }}
               >
                 <label className="altrex-field">
@@ -2099,8 +2118,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
-                  marginTop: "20px",
+                  gap: "0.5rem",
+                  marginTop: "1.25rem",
                 }}
               >
                 <Button
@@ -2135,17 +2154,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             className="altrex-dialog"
             style={{
               background: "var(--background)",
-              borderRadius: "8px",
-              padding: "24px",
+              borderRadius: "0.5rem",
+              padding: "1.5rem",
               width: "100%",
-              maxWidth: "400px",
+              maxWidth: "25rem",
             }}
           >
             <h3
               style={{
-                fontSize: "18px",
+                fontSize: "1.125rem",
                 fontWeight: "bold",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
               Generate Monthly Payroll
@@ -2155,7 +2174,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "0.75rem",
                 }}
               >
                 <label className="altrex-field">
@@ -2196,8 +2215,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
-                  marginTop: "20px",
+                  gap: "0.5rem",
+                  marginTop: "1.25rem",
                 }}
               >
                 <Button
@@ -2232,17 +2251,17 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
             className="altrex-dialog"
             style={{
               background: "var(--background)",
-              borderRadius: "8px",
-              padding: "24px",
+              borderRadius: "0.5rem",
+              padding: "1.5rem",
               width: "100%",
-              maxWidth: "480px",
+              maxWidth: "30rem",
             }}
           >
             <h3
               style={{
-                fontSize: "18px",
+                fontSize: "1.125rem",
                 fontWeight: "bold",
-                marginBottom: "16px",
+                marginBottom: "1rem",
               }}
             >
               Add Work Location
@@ -2252,7 +2271,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "0.75rem",
                 }}
               >
                 <label className="altrex-field">
@@ -2310,8 +2329,8 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
-                  marginTop: "20px",
+                  gap: "0.5rem",
+                  marginTop: "1.25rem",
                 }}
               >
                 <Button

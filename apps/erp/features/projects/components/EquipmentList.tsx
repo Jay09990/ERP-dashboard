@@ -137,7 +137,7 @@ export function EquipmentList() {
             ownership.
           </p>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           <Link
             href="/projects"
             className="altrex-button altrex-button-secondary"
@@ -163,8 +163,8 @@ export function EquipmentList() {
         className="altrex-filter-bar equipment-registry-filters"
         style={{
           display: "grid",
-          gap: 12,
-          marginBottom: 16,
+          gap: "0.75rem",
+          marginBottom: "1rem",
         }}
       >
         <input
@@ -205,7 +205,7 @@ export function EquipmentList() {
       ) : records.length === 0 ? (
         <div
           className="altrex-table-state"
-          style={{ flexDirection: "column", gap: 8 }}
+          style={{ flexDirection: "column", gap: "0.5rem" }}
         >
           <Wrench size={32} style={{ opacity: 0.4 }} />
           <p style={{ margin: 0 }}>
@@ -238,7 +238,7 @@ export function EquipmentList() {
                       {item.notes && (
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: "0.8125rem",
                             color: "var(--muted-foreground)",
                           }}
                         >
@@ -271,7 +271,7 @@ export function EquipmentList() {
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: 6 }}>
+                      <div style={{ display: "flex", gap: "0.375rem" }}>
                         <Button
                           variant="outline"
                           aria-label={`Edit ${item.equipment_name}`}

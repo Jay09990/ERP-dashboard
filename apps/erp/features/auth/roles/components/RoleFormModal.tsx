@@ -74,12 +74,14 @@ export function RoleFormModal({ role, onClose }: Props) {
         aria-labelledby="role-dialog-title"
       >
         <div className="altrex-dialog-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <div
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
+                width: "min(100%, 2.5rem)",
+                height: "2.5rem",
+                borderRadius: "0.625rem",
                 background: "rgba(37, 99, 235, 0.1)",
                 color: "var(--altrex-primary)",
                 display: "flex",
@@ -116,7 +118,7 @@ export function RoleFormModal({ role, onClose }: Props) {
           <form
             id="role-form"
             onSubmit={form.handleSubmit(onSubmit)}
-            style={{ display: "grid", gap: "20px" }}
+            style={{ display: "grid", gap: "1.25rem" }}
           >
             <div className="altrex-field">
               <label htmlFor="role-name-input">
@@ -145,7 +147,9 @@ export function RoleFormModal({ role, onClose }: Props) {
                 placeholder="Brief summary of what this role is responsible for and what access level it grants..."
                 {...form.register("description")}
               />
-              <span style={{ fontSize: "12px", color: "var(--altrex-muted)" }}>
+              <span
+                style={{ fontSize: "0.75rem", color: "var(--altrex-muted)" }}
+              >
                 After creating this role, open Permissions to configure its
                 access rights.
               </span>
@@ -162,7 +166,11 @@ export function RoleFormModal({ role, onClose }: Props) {
             form="role-form"
             disabled={isPending}
             aria-busy={isPending}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             {isPending && <Loader2 className="animate-spin" size={16} />}
             {isPending ? "Saving..." : isEdit ? "Update Role" : "Create Role"}

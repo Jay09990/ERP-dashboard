@@ -175,7 +175,7 @@ export function MutationError({ error }: { error: unknown }) {
     <div
       role="alert"
       className="altrex-table-state-error"
-      style={{ margin: "12px 0" }}
+      style={{ margin: "0.75rem 0" }}
     >
       {errorMessage(error)}
     </div>
@@ -469,7 +469,7 @@ export function EntityFormDialog({
         aria-modal="true"
         aria-labelledby="entity-form-title"
         onMouseDown={(event) => event.stopPropagation()}
-        style={{ position: "relative", margin: 0, maxWidth: 880 }}
+        style={{ position: "relative", margin: 0, maxWidth: "55rem" }}
       >
         <header className="altrex-dialog-header">
           <div>
@@ -491,8 +491,9 @@ export function EntityFormDialog({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 14,
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr))",
+                gap: "0.875rem",
               }}
             >
               {fields.map((field) => (
@@ -527,10 +528,10 @@ export function EntityFormDialog({
                             style={{
                               display: "grid",
                               gridTemplateColumns:
-                                "repeat(auto-fit, minmax(180px, 1fr))",
-                              gap: 12,
-                              marginBottom: 10,
-                              padding: 12,
+                                "repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr))",
+                              gap: "0.75rem",
+                              marginBottom: "0.625rem",
+                              padding: "0.75rem",
                             }}
                           >
                             {(field.itemFields ?? []).map((itemField) => (
@@ -711,9 +712,9 @@ export function EntityFormDialog({
                       </option>
                       {(fieldOptions[field.name] ?? field.options ?? []).map(
                         (option) => (
-                        <option value={option.value} key={option.value}>
-                          {option.label}
-                        </option>
+                          <option value={option.value} key={option.value}>
+                            {option.label}
+                          </option>
                         ),
                       )}
                     </select>

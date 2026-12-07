@@ -166,16 +166,16 @@ export function CompanyProfileView() {
   const signature = toSafeImageUrl(profile.authorized_signature);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       {/* ── Top Hero / Header Card ── */}
       <div
         className="altrex-detail-card"
         style={{
-          padding: "28px",
+          padding: "1.75rem",
           background:
             "linear-gradient(135deg, color-mix(in srgb, var(--altrex-primary) 8%, var(--altrex-surface)), var(--altrex-surface))",
           borderTop: "4px solid var(--altrex-primary)",
-          borderRadius: "14px",
+          borderRadius: "0.875rem",
           boxShadow: "0 2px 12px rgba(0,0,0,0.03)",
         }}
       >
@@ -185,16 +185,18 @@ export function CompanyProfileView() {
             alignItems: "flex-start",
             justifyContent: "space-between",
             flexWrap: "wrap",
-            gap: "20px",
+            gap: "1.25rem",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}
+          >
             {/* Logo Avatar */}
             <div
               style={{
-                width: "80px",
-                height: "80px",
-                borderRadius: "16px",
+                width: "min(100%, 5rem)",
+                height: "5rem",
+                borderRadius: "1rem",
                 border: "2px solid var(--altrex-border)",
                 background: "#ffffff",
                 display: "flex",
@@ -228,14 +230,14 @@ export function CompanyProfileView() {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "10px",
+                  gap: "0.625rem",
                   flexWrap: "wrap",
                 }}
               >
                 <h1
                   style={{
                     margin: 0,
-                    fontSize: "22px",
+                    fontSize: "1.375rem",
                     fontWeight: 700,
                     color: "var(--altrex-text)",
                   }}
@@ -246,13 +248,13 @@ export function CompanyProfileView() {
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "4px",
-                    padding: "3px 10px",
-                    borderRadius: "12px",
+                    gap: "0.25rem",
+                    padding: "0.1875rem 0.625rem",
+                    borderRadius: "0.75rem",
                     background: "rgba(16,185,129,0.12)",
                     color: "#10b981",
                     fontWeight: 600,
-                    fontSize: "12px",
+                    fontSize: "0.75rem",
                   }}
                 >
                   <ShieldCheck size={13} /> Active Profile
@@ -263,7 +265,7 @@ export function CompanyProfileView() {
                 <p
                   style={{
                     margin: "2px 0 0",
-                    fontSize: "14px",
+                    fontSize: "0.875rem",
                     color: "var(--altrex-muted)",
                     fontWeight: 500,
                   }}
@@ -277,20 +279,20 @@ export function CompanyProfileView() {
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
-                  gap: "8px",
-                  marginTop: "10px",
+                  gap: "0.5rem",
+                  marginTop: "0.625rem",
                 }}
               >
                 {profile.gst_no && (
                   <span
                     style={{
-                      padding: "3px 10px",
-                      borderRadius: "6px",
+                      padding: "0.1875rem 0.625rem",
+                      borderRadius: "0.375rem",
                       background: "rgba(37,99,235,0.08)",
                       border: "1px solid rgba(37,99,235,0.2)",
                       color: "var(--altrex-primary)",
                       fontWeight: 600,
-                      fontSize: "13px",
+                      fontSize: "0.8125rem",
                     }}
                   >
                     GSTIN: {profile.gst_no}
@@ -299,13 +301,13 @@ export function CompanyProfileView() {
                 {profile.pan_no && (
                   <span
                     style={{
-                      padding: "3px 10px",
-                      borderRadius: "6px",
+                      padding: "0.1875rem 0.625rem",
+                      borderRadius: "0.375rem",
                       background: "var(--altrex-raised)",
                       border: "1px solid var(--altrex-border)",
                       color: "var(--altrex-text)",
                       fontWeight: 600,
-                      fontSize: "13px",
+                      fontSize: "0.8125rem",
                     }}
                   >
                     PAN: {profile.pan_no}
@@ -314,12 +316,12 @@ export function CompanyProfileView() {
                 {profile.registration_number && (
                   <span
                     style={{
-                      padding: "3px 10px",
-                      borderRadius: "6px",
+                      padding: "0.1875rem 0.625rem",
+                      borderRadius: "0.375rem",
                       background: "var(--altrex-raised)",
                       border: "1px solid var(--altrex-border)",
                       color: "var(--altrex-muted)",
-                      fontSize: "13px",
+                      fontSize: "0.8125rem",
                     }}
                   >
                     Reg #: {profile.registration_number}
@@ -335,11 +337,11 @@ export function CompanyProfileView() {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "8px",
-              padding: "10px 20px",
-              fontSize: "14.5px",
+              gap: "0.5rem",
+              padding: "0.625rem 1.25rem",
+              fontSize: "0.9063rem",
               fontWeight: 600,
-              borderRadius: "8px",
+              borderRadius: "0.5rem",
               boxShadow: "0 2px 8px rgba(37,99,235,0.25)",
             }}
           >
@@ -351,18 +353,20 @@ export function CompanyProfileView() {
         {/* Quick Contact Bar */}
         <div
           style={{
-            marginTop: "20px",
-            paddingTop: "16px",
+            marginTop: "1.25rem",
+            paddingTop: "1rem",
             borderTop: "1px solid var(--altrex-line)",
             display: "flex",
             flexWrap: "wrap",
-            gap: "24px",
-            fontSize: "14px",
+            gap: "1.5rem",
+            fontSize: "0.875rem",
             color: "var(--altrex-muted)",
           }}
         >
           {profile.contact_name && (
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span
+              style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+            >
               <User size={14} style={{ color: "var(--altrex-primary)" }} />
               <span>
                 Contact: <strong>{profile.contact_name}</strong>
@@ -370,7 +374,9 @@ export function CompanyProfileView() {
             </span>
           )}
           {profile.email && (
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span
+              style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+            >
               <Mail size={14} style={{ color: "var(--altrex-primary)" }} />
               <a
                 href={`mailto:${profile.email}`}
@@ -381,7 +387,9 @@ export function CompanyProfileView() {
             </span>
           )}
           {profile.phone && (
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span
+              style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+            >
               <Phone size={14} style={{ color: "var(--altrex-primary)" }} />
               <a
                 href={`tel:${profile.phone}`}
@@ -392,7 +400,9 @@ export function CompanyProfileView() {
             </span>
           )}
           {toSafeExternalUrl(profile.website) && (
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span
+              style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}
+            >
               <Globe size={14} style={{ color: "var(--altrex-primary)" }} />
               <a
                 href={toSafeExternalUrl(profile.website)!}
@@ -415,28 +425,29 @@ export function CompanyProfileView() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
-          gap: "24px",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 22.5rem), 1fr))",
+          gap: "1.5rem",
         }}
       >
         {/* 1. Identity & Registration */}
-        <div className="altrex-detail-card" style={{ padding: "24px" }}>
+        <div className="altrex-detail-card" style={{ padding: "1.5rem" }}>
           <h3
             style={{
-              margin: "0 0 16px",
-              fontSize: "16px",
+              margin: "0 0 1rem",
+              fontSize: "1rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "0.5rem",
             }}
           >
             <Building2 size={18} style={{ color: "var(--altrex-primary)" }} />
             Company Identity
           </h3>
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
           >
             <DetailRow
               label="Legal Company Name"
@@ -470,23 +481,23 @@ export function CompanyProfileView() {
         </div>
 
         {/* 2. Contact & Address */}
-        <div className="altrex-detail-card" style={{ padding: "24px" }}>
+        <div className="altrex-detail-card" style={{ padding: "1.5rem" }}>
           <h3
             style={{
-              margin: "0 0 16px",
-              fontSize: "16px",
+              margin: "0 0 1rem",
+              fontSize: "1rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "0.5rem",
             }}
           >
             <MapPin size={18} style={{ color: "var(--altrex-primary)" }} />
             Contact & Address Details
           </h3>
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
           >
             <DetailRow label="Official Email" value={profile.email} />
             <DetailRow label="Phone Number" value={profile.phone} />
@@ -507,17 +518,17 @@ export function CompanyProfileView() {
         {/* 3. Banking & Financial Details */}
         <div
           className="altrex-detail-card"
-          style={{ padding: "24px", gridColumn: "1 / -1" }}
+          style={{ padding: "1.5rem", gridColumn: "1 / -1" }}
         >
           <h3
             style={{
-              margin: "0 0 16px",
-              fontSize: "16px",
+              margin: "0 0 1rem",
+              fontSize: "1rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "0.5rem",
             }}
           >
             <Landmark size={18} style={{ color: "var(--altrex-primary)" }} />
@@ -526,8 +537,9 @@ export function CompanyProfileView() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: "16px",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr))",
+              gap: "1rem",
             }}
           >
             <DetailRow
@@ -571,17 +583,17 @@ export function CompanyProfileView() {
         {/* 4. Branding & Signature */}
         <div
           className="altrex-detail-card"
-          style={{ padding: "24px", gridColumn: "1 / -1" }}
+          style={{ padding: "1.5rem", gridColumn: "1 / -1" }}
         >
           <h3
             style={{
-              margin: "0 0 16px",
-              fontSize: "16px",
+              margin: "0 0 1rem",
+              fontSize: "1rem",
               fontWeight: 700,
               color: "var(--altrex-text)",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "0.5rem",
             }}
           >
             <ImageIcon size={18} style={{ color: "var(--altrex-primary)" }} />
@@ -590,17 +602,22 @@ export function CompanyProfileView() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-              gap: "24px",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr))",
+              gap: "1.5rem",
             }}
           >
             {/* Logo Preview */}
             <div
-              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.5rem",
+              }}
             >
               <span
                 style={{
-                  fontSize: "13px",
+                  fontSize: "0.8125rem",
                   fontWeight: 600,
                   color: "var(--altrex-muted)",
                 }}
@@ -609,14 +626,14 @@ export function CompanyProfileView() {
               </span>
               <div
                 style={{
-                  height: "120px",
-                  borderRadius: "10px",
+                  height: "7.5rem",
+                  borderRadius: "0.625rem",
                   border: "1px dashed var(--altrex-border)",
                   background: "var(--altrex-raised)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  padding: "16px",
+                  padding: "1rem",
                   overflow: "hidden",
                 }}
               >
@@ -632,7 +649,10 @@ export function CompanyProfileView() {
                   />
                 ) : (
                   <span
-                    style={{ fontSize: "13px", color: "var(--altrex-muted)" }}
+                    style={{
+                      fontSize: "0.8125rem",
+                      color: "var(--altrex-muted)",
+                    }}
                   >
                     No logo uploaded
                   </span>
@@ -642,11 +662,15 @@ export function CompanyProfileView() {
 
             {/* Signature Preview */}
             <div
-              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.5rem",
+              }}
             >
               <span
                 style={{
-                  fontSize: "13px",
+                  fontSize: "0.8125rem",
                   fontWeight: 600,
                   color: "var(--altrex-muted)",
                 }}
@@ -655,14 +679,14 @@ export function CompanyProfileView() {
               </span>
               <div
                 style={{
-                  height: "120px",
-                  borderRadius: "10px",
+                  height: "7.5rem",
+                  borderRadius: "0.625rem",
                   border: "1px dashed var(--altrex-border)",
                   background: "var(--altrex-raised)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  padding: "16px",
+                  padding: "1rem",
                   overflow: "hidden",
                 }}
               >
@@ -678,7 +702,10 @@ export function CompanyProfileView() {
                   />
                 ) : (
                   <span
-                    style={{ fontSize: "13px", color: "var(--altrex-muted)" }}
+                    style={{
+                      fontSize: "0.8125rem",
+                      color: "var(--altrex-muted)",
+                    }}
                   >
                     No signature uploaded
                   </span>
@@ -704,7 +731,7 @@ export function CompanyProfileView() {
             alignItems: "center",
             justifyContent: "center",
             zIndex: 1000,
-            padding: "24px",
+            padding: "1.5rem",
           }}
         >
           <div
@@ -714,11 +741,11 @@ export function CompanyProfileView() {
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: "860px",
+              maxWidth: "53.75rem",
               maxHeight: "90vh",
               overflowY: "auto",
               background: "var(--altrex-surface)",
-              borderRadius: "16px",
+              borderRadius: "1rem",
               boxShadow: "0 20px 50px rgba(0,0,0,0.2)",
               display: "flex",
               flexDirection: "column",
@@ -727,7 +754,7 @@ export function CompanyProfileView() {
             {/* Modal Header */}
             <div
               style={{
-                padding: "20px 24px",
+                padding: "1.25rem 1.5rem",
                 borderBottom: "1px solid var(--altrex-line)",
                 display: "flex",
                 alignItems: "center",
@@ -742,7 +769,7 @@ export function CompanyProfileView() {
                 <h2
                   style={{
                     margin: 0,
-                    fontSize: "18px",
+                    fontSize: "1.125rem",
                     fontWeight: 700,
                     color: "var(--altrex-text)",
                   }}
@@ -752,7 +779,7 @@ export function CompanyProfileView() {
                 <p
                   style={{
                     margin: "2px 0 0",
-                    fontSize: "13px",
+                    fontSize: "0.8125rem",
                     color: "var(--altrex-muted)",
                   }}
                 >
@@ -768,8 +795,8 @@ export function CompanyProfileView() {
                   border: "none",
                   cursor: "pointer",
                   color: "var(--altrex-muted)",
-                  padding: "6px",
-                  borderRadius: "6px",
+                  padding: "0.375rem",
+                  borderRadius: "0.375rem",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -780,7 +807,7 @@ export function CompanyProfileView() {
             </div>
 
             {/* Modal Body with Form */}
-            <div style={{ padding: "24px" }}>
+            <div style={{ padding: "1.5rem" }}>
               <ProfileForm
                 isModal
                 onSuccess={() => setIsEditModalOpen(false)}
@@ -815,25 +842,25 @@ function DetailRow({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "8px 12px",
-        borderRadius: "8px",
+        padding: "0.5rem 0.75rem",
+        borderRadius: "0.5rem",
         background: "var(--altrex-raised)",
-        gap: "12px",
+        gap: "0.75rem",
       }}
     >
       <span
         style={{
-          fontSize: "13.5px",
+          fontSize: "0.8438rem",
           color: "var(--altrex-muted)",
           fontWeight: 500,
         }}
       >
         {label}
       </span>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
         <span
           style={{
-            fontSize: "14px",
+            fontSize: "0.875rem",
             color: value ? "var(--altrex-text)" : "var(--altrex-muted)",
             fontWeight: bold ? 700 : 500,
             fontStyle: value ? "normal" : "italic",

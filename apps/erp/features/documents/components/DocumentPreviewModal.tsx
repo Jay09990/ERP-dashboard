@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { lineText } from "@/features/documents/line-text";
 
@@ -704,7 +704,7 @@ export function DocumentPreviewModal({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: fluidColumns(2, 20),
+          gridTemplateColumns: fluidColumns(2, "1.25rem"),
           gap: "20px",
           marginBottom: "20px",
           background: "#f8fafc",
@@ -1051,7 +1051,7 @@ export function DocumentPreviewModal({
                         border: "1px solid #cbd5e1",
                       }}
                     >
-                      {item.hsn_code || "—"}
+                      {item.hsn_code || "â€”"}
                     </td>
                     <td
                       style={{
@@ -1104,7 +1104,7 @@ export function DocumentPreviewModal({
                       border: "1px solid #cbd5e1",
                     }}
                   >
-                    {item.hsn_code || "—"}
+                    {item.hsn_code || "â€”"}
                   </td>
                   <td
                     style={{

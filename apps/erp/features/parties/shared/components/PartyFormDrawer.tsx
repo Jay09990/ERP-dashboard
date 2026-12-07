@@ -1,6 +1,6 @@
 "use client";
 
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { useCallback, useEffect } from "react";
@@ -201,7 +201,7 @@ export function PartyFormDrawer({
       <div
         style={{
           width: "100%",
-          maxWidth: 680,
+          maxWidth: "42.5rem",
           height: "100%",
           background: "var(--altrex-canvas)",
           display: "flex",
@@ -213,8 +213,8 @@ export function PartyFormDrawer({
         {/* Drawer Header */}
         <div
           style={{
-            height: 64,
-            padding: "0 24px",
+            height: "4rem",
+            padding: "0 1.5rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -226,14 +226,16 @@ export function PartyFormDrawer({
             <h3
               style={{
                 margin: 0,
-                fontSize: 17,
+                fontSize: "1.0625rem",
                 fontWeight: 800,
                 color: "var(--altrex-text)",
               }}
             >
               {title}
             </h3>
-            <span style={{ fontSize: 13, color: "var(--altrex-muted)" }}>
+            <span
+              style={{ fontSize: "0.8125rem", color: "var(--altrex-muted)" }}
+            >
               {isEdit
                 ? `Update ${partyType} profile and locations`
                 : `Register a new ${partyType} in the directory`}
@@ -256,25 +258,25 @@ export function PartyFormDrawer({
           style={{
             flex: 1,
             overflowY: "auto",
-            padding: 24,
+            padding: "1.5rem",
             display: "flex",
             flexDirection: "column",
-            gap: 24,
+            gap: "1.5rem",
           }}
         >
           {/* Section 1: Basic Identity */}
           <div
             style={{
-              padding: 18,
+              padding: "1.125rem",
               border: "1px solid var(--altrex-border)",
-              borderRadius: 8,
+              borderRadius: "0.5rem",
               background: "var(--altrex-surface)",
             }}
           >
             <h4
               style={{
-                margin: "0 0 14px",
-                fontSize: 15,
+                margin: "0 0 0.875rem",
+                fontSize: "0.9375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -285,8 +287,8 @@ export function PartyFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 14),
-                gap: 14,
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               <label className="altrex-field" style={{ gridColumn: "1 / -1" }}>
@@ -373,16 +375,16 @@ export function PartyFormDrawer({
           {/* Section 2: Financial Terms */}
           <div
             style={{
-              padding: 18,
+              padding: "1.125rem",
               border: "1px solid var(--altrex-border)",
-              borderRadius: 8,
+              borderRadius: "0.5rem",
               background: "var(--altrex-surface)",
             }}
           >
             <h4
               style={{
-                margin: "0 0 14px",
-                fontSize: 15,
+                margin: "0 0 0.875rem",
+                fontSize: "0.9375rem",
                 fontWeight: 700,
                 color: "var(--altrex-text)",
               }}
@@ -393,8 +395,8 @@ export function PartyFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 14),
-                gap: 14,
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               <label className="altrex-field">
@@ -451,21 +453,21 @@ export function PartyFormDrawer({
           {/* Section 5: Remarks / Notes */}
           <div
             style={{
-              padding: 18,
+              padding: "1.125rem",
               border: "1px solid var(--altrex-border)",
-              borderRadius: 8,
+              borderRadius: "0.5rem",
               background: "var(--altrex-surface)",
             }}
           >
             <label className="altrex-field" style={{ margin: 0 }}>
-              <span style={{ fontSize: 14, fontWeight: 700 }}>
+              <span style={{ fontSize: "0.875rem", fontWeight: 700 }}>
                 Internal Notes & Remarks
               </span>
               <textarea
                 className="altrex-input"
                 rows={3}
                 placeholder="Add special notes, payment terms, or instructions..."
-                style={{ height: "auto", padding: 10 }}
+                style={{ height: "auto", padding: "0.625rem" }}
                 {...register("notes")}
               />
             </label>
@@ -476,9 +478,9 @@ export function PartyFormDrawer({
             style={{
               display: "flex",
               justifyContent: "flex-end",
-              gap: 12,
-              marginTop: 12,
-              paddingTop: 16,
+              gap: "0.75rem",
+              marginTop: "0.75rem",
+              paddingTop: "1rem",
               borderTop: "1px solid var(--altrex-border)",
             }}
           >

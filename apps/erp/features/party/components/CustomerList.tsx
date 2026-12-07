@@ -108,12 +108,12 @@ export function CustomerList() {
             key: "id",
             label: "Actions",
             render: (customer) => (
-              <div style={{ display: "flex", gap: "8px" }}>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
                 <button
                   type="button"
                   onClick={() => handleEdit(customer as any)}
                   className="altrex-button altrex-button-secondary"
-                  style={{ padding: "4px 8px", fontSize: "13px" }}
+                  style={{ padding: "0.25rem 0.5rem", fontSize: "0.8125rem" }}
                 >
                   Edit
                 </button>
@@ -121,7 +121,7 @@ export function CustomerList() {
                   type="button"
                   onClick={() => customer.id && handleDelete(customer.id)}
                   className="altrex-button altrex-button-danger"
-                  style={{ padding: "4px 8px", fontSize: "13px" }}
+                  style={{ padding: "0.25rem 0.5rem", fontSize: "0.8125rem" }}
                 >
                   Delete
                 </button>

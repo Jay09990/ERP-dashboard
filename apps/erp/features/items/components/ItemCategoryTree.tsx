@@ -79,11 +79,11 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
   const children = childrenMap.get(id) || [];
 
   return (
-    <div style={{ marginLeft: `${depth * 24}px`, marginTop: "8px" }}>
+    <div style={{ marginLeft: `${depth * 24}px`, marginTop: "0.5rem" }}>
       <div
         className="altrex-detail-card"
         style={{
-          padding: "12px 16px",
+          padding: "0.75rem 1rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -92,7 +92,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
           borderLeft: depth > 0 ? "3px solid var(--altrex-primary)" : "none",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
           <FolderTree
             size={16}
             style={{ color: depth === 0 ? "var(--altrex-primary)" : "#8b5cf6" }}
@@ -100,7 +100,7 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
           <span
             style={{
               fontWeight: depth === 0 ? 700 : 500,
-              fontSize: "15px",
+              fontSize: "0.9375rem",
               color: "var(--altrex-text)",
             }}
           >
@@ -109,24 +109,24 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
           {depth === 0 && (
             <span
               style={{
-                fontSize: "12px",
+                fontSize: "0.75rem",
                 fontWeight: 600,
                 background: "rgba(37,99,235,0.1)",
                 color: "var(--altrex-primary)",
-                padding: "1px 8px",
-                borderRadius: "10px",
+                padding: "1px 0.5rem",
+                borderRadius: "0.625rem",
               }}
             >
               Root Category
             </span>
           )}
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
           <Button
             variant="outline"
             aria-label={`Add sub-category to ${extractCategoryName(cat)}`}
             onClick={() => onAddSubCategory(id)}
-            style={{ fontSize: "13px", padding: "3px 8px" }}
+            style={{ fontSize: "0.8125rem", padding: "0.1875rem 0.5rem" }}
           >
             + Sub-Category
           </Button>
@@ -139,8 +139,8 @@ const CategoryTreeNode = React.memo(function CategoryTreeNode({
             style={{
               color: "var(--altrex-danger-text)",
               borderColor: "rgba(220,38,38,0.2)",
-              fontSize: "13px",
-              padding: "3px 8px",
+              fontSize: "0.8125rem",
+              padding: "0.1875rem 0.5rem",
             }}
           >
             <Trash2 size={13} />
@@ -269,14 +269,14 @@ export function ItemCategoryTree() {
       <div className="altrex-page-header">
         <div>
           <span className="altrex-eyebrow">Inventory Catalog</span>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
             Item Category Hierarchy
           </h1>
           <p
             style={{
-              margin: "4px 0 0",
+              margin: "0.25rem 0 0",
               color: "var(--altrex-muted)",
-              fontSize: "15px",
+              fontSize: "0.9375rem",
             }}
           >
             Manage parent-child hierarchical classification for items and
@@ -288,7 +288,11 @@ export function ItemCategoryTree() {
             setParentId("");
             setIsOpenModal(true);
           }}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+          }}
         >
           <Plus size={16} />
           Add Root Category
@@ -305,7 +309,7 @@ export function ItemCategoryTree() {
         <div
           className="altrex-detail-card"
           style={{
-            padding: "40px",
+            padding: "2.5rem",
             textAlign: "center",
             color: "var(--altrex-muted)",
           }}
@@ -314,7 +318,9 @@ export function ItemCategoryTree() {
           first category.
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
+        >
           {rootCategories.map((cat) => (
             <CategoryTreeNode
               key={extractCategoryId(cat)}
@@ -369,7 +375,7 @@ export function ItemCategoryTree() {
             <form onSubmit={handleCreate}>
               <div
                 className="altrex-dialog-body"
-                style={{ display: "grid", gap: "16px" }}
+                style={{ display: "grid", gap: "1rem" }}
               >
                 <label className="altrex-field">
                   <span>Category Name *</span>

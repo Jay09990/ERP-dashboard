@@ -73,7 +73,11 @@ export function PermissionMatrixModal({ roleId, roleName, onClose }: Props) {
           <Button
             onClick={handleSave}
             disabled={isSaving || loading}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+            }}
           >
             <Check size={16} />
             {isSaving ? "Saving..." : "Save permissions"}

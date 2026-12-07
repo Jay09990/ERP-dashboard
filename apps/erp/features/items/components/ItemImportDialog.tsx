@@ -196,7 +196,11 @@ export function ItemImportDialog({ onClose }: { onClose: () => void }) {
             <Button
               onClick={runImport}
               disabled={!canImport}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.375rem",
+              }}
             >
               <Upload size={15} />
               {phase === "importing"

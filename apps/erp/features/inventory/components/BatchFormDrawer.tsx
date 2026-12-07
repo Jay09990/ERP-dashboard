@@ -1,7 +1,7 @@
 "use client";
 
 import { useItems } from "@/features/items";
-import { fluidColumns } from "@/lib/ui/fluid-grid";
+import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -120,14 +120,14 @@ export function BatchFormDrawer({
         <form onSubmit={handleSubmit}>
           <div
             className="altrex-dialog-body"
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+            style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
           >
             <label className="altrex-field">
               <span
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  marginBottom: "4px",
+                  marginBottom: "0.25rem",
                   display: "block",
                 }}
               >
@@ -140,8 +140,8 @@ export function BatchFormDrawer({
                 required
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: "6px",
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: "0.375rem",
                   border: "1px solid var(--altrex-border, #cbd5e1)",
                   backgroundColor: "var(--altrex-bg, #ffffff)",
                   color: "var(--altrex-text, #0f172a)",
@@ -170,7 +170,7 @@ export function BatchFormDrawer({
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  marginBottom: "4px",
+                  marginBottom: "0.25rem",
                   display: "block",
                 }}
               >
@@ -184,8 +184,8 @@ export function BatchFormDrawer({
                 required
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: "6px",
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: "0.375rem",
                   border: "1px solid var(--altrex-border, #cbd5e1)",
                   backgroundColor: "var(--altrex-bg, #ffffff)",
                   color: "var(--altrex-text, #0f172a)",
@@ -196,8 +196,8 @@ export function BatchFormDrawer({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: fluidColumns(2, 12),
-                gap: "12px",
+                gridTemplateColumns: fluidColumns(2),
+                gap: FORM_GAP,
               }}
             >
               <label className="altrex-field">
@@ -205,7 +205,7 @@ export function BatchFormDrawer({
                   style={{
                     fontWeight: 600,
                     color: "var(--altrex-text, #0f172a)",
-                    marginBottom: "4px",
+                    marginBottom: "0.25rem",
                     display: "block",
                   }}
                 >
@@ -218,8 +218,8 @@ export function BatchFormDrawer({
                   onChange={(e) => setMfgDate(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
+                    padding: "0.5rem 0.75rem",
+                    borderRadius: "0.375rem",
                     border: "1px solid var(--altrex-border, #cbd5e1)",
                     backgroundColor: "var(--altrex-bg, #ffffff)",
                     color: "var(--altrex-text, #0f172a)",
@@ -232,7 +232,7 @@ export function BatchFormDrawer({
                   style={{
                     fontWeight: 600,
                     color: "var(--altrex-text, #0f172a)",
-                    marginBottom: "4px",
+                    marginBottom: "0.25rem",
                     display: "block",
                   }}
                 >
@@ -245,8 +245,8 @@ export function BatchFormDrawer({
                   onChange={(e) => setExpiryDate(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
+                    padding: "0.5rem 0.75rem",
+                    borderRadius: "0.375rem",
                     border: "1px solid var(--altrex-border, #cbd5e1)",
                     backgroundColor: "var(--altrex-bg, #ffffff)",
                     color: "var(--altrex-text, #0f172a)",
@@ -260,7 +260,7 @@ export function BatchFormDrawer({
                 style={{
                   fontWeight: 600,
                   color: "var(--altrex-text, #0f172a)",
-                  marginBottom: "4px",
+                  marginBottom: "0.25rem",
                   display: "block",
                 }}
               >
@@ -274,8 +274,8 @@ export function BatchFormDrawer({
                 }
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: "6px",
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: "0.375rem",
                   border: "1px solid var(--altrex-border, #cbd5e1)",
                   backgroundColor: "var(--altrex-bg, #ffffff)",
                   color: "var(--altrex-text, #0f172a)",
@@ -291,7 +291,7 @@ export function BatchFormDrawer({
             className="altrex-dialog-footer"
             style={{
               borderTop: "1px solid var(--altrex-border, #e2e8f0)",
-              padding: "16px",
+              padding: "1rem",
             }}
           >
             <Button variant="outline" type="button" onClick={onClose}>
