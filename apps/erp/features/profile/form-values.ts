@@ -8,6 +8,11 @@ export function normalizeProfile(data: unknown): Rec {
   const d = data as Rec;
   const pick = (v: unknown) =>
     v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : undefined;
+  // An outer envelope ({ data: { profile_details, bank_details } }).
+  const inner = pick(d.data) ?? pick(d.result);
+  if (inner && (pick(inner.profile_details) || pick(inner.bank_details))) {
+    return normalizeProfile(inner);
+  }
   const profileDetails =
     pick(d.profile_details) ??
     pick(d.company) ??
