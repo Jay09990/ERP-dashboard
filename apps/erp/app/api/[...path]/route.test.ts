@@ -97,6 +97,43 @@ describe("ERP API catch-all route", () => {
     },
   );
 
+  it("passes a multipart file upload through byte for byte", async () => {
+    vi.stubEnv("BACKEND_URL", "https://backend.example");
+    vi.stubEnv("NEXT_PUBLIC_ERP_SEED_MODE", "false");
+    const backendFetch = vi
+      .fn()
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", backendFetch);
+    // An .xlsx starts "PK" and holds bytes that are not valid UTF-8.
+    const bytes = new Uint8Array(4096).map((_, i) => (i * 37 + 11) % 256);
+    bytes.set([0x50, 0x4b, 0x03, 0x04], 0);
+    const form = new FormData();
+    form.append("file", new Blob([bytes]), "items.xlsx");
+    const sent = new Request("http://localhost/", { method: "POST", body: form });
+    const contentType = sent.headers.get("content-type") ?? "";
+    const raw = new Uint8Array(await sent.arrayBuffer());
+
+    await testApiHandler({
+      appHandler,
+      url: "/api/items/items/import?dryRun=true",
+      params: { path: ["items", "items", "import"] },
+      async test({ fetch }) {
+        await fetch({
+          method: "POST",
+          body: raw,
+          headers: { "content-type": contentType },
+        });
+      },
+    });
+
+    const [, init] = backendFetch.mock.calls[0];
+    const received = new Uint8Array(init.body);
+    expect(received.length).toBe(raw.length);
+    expect(Buffer.from(received).equals(Buffer.from(raw))).toBe(true);
+    const headers = new Headers(init.headers);
+    expect(headers.get("content-type")).toBe(contentType);
+  });
+
   it("passes binary downloads through unchanged with their file name", async () => {
     vi.stubEnv("BACKEND_URL", "https://backend.example");
     vi.stubEnv("NEXT_PUBLIC_ERP_SEED_MODE", "false");

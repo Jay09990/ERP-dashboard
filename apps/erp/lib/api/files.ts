@@ -32,9 +32,8 @@ function statusMessage(status: number | undefined): string | null {
 
 /** The message in an API error, including one returned as a Blob. */
 export async function apiErrorMessage(error: unknown, fallback: string) {
-  const response = (
-    error as { response?: { data?: unknown; status?: number } }
-  )?.response;
+  const response = (error as { response?: { data?: unknown; status?: number } })
+    ?.response;
   let data = response?.data;
   if (data instanceof Blob) {
     try {
@@ -45,7 +44,12 @@ export async function apiErrorMessage(error: unknown, fallback: string) {
   }
   // An expired session is the useful thing to say, whatever the body.
   if (response?.status === 401) return statusMessage(401) as string;
-  const message = (data as { message?: unknown } | undefined)?.message;
+  // The backend uses `message` or `error` for the reason.
+  const body = data as { message?: unknown; error?: unknown } | undefined;
+  const message =
+    typeof body?.message === "string" && body.message
+      ? body.message
+      : body?.error;
   if (typeof message === "string" && message) return message;
   const byStatus = statusMessage(response?.status);
   if (byStatus) return byStatus;
