@@ -61,7 +61,7 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet table.sheet-lines tr.line:last-child td { padding-bottom: 1.27em; border-bottom: 1px solid var(--sheet-rule); }
 .doc-sheet .sno { text-align: center; font-weight: 600; }
 .doc-sheet .item-name { color: var(--sheet-link); font-size: 1.091em; font-weight: 600; }
-.doc-sheet .item-desc { font-size: 0.955em; line-height: 1.15; white-space: pre-line; }
+.doc-sheet .item-desc { margin-top: 0.15em; color: #6c757d; font-size: 0.864em; line-height: 1.2; white-space: pre-line; }
 .doc-sheet .num { text-align: right; white-space: nowrap; }
 .doc-sheet .sub { font-size: 0.909em; }
 .doc-sheet .sub.strong { color: #495057; font-weight: 600; }

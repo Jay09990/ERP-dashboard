@@ -1,12 +1,20 @@
 ﻿"use client";
 
 import { lineText } from "@/features/documents/line-text";
+import { useItems } from "@/features/items/api";
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { Edit, FileText, Printer, Trash2, X } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
+import {
+  TAX_COLUMN_LABEL,
+  commonRateLabel,
+  lineTaxes,
+  taxColumns,
+  taxTotals,
+} from "../tax-columns";
 import type { DocumentType } from "./DocumentForm";
 import {
   DOCUMENT_PRINT_CONFIG,
@@ -102,6 +110,15 @@ export function DocumentPreviewModal({
   );
 
   const config = DOCUMENT_PRINT_CONFIG[docType];
+  // Item masters, for each line's item name and default description.
+  const { data: itemsData } = useItems();
+  const itemById = useMemo(() => {
+    const map = new Map<string, any>();
+    for (const row of extractList(itemsData, ["items", "data", "rows"])) {
+      map.set(String(row.item_id ?? row.id), row);
+    }
+    return map;
+  }, [itemsData]);
 
   useEffect(() => {
     if (inline) return;
@@ -475,23 +492,69 @@ export function DocumentPreviewModal({
           return sum + (gross - disc);
         }, 0);
 
-  const cgstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /cgst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
+  // Taxes and totals for one line, as the PDF prints them.
+  const lineFigures = (item: any, idx: number) => {
+    const quantity = Number(item.quantity || 0);
+    const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
+    const flatDiscount = Number(item.discount_flat ?? 0);
+    const pctDiscount = Number(item.discount_percent ?? 0);
+    const grossRate =
+      item.total_rate != null ? Number(item.total_rate) : quantity * rate;
+    const discAmt =
+      flatDiscount > 0 ? flatDiscount : grossRate * (pctDiscount / 100);
+    const taxable =
+      item.taxable_value != null
+        ? Number(item.taxable_value)
+        : item.total_rate != null && (flatDiscount > 0 || pctDiscount > 0)
+          ? grossRate - discAmt
+          : item.total_amount != null && item.tax_amount != null
+            ? Number(item.total_amount) - Number(item.tax_amount)
+            : grossRate - discAmt;
+    const unit = lookup(units, item.unit_id);
+    const lineId = item[config.itemIdKey];
+    const itemTaxes = allTaxDetails.filter((tax: any) => {
+      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
+      return String(ref) === String(lineId ?? idx);
+    });
+    const taxName = (tax: any) =>
+      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
+    const itemTaxSum =
+      itemTaxes.length > 0
+        ? itemTaxes.reduce(
+            (sum: number, t: any) => sum + Number(t.tax_amount || 0),
+            0,
+          )
+        : Number(item.tax_amount || 0);
+    const lineTax = lineTaxes(
+      itemTaxes,
+      taxName,
+      taxable,
+      Number(item.tax_amount || 0),
+    );
+    return {
+      quantity,
+      rate,
+      pctDiscount,
+      discAmt,
+      taxable,
+      lineTax,
+      lineTotal:
+        item.total_amount != null
+          ? Number(item.total_amount)
+          : taxable + itemTaxSum,
+      uom: unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
+    };
+  };
 
-  const sgstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /sgst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
-
-  const igstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /igst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
+  // Only the tax columns the document uses: IGST alone, or CGST + SGST.
+  const lineTaxList = items.map(
+    (item: any, idx: number) => lineFigures(item, idx).lineTax,
+  );
+  const taxCols = taxColumns(lineTaxList);
+  const colTotals = taxTotals(lineTaxList, taxCols);
+  const rateLabel = commonRateLabel(lineTaxList);
+  const taxColWidth = taxCols.length ? `${17 / taxCols.length}%` : "0";
+  const amountWidth = `${(hasDiscountInItems ? 9 : 14) + (taxCols.length ? 0 : 17)}%`;
 
   const itemTaxTotal = items.reduce(
     (sum: number, item: any) => sum + Number(item.tax_amount || 0),
@@ -500,7 +563,8 @@ export function DocumentPreviewModal({
   const totalTaxAmount =
     detail.total_tax_amount != null
       ? Number(detail.total_tax_amount)
-      : cgstTotal + sgstTotal + igstTotal || itemTaxTotal;
+      : taxCols.reduce((sum, column) => sum + colTotals[column], 0) ||
+        itemTaxTotal;
 
   const roundOff = Number(detail.round_off || docSummary.round_off || 0);
   const total =
@@ -532,81 +596,9 @@ export function DocumentPreviewModal({
       maximumFractionDigits: 2,
     });
   const pctText = (value: unknown) => String(Number(Number(value).toFixed(2)));
-  const columnCount = isDeliveryChallan ? 4 : hasDiscountInItems ? 10 : 9;
-
-  // Taxes and totals for one line, as the PDF prints them.
-  const lineFigures = (item: any, idx: number) => {
-    const quantity = Number(item.quantity || 0);
-    const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
-    const flatDiscount = Number(item.discount_flat ?? 0);
-    const pctDiscount = Number(item.discount_percent ?? 0);
-    const grossRate =
-      item.total_rate != null ? Number(item.total_rate) : quantity * rate;
-    const discAmt =
-      flatDiscount > 0 ? flatDiscount : grossRate * (pctDiscount / 100);
-    const taxable =
-      item.taxable_value != null
-        ? Number(item.taxable_value)
-        : item.total_rate != null && (flatDiscount > 0 || pctDiscount > 0)
-          ? grossRate - discAmt
-          : item.total_amount != null && item.tax_amount != null
-            ? Number(item.total_amount) - Number(item.tax_amount)
-            : grossRate - discAmt;
-    const unit = lookup(units, item.unit_id);
-    const lineId = item[config.itemIdKey];
-    const itemTaxes = allTaxDetails.filter((tax: any) => {
-      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
-      return String(ref) === String(lineId ?? idx);
-    });
-    const taxName = (tax: any) =>
-      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
-    const cgst = itemTaxes.find((tax: any) => /cgst/i.test(taxName(tax)));
-    const sgst = itemTaxes.find((tax: any) => /sgst/i.test(taxName(tax)));
-    const igst = itemTaxes.find((tax: any) => /igst/i.test(taxName(tax)));
-    const itemTaxSum =
-      itemTaxes.length > 0
-        ? itemTaxes.reduce(
-            (sum: number, t: any) => sum + Number(t.tax_amount || 0),
-            0,
-          )
-        : Number(item.tax_amount || 0);
-    const cgstAmt = cgst
-      ? Number(cgst.tax_amount)
-      : igst
-        ? Number(igst.tax_amount)
-        : itemTaxes.length === 1
-          ? Number(itemTaxes[0].tax_amount)
-          : itemTaxSum > 0 && !sgst
-            ? itemTaxSum / 2
-            : 0;
-    const sgstAmt = sgst
-      ? Number(sgst.tax_amount)
-      : itemTaxes.length > 1
-        ? Number(itemTaxes[1].tax_amount)
-        : itemTaxSum > 0 && !cgst && !igst
-          ? itemTaxSum / 2
-          : 0;
-    return {
-      quantity,
-      rate,
-      pctDiscount,
-      discAmt,
-      taxable,
-      cgstAmt,
-      sgstAmt,
-      cgstPct:
-        cgst?.tax_percent ??
-        (cgstAmt > 0 && taxable > 0 ? (cgstAmt / taxable) * 100 : 9),
-      sgstPct:
-        sgst?.tax_percent ??
-        (sgstAmt > 0 && taxable > 0 ? (sgstAmt / taxable) * 100 : 9),
-      lineTotal:
-        item.total_amount != null
-          ? Number(item.total_amount)
-          : taxable + itemTaxSum,
-      uom: unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
-    };
-  };
+  const columnCount = isDeliveryChallan
+    ? 4
+    : (hasDiscountInItems ? 7 : 6) + taxCols.length;
 
   const metaRows: [string, string][] = [
     [isDeliveryChallan ? "Date:" : "Issue Date:", fmtDate(date)],
@@ -821,13 +813,13 @@ export function DocumentPreviewModal({
                   <th style={{ width: "12%" }}>
                     Taxable Value<small>(INR)</small>
                   </th>
-                  <th style={{ width: "8.5%" }}>
-                    CGST<small>(INR)</small>
-                  </th>
-                  <th style={{ width: "8.5%" }}>
-                    SGST<small>(INR)</small>
-                  </th>
-                  <th style={{ width: hasDiscountInItems ? "9%" : "14%" }}>
+                  {taxCols.map((column) => (
+                    <th key={column} style={{ width: taxColWidth }}>
+                      {TAX_COLUMN_LABEL[column]}
+                      <small>(INR)</small>
+                    </th>
+                  ))}
+                  <th style={{ width: amountWidth }}>
                     Amount<small>(INR)</small>
                   </th>
                 </>
@@ -857,7 +849,17 @@ export function DocumentPreviewModal({
             ) : (
               items.map((item: any, idx: number) => {
                 const f = lineFigures(item, idx);
-                const { title, note } = lineText(item);
+                // The item's name, with the line's description (else the
+                // item's own) underneath.
+                const master = itemById.get(String(item.item_id));
+                const text = lineText(item, master?.item_name ?? null);
+                const title = text.title;
+                const masterNote = String(
+                  master?.item_description ?? "",
+                ).trim();
+                const note =
+                  text.note ??
+                  (masterNote && masterNote !== title ? masterNote : "");
                 return (
                   <tr key={idx} className="line">
                     <td className="sno">{idx + 1}</td>
@@ -890,14 +892,17 @@ export function DocumentPreviewModal({
                         <td className="num">
                           <b>{money(f.taxable)}</b>
                         </td>
-                        <td className="num">
-                          <b>{money(f.cgstAmt)}</b>
-                          <div className="sub">{pctText(f.cgstPct)}%</div>
-                        </td>
-                        <td className="num">
-                          <b>{money(f.sgstAmt)}</b>
-                          <div className="sub">{pctText(f.sgstPct)}%</div>
-                        </td>
+                        {taxCols.map((column) => {
+                          const cell = f.lineTax[column];
+                          return (
+                            <td key={column} className="num">
+                              <b>{money(cell?.amount ?? 0)}</b>
+                              {cell && (
+                                <div className="sub">{pctText(cell.pct)}%</div>
+                              )}
+                            </td>
+                          );
+                        })}
                         <td className="num">
                           <b>{money(f.lineTotal)}</b>
                         </td>
@@ -939,11 +944,14 @@ export function DocumentPreviewModal({
                     className="total-label"
                     colSpan={hasDiscountInItems ? 4 : 3}
                   >
-                    Total {cgstTotal || sgstTotal || igstTotal ? "@18%" : ""}
+                    Total {rateLabel}
                   </td>
                   <td className="total-value">{money(taxableTotal)}</td>
-                  <td className="total-value">{money(cgstTotal)}</td>
-                  <td className="total-value">{money(sgstTotal)}</td>
+                  {taxCols.map((column) => (
+                    <td key={column} className="total-value">
+                      {money(colTotals[column])}
+                    </td>
+                  ))}
                   <td className="total-value">{money(total)}</td>
                 </tr>
                 <tr>

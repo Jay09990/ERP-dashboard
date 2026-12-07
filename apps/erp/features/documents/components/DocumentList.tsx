@@ -7,6 +7,13 @@ import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import { lineText } from "@/features/documents/line-text";
 import {
+  TAX_COLUMN_LABEL,
+  commonRateLabel,
+  lineTaxes,
+  taxColumns,
+  taxTotals,
+} from "../tax-columns";
+import {
   Button,
   DataTable,
   FilterBar,
@@ -479,6 +486,7 @@ async function printDocument(document: any, docType: DocumentType) {
     cities,
     states,
     countries,
+    itemsRes,
   ] = await Promise.all([
     apiClient.get<any>(config.endpoint(documentId)).catch(() => document),
     apiClient.get<any>(endpoints.auth.profile).catch(() => ({})),
@@ -497,6 +505,7 @@ async function printDocument(document: any, docType: DocumentType) {
     apiClient.get<any>(endpoints.masters.city).catch(() => []),
     apiClient.get<any>(endpoints.masters.state).catch(() => []),
     apiClient.get<any>(endpoints.masters.country).catch(() => []),
+    apiClient.get<any>(endpoints.items.items).catch(() => []),
   ]);
 
   const quotation =
@@ -556,6 +565,13 @@ async function printDocument(document: any, docType: DocumentType) {
   const cityRows = extractList(cities, ["cities", "data", "rows"]);
   const stateRows = extractList(states, ["states", "data", "rows"]);
   const countryRows = extractList(countries, ["countries", "data", "rows"]);
+  // Item masters, for each line's item name and default description.
+  const itemById = new Map<string, any>(
+    extractList(itemsRes, ["items", "data", "rows"]).map((row: any) => [
+      String(row.item_id ?? row.id),
+      row,
+    ]),
+  );
 
   const date =
     quotation[config.dateKey] ??
@@ -633,94 +649,82 @@ async function printDocument(document: any, docType: DocumentType) {
       Number(item.discount_percent || 0) > 0,
   );
 
-  const rows = items
-    .map((item: any, index: number) => {
-      const quantity = Number(item.quantity || 0);
-      const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
-      const flatDiscount = Number(item.discount_flat ?? 0);
-      const pctDiscount = Number(item.discount_percent ?? 0);
-      const grossRate =
-        item.total_rate != null ? Number(item.total_rate) : quantity * rate;
-      const discAmt =
-        flatDiscount > 0 ? flatDiscount : grossRate * (pctDiscount / 100);
-      const taxable =
-        item.taxable_value != null
-          ? Number(item.taxable_value)
-          : item.total_rate != null && (flatDiscount > 0 || pctDiscount > 0)
-            ? grossRate - discAmt
-            : item.total_amount != null && item.tax_amount != null
-              ? Number(item.total_amount) - Number(item.tax_amount)
-              : grossRate - discAmt;
+  const lineData = items.map((item: any, index: number) => {
+    const quantity = Number(item.quantity || 0);
+    const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
+    const flatDiscount = Number(item.discount_flat ?? 0);
+    const pctDiscount = Number(item.discount_percent ?? 0);
+    const grossRate =
+      item.total_rate != null ? Number(item.total_rate) : quantity * rate;
+    const discAmt =
+      flatDiscount > 0 ? flatDiscount : grossRate * (pctDiscount / 100);
+    const taxable =
+      item.taxable_value != null
+        ? Number(item.taxable_value)
+        : item.total_rate != null && (flatDiscount > 0 || pctDiscount > 0)
+          ? grossRate - discAmt
+          : item.total_amount != null && item.tax_amount != null
+            ? Number(item.total_amount) - Number(item.tax_amount)
+            : grossRate - discAmt;
 
-      const unit = lookup(units, item.unit_id);
-      const allTaxDetails = Array.isArray(quotation.taxDetails)
-        ? quotation.taxDetails
-        : [];
-      const lineId = item[config.itemIdKey];
-      const itemTaxes = allTaxDetails.filter((tax: any) => {
-        const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
-        return String(ref) === String(lineId ?? index);
-      });
-      const taxName = (tax: any) =>
-        tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
-      const cgst = itemTaxes.find((tax: any) => /cgst/i.test(taxName(tax)));
-      const sgst = itemTaxes.find((tax: any) => /sgst/i.test(taxName(tax)));
-      const igst = itemTaxes.find((tax: any) => /igst/i.test(taxName(tax)));
-      const itemTaxSum =
-        itemTaxes.length > 0
-          ? itemTaxes.reduce(
-              (sum: number, t: any) => sum + Number(t.tax_amount || 0),
-              0,
-            )
-          : Number(item.tax_amount || 0);
+    const unit = lookup(units, item.unit_id);
+    const allTaxDetails = Array.isArray(quotation.taxDetails)
+      ? quotation.taxDetails
+      : [];
+    const lineId = item[config.itemIdKey];
+    const itemTaxes = allTaxDetails.filter((tax: any) => {
+      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
+      return String(ref) === String(lineId ?? index);
+    });
+    const taxName = (tax: any) =>
+      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
+    const itemTaxSum =
+      itemTaxes.length > 0
+        ? itemTaxes.reduce(
+            (sum: number, t: any) => sum + Number(t.tax_amount || 0),
+            0,
+          )
+        : Number(item.tax_amount || 0);
+    const lineTax = lineTaxes(
+      itemTaxes,
+      taxName,
+      taxable,
+      Number(item.tax_amount || 0),
+    );
 
-      const cgstAmt = cgst
-        ? Number(cgst.tax_amount)
-        : igst
-          ? Number(igst.tax_amount)
-          : itemTaxes.length === 1
-            ? Number(itemTaxes[0].tax_amount)
-            : itemTaxSum > 0 && !sgst
-              ? itemTaxSum / 2
-              : 0;
-      const sgstAmt = sgst
-        ? Number(sgst.tax_amount)
-        : itemTaxes.length > 1
-          ? Number(itemTaxes[1].tax_amount)
-          : itemTaxSum > 0 && !cgst && !igst
-            ? itemTaxSum / 2
-            : 0;
+    const lineTotal =
+      item.total_amount != null
+        ? Number(item.total_amount)
+        : taxable + itemTaxSum;
+    const uomStr = escapeHtml(
+      unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
+    );
 
-      const cgstPctVal =
-        cgst?.tax_percent ??
-        (cgstAmt > 0 && taxable > 0 ? (cgstAmt / taxable) * 100 : 9);
-      const sgstPctVal =
-        sgst?.tax_percent ??
-        (sgstAmt > 0 && taxable > 0 ? (sgstAmt / taxable) * 100 : 9);
+    // The item's name, with the line's description (else the item's own)
+    // underneath.
+    const master = itemById.get(String(item.item_id));
+    const text = lineText(item, master?.item_name ?? null);
+    const masterNote = String(master?.item_description ?? "").trim();
+    const note =
+      text.note ?? (masterNote && masterNote !== text.title ? masterNote : "");
+    const itemCell = `<td class="item"><div class="item-name">${escapeHtml(text.title)}</div>${note ? `<div class="item-desc">${escapeHtml(note)}</div>` : ""}</td>`;
+    const qtyCell = `<td class="num"><b>${qtyText(quantity)}</b><div class="sub strong">${uomStr}</div></td>`;
 
-      const lineTotal =
-        item.total_amount != null
-          ? Number(item.total_amount)
-          : taxable + itemTaxSum;
-      const uomStr = escapeHtml(
-        unit.unit_code ?? unit.unit_name ?? item.unit_name ?? "NOS",
-      );
-
-      const title = escapeHtml(lineText(item).title);
-      const note = lineText(item).note;
-      const itemCell = `<td class="item"><div class="item-name">${title}</div>${note ? `<div class="item-desc">${escapeHtml(note)}</div>` : ""}</td>`;
-      const qtyCell = `<td class="num"><b>${qtyText(quantity)}</b><div class="sub strong">${uomStr}</div></td>`;
-
-      if (docType === "delivery_challan") {
-        return `<tr>
+    if (docType === "delivery_challan") {
+      return {
+        lineTax,
+        html: `<tr>
         <td class="sno">${index + 1}</td>
         ${itemCell}
         <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
         ${qtyCell}
-      </tr>`;
-      }
+      </tr>`,
+      };
+    }
 
-      return `<tr>
+    return {
+      lineTax,
+      html: (columns: string[]) => `<tr>
       <td class="sno">${index + 1}</td>
       ${itemCell}
       <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
@@ -728,11 +732,25 @@ async function printDocument(document: any, docType: DocumentType) {
       <td class="num"><b>${money(rate)}</b></td>
       ${hasDiscountInItems ? `<td class="num"><b>${money(discAmt)}</b>${pctDiscount > 0 ? `<div class="sub">${pctText(pctDiscount)}%</div>` : ""}</td>` : ""}
       <td class="num"><b>${money(taxable)}</b></td>
-      <td class="num"><b>${money(cgstAmt)}</b><div class="sub">${pctText(cgstPctVal)}%</div></td>
-      <td class="num"><b>${money(sgstAmt)}</b><div class="sub">${pctText(sgstPctVal)}%</div></td>
+      ${columns
+        .map((column) => {
+          const cell = lineTax[column as keyof typeof lineTax];
+          return `<td class="num"><b>${money(cell?.amount ?? 0)}</b>${cell ? `<div class="sub">${pctText(cell.pct)}%</div>` : ""}</td>`;
+        })
+        .join("")}
       <td class="num"><b>${money(lineTotal)}</b></td>
-    </tr>`;
-    })
+    </tr>`,
+    };
+  });
+  // Only the tax columns the document uses: IGST alone, or CGST + SGST.
+  const lineTaxList = lineData.map((line: any) => line.lineTax);
+  const taxCols = taxColumns(lineTaxList);
+  const colTotals = taxTotals(lineTaxList, taxCols);
+  const rateLabel = commonRateLabel(lineTaxList);
+  const rows = lineData
+    .map((line: any) =>
+      typeof line.html === "function" ? line.html(taxCols) : line.html,
+    )
     .join("");
 
   const allTaxDetails = Array.isArray(quotation.taxDetails)
@@ -786,22 +804,6 @@ async function printDocument(document: any, docType: DocumentType) {
           return sum + (gross - disc);
         }, 0);
 
-  const cgstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /cgst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
-  const sgstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /sgst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
-  const igstTotal = allTaxDetails
-    .filter((tax: any) =>
-      /igst/i.test(tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? ""),
-    )
-    .reduce((sum: number, tax: any) => sum + Number(tax.tax_amount || 0), 0);
-
   const itemTaxTotal = items.reduce(
     (sum: number, item: any) => sum + Number(item.tax_amount || 0),
     0,
@@ -809,7 +811,8 @@ async function printDocument(document: any, docType: DocumentType) {
   const totalTaxAmount =
     quotation.total_tax_amount != null
       ? Number(quotation.total_tax_amount)
-      : cgstTotal + sgstTotal + igstTotal || itemTaxTotal;
+      : taxCols.reduce((sum, column) => sum + colTotals[column], 0) ||
+        itemTaxTotal;
 
   const roundOff = Number(quotation.round_off || 0);
   const total =
@@ -981,7 +984,10 @@ async function printDocument(document: any, docType: DocumentType) {
     .join("");
 
   // Columns before "Total": S.No, Item, HSN, Qty, Price (+ Discount).
-  const columnCount = hasDiscountInItems ? 10 : 9;
+  const columnCount = (hasDiscountInItems ? 7 : 6) + taxCols.length;
+  // The tax columns share 17% of the width; with none, Amount takes it.
+  const taxColWidth = taxCols.length ? 17 / taxCols.length : 0;
+  const amountWidth = (hasDiscountInItems ? 9 : 14) + (taxCols.length ? 0 : 17);
   const bankHtml = `
       <div><b>Bank Name:</b> <span>${escapeHtml(bank.bank_name ?? bank.name ?? company.bank_name ?? "")}</span></div>
       <div><b>Account Number:</b> <span>${escapeHtml(company.account_no ?? "")}</span></div>
@@ -1077,19 +1083,17 @@ async function printDocument(document: any, docType: DocumentType) {
         <th style="width:10%">Price<small>(INR)</small></th>
         ${hasDiscountInItems ? `<th style="width:9%">Discount<small>(INR)</small></th>` : ""}
         <th style="width:12%">Taxable Value<small>(INR)</small></th>
-        <th style="width:8.5%">CGST<small>(INR)</small></th>
-        <th style="width:8.5%">SGST<small>(INR)</small></th>
-        <th style="width:${hasDiscountInItems ? "9%" : "14%"}">Amount<small>(INR)</small></th>
+        ${taxCols.map((column) => `<th style="width:${taxColWidth}%">${TAX_COLUMN_LABEL[column]}<small>(INR)</small></th>`).join("")}
+        <th style="width:${amountWidth}%">Amount<small>(INR)</small></th>
       </tr>
     </thead>
     <tbody>
       ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : `<tr class="line"><td colspan="${columnCount}" class="sno">No line items</td></tr>`}
       <tr>
         <td class="bank" colspan="2" rowspan="2">${bankHtml}</td>
-        <td class="total-label" colspan="${hasDiscountInItems ? 4 : 3}">Total ${cgstTotal || sgstTotal || igstTotal ? "@18%" : ""}</td>
+        <td class="total-label" colspan="${hasDiscountInItems ? 4 : 3}">Total ${rateLabel}</td>
         <td class="total-value">${money(taxableTotal)}</td>
-        <td class="total-value">${money(cgstTotal)}</td>
-        <td class="total-value">${money(sgstTotal)}</td>
+        ${taxCols.map((column) => `<td class="total-value">${money(colTotals[column])}</td>`).join("")}
         <td class="total-value">${money(total)}</td>
       </tr>
       <tr>
