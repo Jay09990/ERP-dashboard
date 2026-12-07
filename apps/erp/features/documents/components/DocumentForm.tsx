@@ -7,15 +7,25 @@ import {
 } from "@/features/documents/due-date";
 import { useItems } from "@/features/items/api";
 import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
-import { taxTypesApi } from "@/features/masters/api";
+import { stateApi, taxTypesApi } from "@/features/masters/api";
+import { useCompanyProfile } from "@/features/profile/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, PackagePlus, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  FileText,
+  PackagePlus,
+  Plus,
+  Receipt,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 
 export type DocumentType =
   | "quotation"
@@ -218,6 +228,25 @@ export function DocumentForm({
     }
     return map;
   }, [taxTypes]);
+
+  // GST split: the company's state (profile, else its GSTIN) against the
+  // party's billing state decides CGST + SGST or IGST on every line.
+  const { data: profileData } = useCompanyProfile();
+  const { data: statesData } = stateApi.useList();
+  const stateNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const st of extractList(statesData, ["states", "data"])) {
+      const name = st.state_name ?? st.name;
+      if (name) map.set(String(st.state_id ?? st.id), String(name));
+    }
+    return map;
+  }, [statesData]);
+  const companyPlace = useMemo(() => {
+    const raw = (profileData ?? {}) as any;
+    const profile = raw.profile ?? raw.company ?? raw.data ?? raw;
+    const place = partyPlace(profile);
+    return { ...place, gstin: place.gstin || session?.company?.gstNo };
+  }, [profileData, session?.company?.gstNo]);
 
   const itemsMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -553,6 +582,101 @@ export function DocumentForm({
     ]);
   };
 
+  // The party's state: from the list when it carries addresses, otherwise
+  // from the party's own record.
+  const listedParty = useMemo(
+    () =>
+      partiesData.find(
+        (party: any) => String(party.party_id ?? party.id) === partyId,
+      ),
+    [partiesData, partyId],
+  );
+  const listedPlace = useMemo(() => partyPlace(listedParty), [listedParty]);
+  const needsPartyDetail =
+    Boolean(partyId) &&
+    !listedPlace.stateId &&
+    !listedPlace.stateName &&
+    !listedPlace.gstin;
+  const { data: partyDetail } = useQuery({
+    queryKey: [isVendorDoc ? "vendor" : "customer", "gst-place", partyId],
+    queryFn: async () => {
+      const res = await apiClient.get<any>(
+        isVendorDoc
+          ? endpoints.party.vendor(partyId)
+          : endpoints.party.customer(partyId),
+      );
+      return (res?.data ??
+        res?.vendor ??
+        res?.customer ??
+        res?.party ??
+        res) as any;
+    },
+    enabled: needsPartyDetail,
+    staleTime: 60_000,
+  });
+  const gst = useMemo(
+    () =>
+      gstRegime(
+        companyPlace,
+        needsPartyDetail ? partyPlace(partyDetail) : listedPlace,
+        stateNames,
+      ),
+    [companyPlace, needsPartyDetail, partyDetail, listedPlace, stateNames],
+  );
+
+  /** A line's taxes with GST split for the party, when the states are known. */
+  const withGst = (taxIds: number[]) =>
+    gst.regime
+      ? applyGst(taxIds, gst.regime, taxTypesMap, taxTypes).taxIds
+      : taxIds;
+
+  // Re-split every line when the party (and so the regime) changes. A saved
+  // document keeps its taxes until its party is changed.
+  const openedPartyId = useRef(initialData ? partyId : null);
+  const appliedGstKey = useRef("");
+  useEffect(() => {
+    if (!gst.regime || taxTypes.length === 0) return;
+    if (openedPartyId.current !== null && partyId === openedPartyId.current) {
+      return;
+    }
+    const key = `${partyId}:${gst.regime}:${taxTypes.length}`;
+    if (appliedGstKey.current === key) return;
+    appliedGstKey.current = key;
+    const regime = gst.regime;
+    setLineItems((prev) =>
+      prev.map((line) =>
+        line.item_id
+          ? {
+              ...line,
+              selected_taxes: applyGst(
+                line.selected_taxes,
+                regime,
+                taxTypesMap,
+                taxTypes,
+              ).taxIds,
+            }
+          : line,
+      ),
+    );
+  }, [gst.regime, partyId, taxTypes, taxTypesMap]);
+
+  /** GST masters this document needs but the company has not set up. */
+  const missingGstTaxes = useMemo(() => {
+    if (!gst.regime || taxTypes.length === 0) return [];
+    const regime = gst.regime;
+    const lines = lineItems.filter((line) => line.item_id);
+    const missing = new Set(
+      lines.length
+        ? lines.flatMap(
+            (line) =>
+              applyGst(line.selected_taxes, regime, taxTypesMap, taxTypes)
+                .missing,
+          )
+        : gstTaxesFor(regime, 18, taxTypes).missing,
+    );
+    return [...missing];
+  }, [gst.regime, lineItems, taxTypes, taxTypesMap]);
+
   const handleRemoveLine = (idx: number) => {
     if (lineItems.length === 1) return;
     setLineItems((prev) => prev.filter((_, i) => i !== idx));
@@ -580,7 +704,9 @@ export function DocumentForm({
           hsn_code: item?.hsn_code || "",
           unit_id: item?.unit_id?.toString() || "",
           unit_rate: rate,
-          selected_taxes: isValidTax ? [rawTaxId] : line.selected_taxes,
+          selected_taxes: withGst(
+            isValidTax ? [rawTaxId] : line.selected_taxes,
+          ),
         };
       }),
     );
@@ -1427,6 +1553,57 @@ export function DocumentForm({
                 </label>
               )}
             </div>
+
+            {partyId && taxTypes.length > 0 && (
+              <div
+                className={
+                  missingGstTaxes.length || !gst.regime
+                    ? "doc-gst-note doc-gst-note-warn"
+                    : "doc-gst-note"
+                }
+                role="status"
+              >
+                {missingGstTaxes.length || !gst.regime ? (
+                  <AlertTriangle size={16} aria-hidden="true" />
+                ) : (
+                  <Receipt size={16} aria-hidden="true" />
+                )}
+                <span>
+                  {!gst.regime ? (
+                    <>
+                      GST can't be split automatically: the{" "}
+                      {gst.companyState ? "party's" : "company's"} state is not
+                      set. Add it to the{" "}
+                      {gst.companyState
+                        ? "party's billing address"
+                        : "company profile"}
+                      , or pick the taxes on each line.
+                    </>
+                  ) : (
+                    <>
+                      {gst.regime === "intra" ? (
+                        <>
+                          <strong>Same state</strong>
+                          {gst.companyState ? ` (${gst.companyState})` : ""}:
+                          CGST + SGST
+                        </>
+                      ) : (
+                        <>
+                          <strong>Different state</strong>
+                          {gst.companyState && gst.partyState
+                            ? ` (${gst.companyState} → ${gst.partyState})`
+                            : ""}
+                          : IGST
+                        </>
+                      )}{" "}
+                      is applied to each line.
+                      {missingGstTaxes.length > 0 &&
+                        ` Add ${missingGstTaxes.join(", ")} in Masters › Taxes to apply it; until then the line taxes are left as they are.`}
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
 
             {/* Line Items Table Repeater */}
             <div>
