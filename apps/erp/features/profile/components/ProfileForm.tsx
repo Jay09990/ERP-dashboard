@@ -6,7 +6,8 @@ import { useDefaultInr } from "@/features/masters/currency";
 import { toOptions } from "@/features/masters/options";
 import { fluidColumns } from "@/lib/ui/fluid-grid";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, LoadingState } from "@altrex/ui";
+import { apiErrorMessage } from "@/lib/api/files";
+import { Button, LoadingState, toast } from "@altrex/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Building2,
@@ -24,6 +25,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useCompanyProfile, useUpdateCompanyProfile } from "../api";
+import { PROFILE_FIELD_TAB, toProfileFormValues } from "../form-values";
 import { type ProfileValues, profileSchema } from "../schema";
 
 type Tab = "identity" | "contact" | "banking" | "branding";
@@ -181,23 +183,6 @@ type ProfileFormProps = {
   isModal?: boolean;
 };
 
-function normalizeProfile(data: any): Record<string, any> {
-  if (!data || typeof data !== "object") return {};
-  const profileDetails =
-    data.profile_details ??
-    data.company ??
-    data.profile ??
-    data.data ??
-    (data.company_name ? data : {});
-  const bankDetails =
-    data.bank_details ?? data.bank ?? (data.account_no ? data : {});
-  return {
-    ...profileDetails,
-    ...bankDetails,
-    bank_id: bankDetails.bank_id ?? profileDetails.bank_id ?? null,
-  };
-}
-
 export function ProfileForm({
   onSuccess,
   onCancel,
@@ -209,7 +194,22 @@ export function ProfileForm({
   const [activeTab, setActiveTab] = useState<Tab>("identity");
 
   // Bank master list for the dropdown
-  const { data: banksData, isLoading: isBanksLoading } = bankApi.useList();
+  const {
+    data: banksData,
+    isLoading: isBanksLoading,
+    error: banksError,
+    refetch: refetchBanks,
+  } = bankApi.useList();
+  const [banksErrorText, setBanksErrorText] = useState("");
+  useEffect(() => {
+    if (!banksError) {
+      setBanksErrorText("");
+      return;
+    }
+    void apiErrorMessage(banksError, "Could not load banks.").then(
+      setBanksErrorText,
+    );
+  }, [banksError]);
   const bankList = extractBankList(banksData);
 
   // Company defaults: currency and financial year for new documents.
@@ -267,8 +267,9 @@ export function ProfileForm({
 
   useEffect(() => {
     if (profile) {
-      const actualProfile = normalizeProfile(profile);
-      form.reset(actualProfile);
+      // Nulls and numbers from the backend become form text, or the form
+      // fails validation and Save does nothing.
+      form.reset(toProfileFormValues(profile));
     }
   }, [profile, form]);
 
@@ -306,9 +307,29 @@ export function ProfileForm({
     };
     updateProfile(payload as ProfileValues, {
       onSuccess: () => {
+        toast.success("Company profile saved");
         onSuccess?.();
       },
+      onError: async (error) => {
+        toast.error(
+          await apiErrorMessage(error, "Could not save the company profile."),
+        );
+      },
     });
+  };
+
+  /** A field that blocks saving: open its tab and say what is wrong. */
+  const onInvalid = (
+    errors: Record<string, { message?: string } | undefined>,
+  ) => {
+    const [field, error] = Object.entries(errors)[0] ?? [];
+    if (!field) return;
+    const tab = PROFILE_FIELD_TAB[field];
+    if (tab) setActiveTab(tab);
+    const label = field.replace(/_id$/, "").replace(/_/g, " ");
+    toast.error(
+      `Check ${label}: ${error?.message || "this value is not valid"}.`,
+    );
   };
 
   const isDirty = form.formState.isDirty;
@@ -321,7 +342,7 @@ export function ProfileForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
       {/* Company Hero Card */}
       <div
         className="altrex-detail-card"
@@ -646,9 +667,15 @@ export function ProfileForm({
                   countryId={form.watch("country_id")}
                   stateId={form.watch("state_id")}
                   cityId={form.watch("city_id")}
-                  onCountryChange={(v) => form.setValue("country_id", v)}
-                  onStateChange={(v) => form.setValue("state_id", v)}
-                  onCityChange={(v) => form.setValue("city_id", v)}
+                  onCountryChange={(v) =>
+                    form.setValue("country_id", v, { shouldDirty: true })
+                  }
+                  onStateChange={(v) =>
+                    form.setValue("state_id", v, { shouldDirty: true })
+                  }
+                  onCityChange={(v) =>
+                    form.setValue("city_id", v, { shouldDirty: true })
+                  }
                 />
                 <label className="altrex-field">
                   <span>Pincode</span>
@@ -761,7 +788,33 @@ export function ProfileForm({
                     </div>
                   )}
                 />
-                {bankList.length === 0 && !isBanksLoading && (
+                {banksErrorText && (
+                  <p
+                    role="alert"
+                    style={{
+                      fontSize: "12px",
+                      color: "var(--altrex-danger-text, #dc2626)",
+                      marginTop: "4px",
+                    }}
+                  >
+                    Banks could not be loaded: {banksErrorText}{" "}
+                    <button
+                      type="button"
+                      style={{
+                        border: 0,
+                        padding: 0,
+                        background: "none",
+                        color: "var(--altrex-accent)",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                      onClick={() => void refetchBanks()}
+                    >
+                      Retry
+                    </button>
+                  </p>
+                )}
+                {bankList.length === 0 && !isBanksLoading && !banksError && (
                   <p
                     style={{
                       fontSize: "12px",
