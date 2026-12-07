@@ -15,9 +15,26 @@ export function fileNameFrom(disposition: string | null | undefined) {
   return plain ? plain[1].trim() : null;
 }
 
+/** What a failed request's status means, when the body gives no message. */
+function statusMessage(status: number | undefined): string | null {
+  if (status === undefined) {
+    return "The server could not be reached. Check your connection and try again.";
+  }
+  if (status === 401) {
+    return "Your session has expired. Sign in again, then retry.";
+  }
+  if (status === 403) return "You don't have permission to do this.";
+  if (status === 404) return "The server does not have this feature yet (404).";
+  if (status === 413) return "The file is too large for the server.";
+  if (status >= 500) return `The server ran into an error (${status}).`;
+  return null;
+}
+
 /** The message in an API error, including one returned as a Blob. */
 export async function apiErrorMessage(error: unknown, fallback: string) {
-  const response = (error as { response?: { data?: unknown } })?.response;
+  const response = (
+    error as { response?: { data?: unknown; status?: number } }
+  )?.response;
   let data = response?.data;
   if (data instanceof Blob) {
     try {
@@ -26,9 +43,13 @@ export async function apiErrorMessage(error: unknown, fallback: string) {
       data = undefined;
     }
   }
+  // An expired session is the useful thing to say, whatever the body.
+  if (response?.status === 401) return statusMessage(401) as string;
   const message = (data as { message?: unknown } | undefined)?.message;
   if (typeof message === "string" && message) return message;
-  return fallback;
+  const byStatus = statusMessage(response?.status);
+  if (byStatus) return byStatus;
+  return `${fallback} (${response?.status})`;
 }
 
 /** Download a file the API sends back (an export or a template). */

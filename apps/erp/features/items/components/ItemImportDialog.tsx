@@ -45,9 +45,18 @@ async function sendImport(
     });
     return readImportResult(response.data, true);
   } catch (error) {
-    const data = (error as { response?: { data?: unknown } })?.response?.data;
-    const outcome = readImportResult(data, false);
-    if (outcome.errors.length || outcome.message) return outcome;
+    const response = (
+      error as { response?: { data?: unknown; status?: number } }
+    )?.response;
+    // Only a rejected file (400/422 …) is a result; an expired session,
+    // missing permission or server failure is an error with its own message.
+    const status = response?.status ?? 0;
+    const outcome = readImportResult(response?.data, false);
+    const fileRejected =
+      status >= 400 && status < 500 && ![401, 403, 404].includes(status);
+    if (outcome.errors.length || (fileRejected && outcome.message)) {
+      return outcome;
+    }
     throw error;
   }
 }
