@@ -7,6 +7,7 @@ import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
+import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
   TAX_COLUMN_LABEL,
   commonRateLabel,
@@ -866,16 +867,12 @@ async function printDocument(document: any, docType: DocumentType) {
     .filter(Boolean);
   const hasTerms = terms.length > 0;
 
-  const addresses = Array.isArray(customerData.addresses)
-    ? customerData.addresses
-    : [];
-  const billingAddress =
-    addresses.find((a: any) => ["billing", "both"].includes(a.address_type)) ??
-    addresses[0] ??
-    {};
-  const shippingAddress =
-    addresses.find((a: any) => ["shipping", "both"].includes(a.address_type)) ??
-    billingAddress;
+  // Quote/Bill To gets the party's billing address, Ship To its shipping one.
+  const { billing: billingAddress, shipping: shippingAddress } =
+    pickPartyAddresses(customerData, quotation) as {
+      billing: any;
+      shipping: any;
+    };
 
   const contactPersons: any[] = Array.isArray(customerData.contactpersons)
     ? customerData.contactpersons
