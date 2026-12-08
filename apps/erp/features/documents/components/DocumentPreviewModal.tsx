@@ -1177,7 +1177,12 @@ export function DocumentPreviewModal({
             type="button"
             onClick={() => {
               const printEvt = new CustomEvent("altrex-print-doc", {
-                detail: { document: detail, docType, format: pageFormat },
+                detail: {
+                  document: detail,
+                  docType,
+                  format: pageFormat,
+                  output: "pdf",
+                },
               });
               window.dispatchEvent(printEvt);
             }}
@@ -1373,7 +1378,12 @@ export function DocumentPreviewModal({
             type="button"
             onClick={() => {
               const printEvt = new CustomEvent("altrex-print-doc", {
-                detail: { document: detail, docType, format: pageFormat },
+                detail: {
+                  document: detail,
+                  docType,
+                  format: pageFormat,
+                  output: "pdf",
+                },
               });
               window.dispatchEvent(printEvt);
             }}

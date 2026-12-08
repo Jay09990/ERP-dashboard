@@ -13,6 +13,10 @@ import {
   pageFormatSpec,
 } from "@/features/documents/page-format";
 import { lineText } from "@/features/documents/line-text";
+import {
+  downloadDocumentPdf,
+  pdfFileName,
+} from "@/features/documents/pdf-export";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
   TAX_COLUMN_LABEL,
@@ -437,10 +441,17 @@ export function numberToWordsIndian(value: number): string {
   return parts.join(" ") || "Zero";
 }
 
+/**
+ * "print" opens the browser print dialog; "pdf" builds a PDF file of the
+ * chosen paper and downloads it.
+ */
+type DocumentOutput = "print" | "pdf";
+
 async function printDocument(
   document: any,
   docType: DocumentType,
   format: PageFormat = getPageFormat(),
+  output: DocumentOutput = "print",
 ) {
   const config = DOCUMENT_PRINT_CONFIG[docType];
   const pageSpec = pageFormatSpec(format);
@@ -451,15 +462,20 @@ async function printDocument(
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
-  const popup = window.open("", "_blank");
-  if (!popup) {
-    toast.error("Please allow pop-ups to print this document.");
-    return;
+  // The print window has to open now, while the click still counts as the
+  // user's; a PDF needs no window.
+  const popup = output === "print" ? window.open("", "_blank") : null;
+  if (output === "print") {
+    if (!popup) {
+      toast.error("Please allow pop-ups to print this document.");
+      return;
+    }
+    popup.document.write(
+      `<p style="font-family:Arial;padding:32px">Preparing ${config.label.toLowerCase()}...</p>`,
+    );
   }
-
-  popup.document.write(
-    `<p style="font-family:Arial;padding:32px">Preparing ${config.label.toLowerCase()}...</p>`,
-  );
+  const pdfToast =
+    output === "pdf" ? toast.loading(`Preparing ${config.label} PDF...`) : null;
 
   const documentId =
     document.quotation_id ??
@@ -1027,8 +1043,7 @@ async function printDocument(
     )
     .join("");
 
-  popup.document.open();
-  popup.document.write(`<!doctype html>
+  const html = `<!doctype html>
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
@@ -1137,7 +1152,28 @@ async function printDocument(
     }
   </div>
 </section>
-</body></html>`);
+</body></html>`;
+
+  if (output === "pdf") {
+    try {
+      await downloadDocumentPdf(
+        html,
+        pageSpec,
+        pdfFileName(config.label, String(docRefNo)),
+      );
+      toast.success(`${config.label} PDF downloaded`, {
+        id: pdfToast ?? undefined,
+      });
+    } catch {
+      toast.error("Could not create the PDF. Please try again.", {
+        id: pdfToast ?? undefined,
+      });
+    }
+    return;
+  }
+  if (!popup) return;
+  popup.document.open();
+  popup.document.write(html);
   popup.document.close();
   popup.focus();
   // Print once the document font has loaded, so the PDF uses Fira Sans.
@@ -1206,7 +1242,12 @@ export function DocumentList({
   useEffect(() => {
     const handler = (e: any) => {
       if (e.detail?.document) {
-        printDocument(e.detail.document, e.detail.docType, e.detail.format);
+        printDocument(
+          e.detail.document,
+          e.detail.docType,
+          e.detail.format,
+          e.detail.output,
+        );
       }
     };
     window.addEventListener("altrex-print-doc", handler);
@@ -2687,7 +2728,12 @@ export function DocumentList({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                printDocument(doc, docType);
+                                printDocument(
+                                  doc,
+                                  docType,
+                                  getPageFormat(),
+                                  "pdf",
+                                );
                               }}
                               style={{
                                 background: "var(--altrex-raised)",
