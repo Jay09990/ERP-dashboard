@@ -5,6 +5,7 @@ import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
+import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
 import {
   TAX_COLUMN_LABEL,
@@ -479,7 +480,7 @@ async function printDocument(document: any, docType: DocumentType) {
   const [
     detail,
     profile,
-    customer,
+    listedCustomer,
     uom,
     taxes,
     banks,
@@ -510,6 +511,20 @@ async function printDocument(document: any, docType: DocumentType) {
 
   const quotation =
     extractList(detail, config.keys.concat(["data"]))[0] ?? detail ?? document;
+
+  // The list row may not carry the party; then look it up from the detail.
+  const detailPartyId =
+    quotation.party_id ?? quotation.customer_id ?? quotation.vendor_id;
+  const customer =
+    partyId == null && detailPartyId != null
+      ? await apiClient
+          .get<any>(endpoints.party.customer(detailPartyId))
+          .catch(() =>
+            apiClient
+              .get<any>(endpoints.party.vendor(detailPartyId))
+              .catch(() => ({})),
+          )
+      : listedCustomer;
 
   // Profile API returns { profile_details: {...}, bank_details: {...} } envelope layout
   const profileObj =
@@ -560,7 +575,15 @@ async function printDocument(document: any, docType: DocumentType) {
       ? quotation.items
       : [];
   const units = extractList(uom, ["units", "data", "rows"]);
-  const taxRows = extractList(taxes, ["taxes", "taxTypes", "data", "rows"]);
+  const taxRows = extractList(taxes, [
+    "taxes",
+    "taxTypes",
+    "tax_types",
+    "records",
+    "list",
+    "data",
+    "rows",
+  ]);
   const bankRows = extractList(banks, ["banks", "data", "rows"]);
   const cityRows = extractList(cities, ["cities", "data", "rows"]);
   const stateRows = extractList(states, ["states", "data", "rows"]);
@@ -649,6 +672,17 @@ async function printDocument(document: any, docType: DocumentType) {
       Number(item.discount_percent || 0) > 0,
   );
 
+  // GST regime (company state against the party's), to split plain GST.
+  const docRegime = gstRegime(
+    partyPlace(company),
+    partyPlace(customerData),
+    new Map(
+      stateRows.map((st: any) => [
+        String(st.state_id ?? st.id),
+        String(st.state_name ?? st.name ?? ""),
+      ]),
+    ),
+  ).regime;
   const lineData = items.map((item: any, index: number) => {
     const quantity = Number(item.quantity || 0);
     const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
@@ -677,7 +711,13 @@ async function printDocument(document: any, docType: DocumentType) {
       return String(ref) === String(lineId ?? index);
     });
     const taxName = (tax: any) =>
-      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
+      tax.tax_name ??
+      tax.tax?.tax_name ??
+      tax.tbl_tax?.tax_name ??
+      tax.tax_type?.tax_name ??
+      lookup(taxRows, tax.tax_id).tax_name ??
+      lookup(taxRows, tax.tax_id).name ??
+      "";
     const itemTaxSum =
       itemTaxes.length > 0
         ? itemTaxes.reduce(
@@ -690,6 +730,7 @@ async function printDocument(document: any, docType: DocumentType) {
       taxName,
       taxable,
       Number(item.tax_amount || 0),
+      docRegime,
     );
 
     const lineTotal =
@@ -984,7 +1025,7 @@ async function printDocument(document: any, docType: DocumentType) {
     .join("");
 
   // Columns before "Total": S.No, Item, HSN, Qty, Price (+ Discount).
-  const columnCount = (hasDiscountInItems ? 7 : 6) + taxCols.length;
+  const columnCount = (hasDiscountInItems ? 8 : 7) + taxCols.length;
   // The tax columns share 17% of the width; with none, Amount takes it.
   const taxColWidth = taxCols.length ? 17 / taxCols.length : 0;
   const amountWidth = (hasDiscountInItems ? 9 : 14) + (taxCols.length ? 0 : 17);

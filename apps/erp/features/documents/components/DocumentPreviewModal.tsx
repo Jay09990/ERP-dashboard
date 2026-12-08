@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
 import { useItems } from "@/features/items/api";
 
@@ -261,7 +262,17 @@ export function DocumentPreviewModal({
         );
 
         setUnits(extractList(uomRes, ["units", "data", "rows"]));
-        setTaxRows(extractList(taxRes, ["taxes", "taxTypes", "data", "rows"]));
+        setTaxRows(
+          extractList(taxRes, [
+            "taxes",
+            "taxTypes",
+            "tax_types",
+            "records",
+            "list",
+            "data",
+            "rows",
+          ]),
+        );
         setBankRows(extractList(bankRes, ["banks", "data", "rows"]));
         setCityRows(extractList(cityRes, ["cities", "data", "rows"]));
         setStateRows(extractList(stateRes, ["states", "data", "rows"]));
@@ -493,6 +504,17 @@ export function DocumentPreviewModal({
         }, 0);
 
   // Taxes and totals for one line, as the PDF prints them.
+  // GST regime (company state against the party's), to split plain GST.
+  const docRegime = gstRegime(
+    partyPlace(company),
+    partyPlace(customerData),
+    new Map(
+      stateRows.map((st: any) => [
+        String(st.state_id ?? st.id),
+        String(st.state_name ?? st.name ?? ""),
+      ]),
+    ),
+  ).regime;
   const lineFigures = (item: any, idx: number) => {
     const quantity = Number(item.quantity || 0);
     const rate = Number(item.unit_rate ?? item.sales_rate ?? item.rate ?? 0);
@@ -517,7 +539,13 @@ export function DocumentPreviewModal({
       return String(ref) === String(lineId ?? idx);
     });
     const taxName = (tax: any) =>
-      tax.tax_name ?? lookup(taxRows, tax.tax_id).tax_name ?? "";
+      tax.tax_name ??
+      tax.tax?.tax_name ??
+      tax.tbl_tax?.tax_name ??
+      tax.tax_type?.tax_name ??
+      lookup(taxRows, tax.tax_id).tax_name ??
+      lookup(taxRows, tax.tax_id).name ??
+      "";
     const itemTaxSum =
       itemTaxes.length > 0
         ? itemTaxes.reduce(
@@ -530,6 +558,7 @@ export function DocumentPreviewModal({
       taxName,
       taxable,
       Number(item.tax_amount || 0),
+      docRegime,
     );
     return {
       quantity,
@@ -598,7 +627,7 @@ export function DocumentPreviewModal({
   const pctText = (value: unknown) => String(Number(Number(value).toFixed(2)));
   const columnCount = isDeliveryChallan
     ? 4
-    : (hasDiscountInItems ? 7 : 6) + taxCols.length;
+    : (hasDiscountInItems ? 8 : 7) + taxCols.length;
 
   const metaRows: [string, string][] = [
     [isDeliveryChallan ? "Date:" : "Issue Date:", fmtDate(date)],

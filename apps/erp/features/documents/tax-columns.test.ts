@@ -40,8 +40,34 @@ describe("tax columns", () => {
     expect(commonRateLabel(lines)).toBe("@18%");
   });
 
-  it("puts other taxes, or a bare line tax amount, in a Tax column", () => {
-    expect(taxColumns([lineTaxes([], nameOf, 100, 18)])).toEqual(["tax"]);
+  it("splits plain or unnamed GST by the regime", () => {
+    const plain = [{ tax_name: "GST 18%", tax_amount: 18, tax_percent: 18 }];
+    expect(lineTaxes(plain, nameOf, 100, 0, "inter")).toEqual({
+      igst: { amount: 18, pct: 18 },
+    });
+    expect(lineTaxes(plain, nameOf, 100, 0, "intra")).toEqual({
+      cgst: { amount: 9, pct: 9 },
+      sgst: { amount: 9, pct: 9 },
+    });
+    expect(taxColumns([lineTaxes(plain, nameOf, 100)])).toEqual(["gst"]);
+    expect(
+      taxColumns([
+        lineTaxes(
+          [{ tax_amount: 18 } as { tax_name?: string; tax_amount: number }],
+          nameOf,
+          100,
+          0,
+          "inter",
+        ),
+      ]),
+    ).toEqual(["igst"]);
+    expect(taxColumns([lineTaxes([], nameOf, 100, 18, "intra")])).toEqual([
+      "cgst",
+      "sgst",
+    ]);
+  });
+
+  it("puts non-GST taxes in a Tax column", () => {
     expect(
       taxColumns([lineTaxes([{ tax_name: "Cess", tax_amount: 1 }], nameOf, 1)]),
     ).toEqual(["tax"]);

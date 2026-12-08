@@ -67,18 +67,18 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sub.strong { color: #495057; font-weight: 600; }
 .doc-sheet .empty { padding: 1.8em 0.5em; text-align: center; color: #6c757d; }
 
-.doc-sheet table.sheet-lines td.bank { border-left: 0; padding: 0.73em 0 0; font-size: 0.818em; line-height: 1.6; }
+.doc-sheet table.sheet-lines td.bank { border-left: 0; padding: 0.73em 0 0; font-size: 1em; line-height: 1.65; }
 .doc-sheet td.bank span { color: var(--sheet-link); font-weight: 600; }
 .doc-sheet table.sheet-lines td.total-label { border-left: 0; padding-top: 0.55em; font-size: 0.909em; font-weight: 600; text-align: right; word-spacing: 0.5em; }
 .doc-sheet table.sheet-lines td.total-value { padding: 0.55em; border: 1px solid var(--sheet-rule); font-size: 0.864em; font-weight: 600; text-align: right; white-space: nowrap; }
 .doc-sheet table.sheet-lines td.summary { border-left: 0; padding: 1.27em 0.55em 0; }
-.doc-sheet .sum { display: grid; grid-template-columns: 40% 60%; row-gap: 0.15em; font-size: 1.091em; font-weight: 600; }
-.doc-sheet .sum span { text-align: right; }
+.doc-sheet .sum { display: grid; grid-template-columns: 1fr auto; column-gap: 2em; row-gap: 0.15em; font-size: 1.091em; font-weight: 600; }
+.doc-sheet .sum span { text-align: right; white-space: nowrap; }
 
-.doc-sheet .sheet-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 2.2em; margin-top: 1.6em; padding-top: 0.9em; border-top: 1px solid #e9ecef; }
+.doc-sheet .sheet-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 2.2em; margin-top: 2.5em; padding-top: 0.9em; border-top: 1px solid #e9ecef; }
 .doc-sheet .terms-title { font-size: 1.091em; font-weight: 600; margin-bottom: 0.9em; }
 .doc-sheet .terms p { font-size: 0.955em; font-style: italic; line-height: 1.6; }
-.doc-sheet .sig { width: 25%; flex-shrink: 0; margin-bottom: 0.73em; }
+.doc-sheet .sig { width: 25%; flex-shrink: 0; margin-bottom: 0.73em; padding-top: 6em; }
 .doc-sheet .sig img { display: block; max-height: 4.1em; object-fit: contain; margin: 0 0 0.35em auto; }
 .doc-sheet .sig-line { padding: 0.9em 0.35em 0; border-top: 1px solid var(--sheet-rule); font-size: 1.091em; font-weight: 600; }
 .doc-sheet .sigs { display: flex; justify-content: space-between; width: 100%; }
