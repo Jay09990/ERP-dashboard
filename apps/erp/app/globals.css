@@ -2958,3 +2958,73 @@ input.altrex-input::-webkit-calendar-picker-indicator {
   justify-content: flex-end;
   gap: 0.5rem;
 }
+
+/* "Download PDF file" / "Print PDF file": which copies to include. */
+.doc-copies-backdrop {
+  z-index: 1100;
+  padding: 1rem;
+}
+.altrex-dialog.doc-copies-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  overflow: hidden;
+}
+.doc-copies-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem 0.85rem 1.35rem;
+  background: var(--altrex-primary, #2563eb);
+  color: #ffffff;
+}
+.doc-copies-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.doc-copies-header .altrex-icon-button {
+  color: inherit;
+}
+.doc-copies-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 1.1rem 1.35rem;
+  border: 0;
+}
+.doc-copies-option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.45rem 0.35rem;
+  border-radius: 0.375rem;
+  color: var(--altrex-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.doc-copies-option:hover {
+  background: var(--altrex-raised, rgba(148, 163, 184, 0.12));
+}
+.doc-copies-option input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--altrex-primary, #2563eb);
+  cursor: pointer;
+}
+.doc-copies-hint {
+  margin: 0.25rem 0 0;
+  color: var(--altrex-danger, #dc2626);
+  font-size: 0.8125rem;
+}
+.doc-copies-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.9rem 1.35rem 1.1rem;
+  border-top: 1px solid var(--altrex-border);
+}
+.doc-copies-footer button {
+  min-width: 7.5rem;
+}

@@ -80,45 +80,81 @@ export async function downloadDocumentPdf(
     doc.close();
     await whenLoaded(doc);
 
-    const sheet = doc.querySelector<HTMLElement>(".doc-sheet") ?? doc.body;
-    const canvas = await html2canvas(sheet, {
-      scale: 3,
-      backgroundColor: "#ffffff",
-      useCORS: true,
-      logging: false,
-      windowWidth: contentWpx,
-    });
-
     const pdf = new jsPDF({
       unit: "mm",
       format: [pageW, pageH],
       orientation: pageW > pageH ? "landscape" : "portrait",
       compress: true,
     });
-    const sliceH = pageSliceHeightPx(canvas.width, spec);
-    const mmPerPx = contentWmm / canvas.width;
-    for (let top = 0, page = 0; top < canvas.height; top += sliceH, page++) {
-      const h = Math.min(sliceH, canvas.height - top);
-      const slice = document.createElement("canvas");
-      slice.width = canvas.width;
-      slice.height = h;
-      const ctx = slice.getContext("2d");
-      if (!ctx) throw new Error("Could not prepare the PDF.");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, slice.width, h);
-      ctx.drawImage(canvas, 0, top, canvas.width, h, 0, 0, canvas.width, h);
-      if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "l" : "p");
-      pdf.addImage(
-        slice.toDataURL("image/jpeg", 0.92),
-        "JPEG",
-        PDF_MARGIN_MM.x,
-        PDF_MARGIN_MM.y,
-        contentWmm,
-        h * mmPerPx,
-      );
+    // One sheet per copy (Original, Duplicate...); each starts a new page.
+    const sheets = Array.from(doc.querySelectorAll<HTMLElement>(".doc-sheet"));
+    let page = 0;
+    for (const sheet of sheets.length ? sheets : [doc.body]) {
+      const canvas = await html2canvas(sheet, {
+        scale: 3,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+        windowWidth: contentWpx,
+      });
+      const sliceH = pageSliceHeightPx(canvas.width, spec);
+      const mmPerPx = contentWmm / canvas.width;
+      for (let top = 0; top < canvas.height; top += sliceH, page++) {
+        const h = Math.min(sliceH, canvas.height - top);
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = h;
+        const ctx = slice.getContext("2d");
+        if (!ctx) throw new Error("Could not prepare the PDF.");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, slice.width, h);
+        ctx.drawImage(canvas, 0, top, canvas.width, h, 0, 0, canvas.width, h);
+        if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "l" : "p");
+        pdf.addImage(
+          slice.toDataURL("image/jpeg", 0.92),
+          "JPEG",
+          PDF_MARGIN_MM.x,
+          PDF_MARGIN_MM.y,
+          contentWmm,
+          h * mmPerPx,
+        );
+      }
     }
     pdf.save(fileName);
   } finally {
     frame.remove();
+  }
+}
+
+/**
+ * Opens the browser print dialog for the document on this page, from a
+ * hidden frame, instead of a new tab. The frame goes once printing ends.
+ */
+export async function printDocumentHtml(html: string): Promise<void> {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  // Printing needs a laid-out frame, so it is tiny and out of sight rather
+  // than display:none.
+  frame.style.cssText =
+    "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+  document.body.appendChild(frame);
+  const remove = () => window.setTimeout(() => frame.remove(), 500);
+  try {
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    if (!doc || !win) throw new Error("Could not prepare the print.");
+    doc.open();
+    doc.write(html);
+    doc.close();
+    await whenLoaded(doc);
+    win.addEventListener("afterprint", remove, { once: true });
+    win.focus();
+    win.print();
+    // Browsers that never fire afterprint still get cleaned up.
+    window.setTimeout(() => frame.isConnected && frame.remove(), 120000);
+  } catch (error) {
+    frame.remove();
+    throw error;
   }
 }

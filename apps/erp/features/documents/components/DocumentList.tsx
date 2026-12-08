@@ -12,6 +12,12 @@ import {
   getPageFormat,
   pageFormatSpec,
 } from "@/features/documents/page-format";
+import {
+  COPY_LABEL_SLOT,
+  type CopyKind,
+  getSavedCopies,
+  withCopies,
+} from "@/features/documents/copies";
 import { lineText } from "@/features/documents/line-text";
 import {
   canResendForStatus,
@@ -28,6 +34,7 @@ import { DocumentStatusSelect } from "./DocumentStatusSelect";
 import {
   downloadDocumentPdf,
   pdfFileName,
+  printDocumentHtml,
 } from "@/features/documents/pdf-export";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
@@ -83,6 +90,7 @@ import {
   type DocumentFormDraft,
   type DocumentType,
 } from "./DocumentForm";
+import { DocumentCopiesDialog } from "./DocumentCopiesDialog";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
 
 function extractList(value: any, keys: string[]): any[] {
@@ -465,6 +473,7 @@ async function printDocument(
   docType: DocumentType,
   format: PageFormat = getPageFormat(),
   output: DocumentOutput = "print",
+  copies: CopyKind[] = getSavedCopies(),
 ) {
   const config = DOCUMENT_PRINT_CONFIG[docType];
   const pageSpec = pageFormatSpec(format);
@@ -475,20 +484,11 @@ async function printDocument(
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
-  // The print window has to open now, while the click still counts as the
-  // user's; a PDF needs no window.
-  const popup = output === "print" ? window.open("", "_blank") : null;
-  if (output === "print") {
-    if (!popup) {
-      toast.error("Please allow pop-ups to print this document.");
-      return;
-    }
-    popup.document.write(
-      `<p style="font-family:Arial;padding:32px">Preparing ${config.label.toLowerCase()}...</p>`,
-    );
-  }
-  const pdfToast =
-    output === "pdf" ? toast.loading(`Preparing ${config.label} PDF...`) : null;
+  const busyToast = toast.loading(
+    output === "pdf"
+      ? `Preparing ${config.label} PDF...`
+      : `Preparing ${config.label} for printing...`,
+  );
 
   const documentId =
     document.quotation_id ??
@@ -944,8 +944,6 @@ async function printDocument(
     </div>`;
   };
 
-  const isCopyLabelDoc =
-    docType === "sales_invoice" || docType === "purchase_invoice";
   const isCreditNote = docType === "credit_note";
   const isDebitNote = docType === "debit_note";
   const isDeliveryChallan = docType === "delivery_challan";
@@ -1059,7 +1057,7 @@ async function printDocument(
     )
     .join("");
 
-  const html = `<!doctype html>
+  const sheetHtml = `<!doctype html>
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
@@ -1083,7 +1081,7 @@ async function printDocument(
     </div>
 
     <div>
-      ${isCopyLabelDoc ? `<div class="sheet-copy">Original Copy</div>` : ""}
+      ${COPY_LABEL_SLOT}
       <div class="sheet-title"><span>${escapeHtml(config.label)}</span><span>${escapeHtml(docRefNo)}</span></div>
       ${
         !isDeliveryChallan
@@ -1170,6 +1168,9 @@ async function printDocument(
 </section>
 </body></html>`;
 
+  // One page per chosen copy, each named (Original Copy, Duplicate...).
+  const html = withCopies(sheetHtml, copies);
+
   if (output === "pdf") {
     try {
       await downloadDocumentPdf(
@@ -1177,31 +1178,21 @@ async function printDocument(
         pageSpec,
         pdfFileName(config.label, String(docRefNo)),
       );
-      toast.success(`${config.label} PDF downloaded`, {
-        id: pdfToast ?? undefined,
-      });
+      toast.success(`${config.label} PDF downloaded`, { id: busyToast });
     } catch {
       toast.error("Could not create the PDF. Please try again.", {
-        id: pdfToast ?? undefined,
+        id: busyToast,
       });
     }
     return;
   }
-  if (!popup) return;
-  popup.document.open();
-  popup.document.write(html);
-  popup.document.close();
-  popup.focus();
-  // Print once the document font has loaded, so the PDF uses Fira Sans.
-  const fonts = popup.document.fonts;
-  const fontsReady = fonts
-    ? Promise.all(
-        ["400 11px", "italic 400 11px", "600 11px", "700 11px"].map((spec) =>
-          fonts.load(`${spec} "Fira Sans"`).catch(() => []),
-        ),
-      )
-    : Promise.resolve();
-  void fontsReady.then(() => window.setTimeout(() => popup.print(), 150));
+  // Print from this page; no new tab.
+  try {
+    toast.dismiss(busyToast);
+    await printDocumentHtml(html);
+  } catch {
+    toast.error("Could not open printing. Please try again.");
+  }
 }
 
 interface DocumentListProps {
@@ -1252,18 +1243,25 @@ export function DocumentList({
   const [showDrafts, setShowDrafts] = useState(false);
   const [draftError, setDraftError] = useState("");
   const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+  // A PDF or print waiting for the copies (Original, Duplicate...) to use.
+  const [copiesRequest, setCopiesRequest] = useState<{
+    document: any;
+    docType: DocumentType;
+    format?: PageFormat;
+    output: DocumentOutput;
+  } | null>(null);
   const [isOpenForm, setIsOpenForm] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const handler = (e: any) => {
       if (e.detail?.document) {
-        printDocument(
-          e.detail.document,
-          e.detail.docType,
-          e.detail.format,
-          e.detail.output,
-        );
+        setCopiesRequest({
+          document: e.detail.document,
+          docType: e.detail.docType,
+          format: e.detail.format,
+          output: e.detail.output === "pdf" ? "pdf" : "print",
+        });
       }
     };
     window.addEventListener("altrex-print-doc", handler);
@@ -2816,12 +2814,12 @@ export function DocumentList({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                printDocument(
-                                  doc,
+                                setCopiesRequest({
+                                  document: doc,
                                   docType,
-                                  getPageFormat(),
-                                  "pdf",
-                                );
+                                  format: getPageFormat(),
+                                  output: "pdf",
+                                });
                               }}
                               style={{
                                 background: "var(--altrex-raised)",
@@ -2834,6 +2832,29 @@ export function DocumentList({
                               }}
                             >
                               PDF
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCopiesRequest({
+                                  document: doc,
+                                  docType,
+                                  format: getPageFormat(),
+                                  output: "print",
+                                });
+                              }}
+                              style={{
+                                background: "var(--altrex-raised)",
+                                color: "var(--altrex-text)",
+                                border: "1px solid var(--altrex-border)",
+                                borderRadius: "0.25rem",
+                                padding: "2px 0.5rem",
+                                fontSize: "0.7813rem",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Print
                             </button>
                             <button
                               type="button"
@@ -3124,6 +3145,24 @@ export function DocumentList({
             </div>
           </div>
         </>
+      )}
+
+      {copiesRequest && (
+        <DocumentCopiesDialog
+          output={copiesRequest.output}
+          onCancel={() => setCopiesRequest(null)}
+          onConfirm={(copies) => {
+            const req = copiesRequest;
+            setCopiesRequest(null);
+            void printDocument(
+              req.document,
+              req.docType,
+              req.format,
+              req.output,
+              copies,
+            );
+          }}
+        />
       )}
 
       {isOpenForm && (
