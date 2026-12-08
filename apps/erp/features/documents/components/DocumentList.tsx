@@ -7,6 +7,11 @@ import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { fetchDocumentParty } from "@/features/documents/document-party";
+import {
+  type PageFormat,
+  getPageFormat,
+  pageFormatSpec,
+} from "@/features/documents/page-format";
 import { lineText } from "@/features/documents/line-text";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
@@ -432,8 +437,13 @@ export function numberToWordsIndian(value: number): string {
   return parts.join(" ") || "Zero";
 }
 
-async function printDocument(document: any, docType: DocumentType) {
+async function printDocument(
+  document: any,
+  docType: DocumentType,
+  format: PageFormat = getPageFormat(),
+) {
   const config = DOCUMENT_PRINT_CONFIG[docType];
+  const pageSpec = pageFormatSpec(format);
   const escapeHtml = (value: unknown) =>
     String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -885,7 +895,7 @@ async function printDocument(document: any, docType: DocumentType) {
     return parts.join(", ") || "";
   };
 
-  const partyBoxHtml = (title: string, addr: any) => {
+  const partyBoxHtml = (title: string, addr: any, className = "") => {
     const attention =
       addr.attention_to ?? addr.contact_name ?? primaryContact?.name ?? "";
     const addrPhone =
@@ -893,7 +903,7 @@ async function printDocument(document: any, docType: DocumentType) {
     const addrStr = addressText(addr);
     // Contact and phone share a line, as on the printed reference.
     const contactLine = [attention, addrPhone].filter(Boolean).join(" ");
-    return `<div>
+    return `<div${className ? ` class="${className}"` : ""}>
       <div class="sheet-party-title">${escapeHtml(title)}</div>
       <div class="sheet-party-name">${escapeHtml(customerName)}</div>
       ${contactLine ? `<p>${escapeHtml(contactLine)}</p>` : ""}
@@ -1022,12 +1032,14 @@ async function printDocument(document: any, docType: DocumentType) {
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
-  @page { size: A4 portrait; margin: 6mm 5mm; }
+  @page { size: ${pageSpec.pageSize}; margin: 6mm 5mm; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; background: #ffffff; }
   ${DOCUMENT_SHEET_CSS}
+  .doc-sheet { font-size: ${pageSpec.printFontPx}px; }
 </style></head><body>
-<section class="doc-sheet">
+<section class="doc-sheet fmt-${format}">
+  <div class="sheet-top">
   <header class="sheet-header">
     <div>
       ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="">` : ""}
@@ -1053,7 +1065,8 @@ async function printDocument(document: any, docType: DocumentType) {
 
   <div class="sheet-parties">
     ${partyBoxHtml(docType === "quotation" ? "Quote To" : docType === "purchase_order" || docType === "purchase_invoice" || docType === "debit_note" ? "Vendor" : "Bill To", billingAddress)}
-    ${partyBoxHtml("Ship To", shippingAddress)}
+    ${partyBoxHtml("Ship To", shippingAddress, shippingAddress === billingAddress ? "sheet-ship same-as-billing" : "sheet-ship")}
+  </div>
   </div>
 
   ${
@@ -1193,7 +1206,7 @@ export function DocumentList({
   useEffect(() => {
     const handler = (e: any) => {
       if (e.detail?.document) {
-        printDocument(e.detail.document, e.detail.docType);
+        printDocument(e.detail.document, e.detail.docType, e.detail.format);
       }
     };
     window.addEventListener("altrex-print-doc", handler);
