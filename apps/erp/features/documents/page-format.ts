@@ -13,6 +13,8 @@ export type PageFormatSpec = {
   label: string;
   /** CSS @page size. */
   pageSize: string;
+  /** Paper width and height in mm, as laid on the desk. */
+  pageMm: [number, number];
   /** Printable width in mm (page width less the 5 mm side margins). */
   contentWidthMm: number;
   /** Page width / height, for the preview's paper shape. */
@@ -28,6 +30,7 @@ export const PAGE_FORMATS: PageFormatSpec[] = [
     id: "a4-portrait",
     label: "A4 Portrait",
     pageSize: "A4 portrait",
+    pageMm: [210, 297],
     contentWidthMm: 200,
     aspect: "210 / 297",
     printFontPx: 11,
@@ -37,6 +40,7 @@ export const PAGE_FORMATS: PageFormatSpec[] = [
     id: "a4-landscape",
     label: "A4 Landscape",
     pageSize: "A4 landscape",
+    pageMm: [297, 210],
     contentWidthMm: 287,
     aspect: "297 / 210",
     printFontPx: 11,
@@ -48,6 +52,7 @@ export const PAGE_FORMATS: PageFormatSpec[] = [
     id: "a5",
     label: "A5",
     pageSize: "A5 landscape",
+    pageMm: [210, 148],
     contentWidthMm: 200,
     aspect: "210 / 148",
     printFontPx: 8,
