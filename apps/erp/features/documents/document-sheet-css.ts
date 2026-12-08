@@ -103,4 +103,6 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sig img { display: block; max-height: 4.1em; object-fit: contain; margin: 0 0 0.35em auto; }
 .doc-sheet .sig-line { padding: 0.9em 0.35em 0; border-top: 1px solid var(--sheet-rule); font-size: 1.091em; font-weight: 600; }
 .doc-sheet .sigs { display: flex; justify-content: space-between; width: 100%; }
+/* Each copy (Original Copy, Duplicate...) prints on a page of its own. */
+.doc-sheet + .doc-sheet { break-before: page; page-break-before: always; }
 `;
