@@ -693,7 +693,7 @@ export function DocumentPreviewModal({
                 className="doc-format-shape"
                 style={{
                   aspectRatio: f.aspect,
-                  // A5 has A4's proportions; draw it smaller so the tiles differ.
+                  // A5 landscape has A4 landscape's proportions; draw it smaller.
                   height: f.id === "a5" ? "71%" : undefined,
                 }}
               />

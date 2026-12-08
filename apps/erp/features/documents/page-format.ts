@@ -1,5 +1,6 @@
 /**
- * Paper format for printed documents: A4 portrait, A4 landscape or A5.
+ * Paper format for printed documents: A4 portrait, A4 landscape or A5
+ * (landscape).
  * The choice made in the preview is remembered in this browser and used by
  * every PDF / Print button, so what is downloaded matches what was shown.
  */
@@ -42,13 +43,15 @@ export const PAGE_FORMATS: PageFormatSpec[] = [
     previewMaxRem: 72,
   },
   {
+    // A5 is printed landscape (210 x 148 mm), like the client reference:
+    // the A4 landscape layout on half an A4 sheet.
     id: "a5",
     label: "A5",
-    pageSize: "A5 portrait",
-    contentWidthMm: 138,
-    aspect: "148 / 210",
-    printFontPx: 8.5,
-    previewMaxRem: 40,
+    pageSize: "A5 landscape",
+    contentWidthMm: 200,
+    aspect: "210 / 148",
+    printFontPx: 8,
+    previewMaxRem: 56,
   },
 ];
 
