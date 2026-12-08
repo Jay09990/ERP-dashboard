@@ -58,7 +58,8 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet table.sheet-lines td { padding: 0.27em 0.55em; vertical-align: top; border: 0; border-left: 1px solid var(--sheet-rule); background: transparent; color: inherit; }
 .doc-sheet table.sheet-lines td:first-child { border-left: 0; }
 .doc-sheet table.sheet-lines tr.line:first-child td { padding-top: 0.73em; }
-.doc-sheet table.sheet-lines tr.line:last-child td { padding-bottom: 1.27em; border-bottom: 1px solid var(--sheet-rule); }
+/* The last line row (the totals follow it in the same body) closes the table. */
+.doc-sheet table.sheet-lines tr.line:not(:has(+ tr.line)) td { padding-bottom: 1.27em; border-bottom: 1px solid var(--sheet-rule); }
 .doc-sheet .sno { text-align: center; font-weight: 600; }
 .doc-sheet .item-name { color: var(--sheet-link); font-size: 1.091em; font-weight: 600; }
 .doc-sheet .item-desc { margin-top: 0.15em; color: #6c757d; font-size: 0.864em; line-height: 1.2; white-space: pre-line; }
@@ -67,7 +68,9 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sub.strong { color: #495057; font-weight: 600; }
 .doc-sheet .empty { padding: 1.8em 0.5em; text-align: center; color: #6c757d; }
 
-.doc-sheet table.sheet-lines td.bank { border-left: 0; padding: 0.73em 0 0; font-size: 1em; line-height: 1.65; }
+.doc-sheet table.sheet-lines td.total-gap { border-left: 0; }
+/* Bank details sit beside the summary, first line level with its first. */
+.doc-sheet table.sheet-lines td.bank { border-left: 0; padding: 1.27em 0 0; vertical-align: top; font-size: 1em; line-height: 1.57; }
 .doc-sheet td.bank span { color: var(--sheet-link); font-weight: 600; }
 .doc-sheet table.sheet-lines td.total-label { border-left: 0; padding-top: 0.55em; font-size: 0.909em; font-weight: 600; text-align: right; word-spacing: 0.5em; }
 .doc-sheet table.sheet-lines td.total-value { padding: 0.55em; border: 1px solid var(--sheet-rule); font-size: 0.864em; font-weight: 600; text-align: right; white-space: nowrap; }
