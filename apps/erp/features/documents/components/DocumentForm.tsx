@@ -12,6 +12,7 @@ import { useCompanyProfile } from "@/features/profile/api";
 import { normalizeProfile } from "@/features/profile/form-values";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import type { ApiErrorInfo } from "@/lib/api/error-message";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, toast } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -127,6 +128,9 @@ interface DocumentFormProps {
   /** Omit to hide "Save as draft" (e.g. when converting a proforma). */
   onSaveDraft?: (draft: DocumentFormDraft) => void;
   isSaving: boolean;
+  /** Why the last save failed, as the backend explained it. */
+  submitError?: ApiErrorInfo | null;
+  onDismissError?: () => void;
 }
 
 function getTaxValue(tax: any) {
@@ -169,6 +173,8 @@ export function DocumentForm({
   onSubmit,
   onSaveDraft,
   isSaving,
+  submitError,
+  onDismissError,
 }: DocumentFormProps) {
   const session = useSessionStore((s) => s.session);
   const sessionUserId = Number(session?.user?.id || 1);
@@ -413,6 +419,27 @@ export function DocumentForm({
   >(initialData ? (initialData.status ?? "draft") : "draft");
   const [draftError, setDraftError] = useState("");
 
+  // Anything typed, picked or added since the form opened. Closing then asks
+  // first, so work isn't lost by a stray click.
+  const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const requestClose = () => {
+    if (isSaving) return;
+    if (dirty) setConfirmClose(true);
+    else onClose();
+  };
+  const markDirtyFromClick = (e: React.MouseEvent) => {
+    const button = (e.target as HTMLElement).closest("button");
+    if (button && button.type !== "submit" && button.closest("#doc-form")) {
+      setDirty(true);
+    }
+  };
+  // Show the save error where the user is looking.
+  useEffect(() => {
+    if (submitError) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [submitError]);
+
   // Line items state
   const [lineItems, setLineItems] = useState<DocumentFormLineItemDraft[]>(
     (draftData?.lineItems.length ? draftData.lineItems : undefined) ??
@@ -494,6 +521,17 @@ export function DocumentForm({
         },
       ],
   );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || creatingItem) return;
+      e.preventDefault();
+      if (confirmClose) setConfirmClose(false);
+      else requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const handleSaveDraft = () => {
     setDraftError("");
@@ -1212,10 +1250,13 @@ export function DocumentForm({
   };
 
   return (
-    <div className="altrex-dialog-backdrop" onClick={onClose}>
+    <div className="altrex-dialog-backdrop" onClick={requestClose}>
       <div
         className="altrex-dialog altrex-dialog-lg altrex-document-dialog altrex-document-fullscreen"
         onClick={(e) => e.stopPropagation()}
+        onInputCapture={() => setDirty(true)}
+        onChangeCapture={() => setDirty(true)}
+        onClickCapture={markDirtyFromClick}
         style={{
           maxHeight: "94vh",
           display: "flex",
@@ -1257,7 +1298,7 @@ export function DocumentForm({
             type="button"
             className="altrex-icon-button"
             aria-label="Close document dialog"
-            onClick={onClose}
+            onClick={requestClose}
           >
             <X size={18} />
           </button>
@@ -2079,6 +2120,42 @@ export function DocumentForm({
           </aside>
         </div>
 
+        {submitError && (
+          <div ref={errorRef} role="alert" className="doc-save-error">
+            <AlertTriangle size={18} aria-hidden="true" />
+            <div className="doc-save-error-body">
+              <strong>
+                {initialData ? "Changes not saved" : "Document not created"}
+              </strong>
+              {submitError.problems.length > 1 ? (
+                <ul>
+                  {submitError.problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{submitError.problems[0] ?? submitError.message}</p>
+              )}
+              <p className="doc-save-error-hint">
+                Your entries are still here. Fix the problem and save again
+                {onSaveDraft && !initialData
+                  ? ", or save this as a draft for later."
+                  : "."}
+              </p>
+            </div>
+            {onDismissError && (
+              <button
+                type="button"
+                className="altrex-icon-button"
+                aria-label="Dismiss error"
+                onClick={onDismissError}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Footer */}
         <div
           className="altrex-dialog-footer"
@@ -2089,7 +2166,7 @@ export function DocumentForm({
               {draftError}
             </p>
           )}
-          <Button variant="outline" onClick={onClose} disabled={isSaving}>
+          <Button variant="outline" onClick={requestClose} disabled={isSaving}>
             Cancel
           </Button>
           {onSaveDraft && (
@@ -2107,6 +2184,82 @@ export function DocumentForm({
           </Button>
         </div>
       </div>
+      {confirmClose && (
+        <div
+          className="altrex-dialog-backdrop altrex-dialog-center doc-close-confirm-backdrop"
+          onClick={(e) => {
+            e.stopPropagation();
+            setConfirmClose(false);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="doc-close-confirm-title"
+            aria-describedby="doc-close-confirm-text"
+            className="altrex-dialog doc-close-confirm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="doc-close-confirm-title" className="altrex-dialog-title">
+              {initialData ? "Discard your changes?" : "Close without saving?"}
+            </h3>
+            <p id="doc-close-confirm-text" className="altrex-dialog-subtitle">
+              {initialData
+                ? "You have changed this document. If you close now, those changes are lost."
+                : onSaveDraft
+                  ? "This document hasn't been saved. Save it as a draft to finish it later, or discard it."
+                  : "This document hasn't been saved. If you close now, it is lost."}
+            </p>
+            <div className="doc-close-confirm-actions">
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => setConfirmClose(false)}
+              >
+                Keep editing
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  setConfirmClose(false);
+                  onClose();
+                }}
+              >
+                Discard
+              </Button>
+              {initialData ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setConfirmClose(false);
+                    (
+                      document.getElementById(
+                        "doc-form",
+                      ) as HTMLFormElement | null
+                    )?.requestSubmit();
+                  }}
+                >
+                  Save changes
+                </Button>
+              ) : (
+                onSaveDraft && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setConfirmClose(false);
+                      handleSaveDraft();
+                    }}
+                  >
+                    Save as draft
+                  </Button>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {creatingItem && (
         <ItemFormDrawer
           item={null}
