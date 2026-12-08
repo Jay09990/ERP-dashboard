@@ -14,6 +14,18 @@ import {
 } from "@/features/documents/page-format";
 import { lineText } from "@/features/documents/line-text";
 import {
+  canResendForStatus,
+  type DocumentStatus,
+  documentRecord,
+  statusUpdatePayload,
+} from "@/features/documents/status-update";
+import {
+  type ApiErrorInfo,
+  apiErrorText,
+  describeApiError,
+} from "@/lib/api/error-message";
+import { DocumentStatusSelect } from "./DocumentStatusSelect";
+import {
   downloadDocumentPdf,
   pdfFileName,
 } from "@/features/documents/pdf-export";
@@ -30,6 +42,7 @@ import {
   DataTable,
   FilterBar,
   StatusPill,
+  statusLabel,
   statusRowClass,
   confirmDialog,
   toast,
@@ -521,7 +534,10 @@ async function printDocument(
   ]);
 
   const quotation =
-    extractList(detail, config.keys.concat(["data"]))[0] ?? detail ?? document;
+    documentRecord(detail, config.keys) ??
+    extractList(detail, config.keys.concat(["data"]))[0] ??
+    detail ??
+    document;
 
   // The list row may not carry the party; then look it up from the detail.
   const detailPartyId =
@@ -1383,6 +1399,8 @@ export function DocumentList({
         toast.success(`${proformaNo} converted to a tax invoice`);
         setConvertFrom(null);
       },
+      onError: (error: unknown) =>
+        reportSaveError(error, "Could not create the tax invoice."),
     });
   };
 
@@ -1593,21 +1611,101 @@ export function DocumentList({
     void exportToSpreadsheet(`${docType}_export`, headers, sorted);
   };
 
+  // The backend's reason when a save fails, shown in the open form.
+  const [submitError, setSubmitError] = useState<ApiErrorInfo | null>(null);
+  const reportSaveError = (error: unknown, fallback: string) => {
+    const info = describeApiError(error, fallback);
+    setSubmitError(info);
+    toast.error(info.message);
+  };
+
+  // Status picked in the table, shown until the list reloads with it.
+  const [statusOverrides, setStatusOverrides] = useState<
+    Record<string, string>
+  >({});
+  const [statusSaving, setStatusSaving] = useState<Set<string>>(new Set());
+  const rowStatus = (doc: any): string =>
+    statusOverrides[String(getDocId(doc))] ?? doc.status ?? "draft";
+
+  const handleStatusChange = async (doc: any, next: DocumentStatus) => {
+    const idStr = String(getDocId(doc));
+    const docNo = getDocNo(doc);
+    const previous = rowStatus(doc);
+    if (next === previous) return;
+    setStatusOverrides((m) => ({ ...m, [idStr]: next }));
+    setStatusSaving((s) => new Set(s).add(idStr));
+    const done = () =>
+      setStatusSaving((s) => {
+        const copy = new Set(s);
+        copy.delete(idStr);
+        return copy;
+      });
+    const revert = (error: unknown) => {
+      setStatusOverrides((m) => ({ ...m, [idStr]: previous }));
+      toast.error(
+        `Could not change ${docNo} to ${statusLabel(next)}: ${apiErrorText(error, "please try again.")}`,
+      );
+      done();
+    };
+    try {
+      // Send the whole document back with only the status changed, as the
+      // edit form does, so the update can't drop its lines or details.
+      const config = DOCUMENT_PRINT_CONFIG[docType];
+      const res = await apiClient.get<any>(config.endpoint(getDocId(doc)));
+      const detail = documentRecord(res, config.keys);
+      if (!detail || !canResendForStatus(detail)) {
+        throw new Error(
+          "The full document could not be loaded. Open it with Edit and change the status there.",
+        );
+      }
+      const body = statusUpdatePayload(docType, detail, next, {
+        userId: Number(session?.user?.id || 1),
+        companyId: Number(session?.company?.id || 1),
+      });
+      updateDoc(
+        { id: idStr, body },
+        {
+          onSuccess: () => {
+            toast.success(`${docNo} marked ${statusLabel(next)}`);
+            done();
+          },
+          onError: revert,
+        },
+      );
+    } catch (error) {
+      revert(error);
+    }
+  };
+
   const handleFormSubmit = (payload: any) => {
     if (activeDoc) {
       const id = getDocId(activeDoc).toString();
+      setSubmitError(null);
       updateDoc(
         { id, body: payload },
         {
           onSuccess: () => {
             setIsOpenForm(false);
             setActiveDoc(null);
+            toast.success(`${singular} ${getDocNo(activeDoc)} saved`);
           },
+          onError: (error: unknown) =>
+            reportSaveError(
+              error,
+              `Could not save this ${singular.toLowerCase()}.`,
+            ),
         },
       );
     } else {
+      setSubmitError(null);
       createDoc(payload, {
+        onError: (error: unknown) =>
+          reportSaveError(
+            error,
+            `Could not create this ${singular.toLowerCase()}.`,
+          ),
         onSuccess: () => {
+          toast.success(`${singular} created`);
           setIsOpenForm(false);
           setShowDrafts(false);
           if (activeDraft) {
@@ -2154,7 +2252,14 @@ export function DocumentList({
                   })
                 ) {
                   deleteDoc(idStr, {
-                    onSuccess: () => setPreviewDoc(null),
+                    onSuccess: () => {
+                      setPreviewDoc(null);
+                      toast.success(`${docNo} deleted`);
+                    },
+                    onError: (error: unknown) =>
+                      toast.error(
+                        `Could not delete ${docNo}: ${apiErrorText(error, "please try again.")}`,
+                      ),
                   });
                 }
               }}
@@ -2431,16 +2536,6 @@ export function DocumentList({
                     />
                   </th>
                   <th
-                    style={{
-                      padding: "0.625rem 0.75rem",
-                      fontWeight: 700,
-                      textAlign: "center",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Date of Payment
-                  </th>
-                  <th
                     onClick={() => handleSort("balance")}
                     style={{
                       padding: "0.625rem 0.75rem",
@@ -2482,7 +2577,7 @@ export function DocumentList({
                 {isLoading ? (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={11}
                       style={{
                         padding: "2rem",
                         textAlign: "center",
@@ -2495,7 +2590,7 @@ export function DocumentList({
                 ) : error ? (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={11}
                       style={{
                         padding: "2rem",
                         textAlign: "center",
@@ -2508,7 +2603,7 @@ export function DocumentList({
                 ) : paginatedDocs.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={11}
                       style={{
                         padding: "2rem",
                         textAlign: "center",
@@ -2529,7 +2624,7 @@ export function DocumentList({
                       <tr
                         key={idStr}
                         onClick={() => setPreviewDoc(doc)}
-                        className={`${statusRowClass(doc.status)}${isSelected ? " is-selected" : ""}`}
+                        className={`${statusRowClass(rowStatus(doc))}${isSelected ? " is-selected" : ""}`}
                         style={{
                           borderBottom: "1px solid var(--altrex-line)",
                           cursor: "pointer",
@@ -2592,13 +2687,17 @@ export function DocumentList({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          <StatusPill
-                            status={
-                              docType === "proforma" && isProformaConverted(doc)
-                                ? "converted"
-                                : doc.status || "draft"
-                            }
-                          />
+                          {docType === "proforma" &&
+                          isProformaConverted(doc) ? (
+                            <StatusPill status="converted" />
+                          ) : (
+                            <DocumentStatusSelect
+                              status={rowStatus(doc)}
+                              busy={statusSaving.has(idStr)}
+                              docNo={docNo}
+                              onChange={(next) => handleStatusChange(doc, next)}
+                            />
+                          )}
                         </td>
                         <td
                           style={{
@@ -2646,17 +2745,6 @@ export function DocumentList({
                           }}
                         >
                           {fmtCurrency(stats.amount)}
-                        </td>
-                        <td
-                          style={{
-                            padding: "0.625rem 0.75rem",
-                            textAlign: "center",
-                            color: "var(--altrex-muted)",
-                          }}
-                        >
-                          {doc.payment_date
-                            ? fmtTableDate(doc.payment_date)
-                            : "—"}
                         </td>
                         <td
                           style={{
@@ -2757,7 +2845,14 @@ export function DocumentList({
                                     destructive: true,
                                   })
                                 ) {
-                                  deleteDoc(idStr);
+                                  deleteDoc(idStr, {
+                                    onSuccess: () =>
+                                      toast.success(`${docNo} deleted`),
+                                    onError: (error: unknown) =>
+                                      toast.error(
+                                        `Could not delete ${docNo}: ${apiErrorText(error, "please try again.")}`,
+                                      ),
+                                  });
                                 }
                               }}
                               disabled={isDeleting}
@@ -2819,11 +2914,6 @@ export function DocumentList({
                     {fmtCurrency(pageAmountTotal)}
                   </td>
                   <td
-                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
-                  >
-                    —
-                  </td>
-                  <td
                     style={{
                       padding: "0.625rem 0.75rem",
                       textAlign: "right",
@@ -2866,11 +2956,6 @@ export function DocumentList({
                     }}
                   >
                     {fmtCurrency(grandAmountTotal)}
-                  </td>
-                  <td
-                    style={{ padding: "0.625rem 0.75rem", textAlign: "center" }}
-                  >
-                    —
                   </td>
                   <td
                     style={{
@@ -3055,6 +3140,7 @@ export function DocumentList({
           initialData={activeDoc}
           draftData={activeDraft?.data}
           onClose={() => {
+            setSubmitError(null);
             setIsOpenForm(false);
             setActiveDoc(null);
             setActiveDraft(null);
@@ -3063,6 +3149,8 @@ export function DocumentList({
           onSubmit={handleFormSubmit}
           onSaveDraft={handleSaveDraft}
           isSaving={isSaving}
+          submitError={submitError}
+          onDismissError={() => setSubmitError(null)}
         />
       )}
 

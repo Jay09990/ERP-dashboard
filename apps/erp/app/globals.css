@@ -2847,3 +2847,114 @@ input.altrex-input::-webkit-calendar-picker-indicator {
   border-radius: 2px;
   background: var(--altrex-surface);
 }
+
+/* Status pill that is also a dropdown (documents list). */
+.doc-status-select {
+  position: relative;
+  padding-right: 0.45rem;
+  cursor: pointer;
+}
+.doc-status-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0 1rem 0 0;
+  margin: 0;
+  cursor: pointer;
+  outline: none;
+}
+.doc-status-select select:disabled {
+  cursor: progress;
+}
+.doc-status-select select option {
+  color: var(--altrex-text);
+  background: var(--altrex-surface);
+  font-weight: 500;
+}
+.doc-status-select:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.doc-status-select:hover {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.doc-status-select-icon {
+  position: absolute;
+  right: 0.45rem;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.doc-status-select-icon.is-spinning {
+  animation: doc-status-spin 0.8s linear infinite;
+}
+@keyframes doc-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Why a document save failed, above the form's buttons. */
+.doc-save-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  flex-shrink: 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  margin: 0 1.25rem 0.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, #dc2626 45%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, #dc2626 10%, var(--altrex-surface));
+  color: var(--altrex-text);
+  font-size: 0.8438rem;
+}
+.doc-save-error > svg {
+  color: #dc2626;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+.doc-save-error-body {
+  flex: 1;
+  min-width: 0;
+}
+.doc-save-error-body strong {
+  display: block;
+  color: #dc2626;
+  margin-bottom: 0.15rem;
+}
+.doc-save-error-body p,
+.doc-save-error-body ul {
+  margin: 0;
+}
+.doc-save-error-body ul {
+  padding-left: 1.1rem;
+}
+.doc-save-error-body .doc-save-error-hint {
+  margin-top: 0.3rem;
+  color: var(--altrex-muted);
+  font-size: 0.78rem;
+}
+
+/* "Close without saving?" over the document form. */
+/* A small centred box (altrex-dialog-center), above the form. */
+.doc-close-confirm-backdrop {
+  z-index: 1200;
+  padding: 1rem;
+}
+.altrex-dialog.doc-close-confirm {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.35rem 1.1rem;
+}
+.doc-close-confirm .altrex-dialog-subtitle {
+  margin: 0.4rem 0 1.1rem;
+}
+.doc-close-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
