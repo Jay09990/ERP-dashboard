@@ -1,6 +1,12 @@
 ﻿"use client";
 
 import { fetchDocumentParty } from "@/features/documents/document-party";
+import {
+  PAGE_FORMATS,
+  pageEmsAcross,
+  pageFormatSpec,
+  usePageFormat,
+} from "@/features/documents/page-format";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
@@ -99,6 +105,8 @@ export function DocumentPreviewModal({
   );
 
   const config = DOCUMENT_PRINT_CONFIG[docType];
+  const [pageFormat, setPageFormat] = usePageFormat();
+  const pageSpec = pageFormatSpec(pageFormat);
   // Item masters, for each line's item name and default description.
   const { data: itemsData } = useItems();
   const itemById = useMemo(() => {
@@ -625,14 +633,14 @@ export function DocumentPreviewModal({
     ["Total Value (in words)", `INR ${words}`],
   ];
 
-  const partyBlock = (title: string, addr: any) => {
+  const partyBlock = (title: string, addr: any, className?: string) => {
     const attention =
       addr.attention_to ?? addr.contact_name ?? primaryContact?.name ?? "";
     const phone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
     const contactLine = [attention, phone].filter(Boolean).join(" ");
     return (
-      <div>
+      <div className={className}>
         <div className="sheet-party-title">{title}</div>
         <div className="sheet-party-name">{customerName}</div>
         {contactLine && <p>{contactLine}</p>}
@@ -656,343 +664,389 @@ export function DocumentPreviewModal({
   // The sheet sits in a size container and takes its base font size from the
   // container width; everything inside is in em, so a narrow pane shows the
   // whole page scaled down, like the PDF, instead of squeezing or clipping it.
+  // The font is the paper width over the ems the printed page holds across
+  // (plus this card's padding), so lines wrap as they will on paper.
   const renderPaperCard = () => (
     <div
       style={{
         width: "100%",
-        maxWidth: "52rem",
-        containerType: "inline-size",
+        maxWidth: `${pageSpec.previewMaxRem}rem`,
         alignSelf: "flex-start",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.75rem",
       }}
     >
       <div
-        className="doc-sheet"
-        style={{
-          position: "relative",
-          fontSize: "clamp(5px, calc(100cqi / 72), 11px)",
-          padding: "2.3em",
-          borderRadius: "0.25rem",
-          boxShadow: "0 0.6rem 1.9rem rgba(0, 0, 0, 0.2)",
-          overflow: "hidden",
-        }}
+        className="doc-format-picker"
+        role="radiogroup"
+        aria-label="Paper format"
       >
-        <style>{DOCUMENT_SHEET_FONTS + DOCUMENT_SHEET_CSS}</style>
-        {ribbon && (
-          <div
-            style={{
-              position: "absolute",
-              top: "0.9em",
-              left: "-3.4em",
-              padding: "0.25em 3.2em",
-              background: "#10b981",
-              color: "#ffffff",
-              fontSize: "0.8em",
-              fontWeight: 700,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              transform: "rotate(-45deg)",
-              boxShadow: "0 0.125rem 0.25rem rgba(0,0,0,0.2)",
-            }}
+        {PAGE_FORMATS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={pageFormat === f.id}
+            className={pageFormat === f.id ? "is-on" : undefined}
+            onClick={() => setPageFormat(f.id)}
           >
-            {ribbon}
-          </div>
-        )}
-
-        <header className="sheet-header">
-          <div>
-            {safeLogo && <img className="sheet-logo" src={safeLogo} alt="" />}
-            <div className="sheet-company">{company.company_name ?? ""}</div>
-            {companyAddressText() && <p>{companyAddressText()}</p>}
-            {company.phone && (
-              <p>+91{String(company.phone).replace(/^(\+91|91)/, "")}</p>
-            )}
-            {company.email && <p>{company.email}</p>}
-            {(company.gst_no || company.website) && (
-              <p>
-                {company.gst_no && (
-                  <>
-                    <b>GSTIN:</b> {company.gst_no}{" "}
-                  </>
-                )}
-                {company.website && (
-                  <>
-                    <b>Website:</b> {company.website}
-                  </>
-                )}
-              </p>
-            )}
-            {company.contact_name && (
-              <p>
-                <b>Contact Name:</b> {company.contact_name}
-              </p>
-            )}
-          </div>
-
-          <div>
-            {(docType === "sales_invoice" ||
-              docType === "purchase_invoice") && (
-              <div className="sheet-copy">Original Copy</div>
-            )}
-            <div className="sheet-title">
-              <span>
-                {docType === "sales_invoice" || docType === "proforma"
-                  ? documentMode === "proforma"
-                    ? "PROFORMA"
-                    : "TAX INVOICE"
-                  : config.label}
-              </span>
-              <span>{docRefNo}</span>
+            <span
+              className="doc-format-shape"
+              style={{ aspectRatio: f.aspect }}
+              aria-hidden="true"
+            />
+            {f.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ width: "100%", containerType: "inline-size" }}>
+        <div
+          className={`doc-sheet fmt-${pageFormat}`}
+          style={{
+            position: "relative",
+            fontSize: `clamp(5px, calc(100cqi / ${pageEmsAcross(pageFormat) + 4.6}), 11px)`,
+            aspectRatio: pageSpec.aspect,
+            padding: "2.3em",
+            borderRadius: "0.25rem",
+            boxShadow: "0 0.6rem 1.9rem rgba(0, 0, 0, 0.2)",
+            overflow: "hidden",
+          }}
+        >
+          <style>{DOCUMENT_SHEET_FONTS + DOCUMENT_SHEET_CSS}</style>
+          {ribbon && (
+            <div
+              style={{
+                position: "absolute",
+                top: "0.9em",
+                left: "-3.4em",
+                padding: "0.25em 3.2em",
+                background: "#10b981",
+                color: "#ffffff",
+                fontSize: "0.8em",
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                transform: "rotate(-45deg)",
+                boxShadow: "0 0.125rem 0.25rem rgba(0,0,0,0.2)",
+              }}
+            >
+              {ribbon}
             </div>
-            {!isDeliveryChallan && (
-              <div className="sheet-amount">
-                <span>
-                  {isCreditNote ? "Credits Available:" : "Amount Due:"}
-                </span>
-                <span>INR {money(total)}</span>
-              </div>
-            )}
-            <div className="sheet-meta">
-              {metaRows.map(([label, value]) => (
-                <Fragment key={label}>
-                  <span>{label}</span>
-                  <span>{value}</span>
-                </Fragment>
-              ))}
-            </div>
-          </div>
-        </header>
-
-        <div className="sheet-parties">
-          {partyBlock(
-            docType === "quotation"
-              ? "Quote To"
-              : isVendorDoc
-                ? "Vendor"
-                : "Bill To",
-            billingAddress,
           )}
-          {partyBlock("Ship To", shippingAddress)}
-        </div>
 
-        <table className="sheet-lines">
-          <thead>
-            <tr>
-              <th className="center" style={{ width: "5%" }}>
-                S.No
-              </th>
-              <th className="left">
-                Item
-                <br />
-                Description
-              </th>
-              <th className="center" style={{ width: "9%" }}>
-                HSN/SAC
-              </th>
-              <th style={{ width: "8%" }}>
-                Qty<small>UoM</small>
-              </th>
-              {!isDeliveryChallan && (
-                <>
-                  <th style={{ width: "10%" }}>
-                    Price<small>(INR)</small>
-                  </th>
-                  {hasDiscountInItems && (
-                    <th style={{ width: "9%" }}>
-                      Discount<small>(INR)</small>
-                    </th>
-                  )}
-                  <th style={{ width: "12%" }}>
-                    Taxable Value<small>(INR)</small>
-                  </th>
-                  {taxCols.map((column) => (
-                    <th key={column} style={{ width: taxColWidth }}>
-                      {TAX_COLUMN_LABEL[column]}
-                      <small>(INR)</small>
-                    </th>
-                  ))}
-                  <th style={{ width: amountWidth }}>
-                    Amount<small>(INR)</small>
-                  </th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr className="line">
-                <td
-                  colSpan={columnCount}
-                  className="empty"
-                  role="status"
-                  aria-live="polite"
-                  aria-busy="true"
-                >
-                  <span className="altrex-spinner" aria-hidden="true" /> Loading
-                  document preview details...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr className="line">
-                <td colSpan={columnCount} className="empty">
-                  No items in document.
-                </td>
-              </tr>
-            ) : (
-              items.map((item: any, idx: number) => {
-                const f = lineFigures(item, idx);
-                // The item's name, with the line's description (else the
-                // item's own) underneath.
-                const master = itemById.get(String(item.item_id));
-                const text = lineText(item, master?.item_name ?? null);
-                const title = text.title;
-                const masterNote = String(
-                  master?.item_description ?? "",
-                ).trim();
-                const note =
-                  text.note ??
-                  (masterNote && masterNote !== title ? masterNote : "");
-                return (
-                  <tr key={idx} className="line">
-                    <td className="sno">{idx + 1}</td>
-                    <td>
-                      <div className="item-name">{title}</div>
-                      {note && <div className="item-desc">{note}</div>}
-                    </td>
-                    <td className="num">
-                      <b>{item.hsn_code ?? ""}</b>
-                    </td>
-                    <td className="num">
-                      <b>{qtyText(f.quantity)}</b>
-                      <div className="sub strong">{f.uom}</div>
-                    </td>
-                    {!isDeliveryChallan && (
+          <div className="sheet-top">
+            <header className="sheet-header">
+              <div>
+                {safeLogo && (
+                  <img className="sheet-logo" src={safeLogo} alt="" />
+                )}
+                <div className="sheet-company">
+                  {company.company_name ?? ""}
+                </div>
+                {companyAddressText() && <p>{companyAddressText()}</p>}
+                {company.phone && (
+                  <p>+91{String(company.phone).replace(/^(\+91|91)/, "")}</p>
+                )}
+                {company.email && <p>{company.email}</p>}
+                {(company.gst_no || company.website) && (
+                  <p>
+                    {company.gst_no && (
                       <>
-                        <td className="num">
-                          <b>{money(f.rate)}</b>
-                        </td>
-                        {hasDiscountInItems && (
-                          <td className="num">
-                            <b>{money(f.discAmt)}</b>
-                            {f.pctDiscount > 0 && (
-                              <div className="sub">
-                                {pctText(f.pctDiscount)}%
-                              </div>
-                            )}
-                          </td>
-                        )}
-                        <td className="num">
-                          <b>{money(f.taxable)}</b>
-                        </td>
-                        {taxCols.map((column) => {
-                          const cell = f.lineTax[column];
-                          return (
-                            <td key={column} className="num">
-                              <b>{money(cell?.amount ?? 0)}</b>
-                              {cell && (
-                                <div className="sub">{pctText(cell.pct)}%</div>
-                              )}
-                            </td>
-                          );
-                        })}
-                        <td className="num">
-                          <b>{money(f.lineTotal)}</b>
-                        </td>
+                        <b>GSTIN:</b> {company.gst_no}{" "}
                       </>
                     )}
-                  </tr>
-                );
-              })
-            )}
-            {!isDeliveryChallan && (
-              <>
-                <tr>
-                  <td className="total-gap" colSpan={2} />
-                  <td
-                    className="total-label"
-                    colSpan={hasDiscountInItems ? 4 : 3}
-                  >
-                    Total {rateLabel}
-                  </td>
-                  <td className="total-value">{money(taxableTotal)}</td>
-                  {taxCols.map((column) => (
-                    <td key={column} className="total-value">
-                      {money(colTotals[column])}
-                    </td>
-                  ))}
-                  <td className="total-value">{money(total)}</td>
-                </tr>
-                <tr>
-                  <td className="bank" colSpan={2}>
-                    <div>
-                      <b>Bank Name:</b>{" "}
-                      <span>
-                        {bank.bank_name ??
-                          company.bank_name ??
-                          company.bank ??
-                          ""}
-                      </span>
-                    </div>
-                    <div>
-                      <b>Account Number:</b>{" "}
-                      <span>
-                        {company.account_no ?? company.account_number ?? ""}
-                      </span>
-                    </div>
-                    <div>
-                      <b>Branch Name:</b>{" "}
-                      <span>{company.branch_name ?? company.branch ?? ""}</span>
-                    </div>
-                    <div>
-                      <b>IFSC Code:</b>{" "}
-                      <span>{company.ifsc_code ?? bank.ifsc_code ?? ""}</span>
-                    </div>
-                  </td>
-                  <td className="summary" colSpan={columnCount - 2}>
-                    <div className="sum">
-                      {summaryRows.map(([label, value]) => (
-                        <Fragment key={label}>
-                          <span>{label}</span>
-                          <span>{value}</span>
-                        </Fragment>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              </>
-            )}
-          </tbody>
-        </table>
-
-        <div className="sheet-bottom">
-          {isCreditNote ? (
-            <div className="sigs">
-              <div className="sig">
-                <div className="sig-line">Provider Signature</div>
-              </div>
-              <div className="sig">
-                <div className="sig-line">Receiver Signature</div>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="terms">
-                <div className="terms-title">Terms &amp; Conditions</div>
-                {hasTerms ? (
-                  terms.map((term: string, i: number) => (
-                    <p key={i}>
-                      {i + 1}. {term.replace(/^\d+[.)]\s*/, "")}
-                    </p>
-                  ))
-                ) : (
-                  <p>Payment within 7 Days.</p>
+                    {company.website && (
+                      <>
+                        <b>Website:</b> {company.website}
+                      </>
+                    )}
+                  </p>
+                )}
+                {company.contact_name && (
+                  <p>
+                    <b>Contact Name:</b> {company.contact_name}
+                  </p>
                 )}
               </div>
-              <div className="sig">
-                {signature && <img src={signature} alt="" />}
-                <div className="sig-line">Provider Signature</div>
+
+              <div>
+                {(docType === "sales_invoice" ||
+                  docType === "purchase_invoice") && (
+                  <div className="sheet-copy">Original Copy</div>
+                )}
+                <div className="sheet-title">
+                  <span>
+                    {docType === "sales_invoice" || docType === "proforma"
+                      ? documentMode === "proforma"
+                        ? "PROFORMA"
+                        : "TAX INVOICE"
+                      : config.label}
+                  </span>
+                  <span>{docRefNo}</span>
+                </div>
+                {!isDeliveryChallan && (
+                  <div className="sheet-amount">
+                    <span>
+                      {isCreditNote ? "Credits Available:" : "Amount Due:"}
+                    </span>
+                    <span>INR {money(total)}</span>
+                  </div>
+                )}
+                <div className="sheet-meta">
+                  {metaRows.map(([label, value]) => (
+                    <Fragment key={label}>
+                      <span>{label}</span>
+                      <span>{value}</span>
+                    </Fragment>
+                  ))}
+                </div>
               </div>
-            </>
-          )}
+            </header>
+
+            <div className="sheet-parties">
+              {partyBlock(
+                docType === "quotation"
+                  ? "Quote To"
+                  : isVendorDoc
+                    ? "Vendor"
+                    : "Bill To",
+                billingAddress,
+              )}
+              {partyBlock(
+                "Ship To",
+                shippingAddress,
+                shippingAddress === billingAddress
+                  ? "sheet-ship same-as-billing"
+                  : "sheet-ship",
+              )}
+            </div>
+          </div>
+
+          <table className="sheet-lines">
+            <thead>
+              <tr>
+                <th className="center" style={{ width: "5%" }}>
+                  S.No
+                </th>
+                <th className="left">
+                  Item
+                  <br />
+                  Description
+                </th>
+                <th className="center" style={{ width: "9%" }}>
+                  HSN/SAC
+                </th>
+                <th style={{ width: "8%" }}>
+                  Qty<small>UoM</small>
+                </th>
+                {!isDeliveryChallan && (
+                  <>
+                    <th style={{ width: "10%" }}>
+                      Price<small>(INR)</small>
+                    </th>
+                    {hasDiscountInItems && (
+                      <th style={{ width: "9%" }}>
+                        Discount<small>(INR)</small>
+                      </th>
+                    )}
+                    <th style={{ width: "12%" }}>
+                      Taxable Value<small>(INR)</small>
+                    </th>
+                    {taxCols.map((column) => (
+                      <th key={column} style={{ width: taxColWidth }}>
+                        {TAX_COLUMN_LABEL[column]}
+                        <small>(INR)</small>
+                      </th>
+                    ))}
+                    <th style={{ width: amountWidth }}>
+                      Amount<small>(INR)</small>
+                    </th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr className="line">
+                  <td
+                    colSpan={columnCount}
+                    className="empty"
+                    role="status"
+                    aria-live="polite"
+                    aria-busy="true"
+                  >
+                    <span className="altrex-spinner" aria-hidden="true" />{" "}
+                    Loading document preview details...
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr className="line">
+                  <td colSpan={columnCount} className="empty">
+                    No items in document.
+                  </td>
+                </tr>
+              ) : (
+                items.map((item: any, idx: number) => {
+                  const f = lineFigures(item, idx);
+                  // The item's name, with the line's description (else the
+                  // item's own) underneath.
+                  const master = itemById.get(String(item.item_id));
+                  const text = lineText(item, master?.item_name ?? null);
+                  const title = text.title;
+                  const masterNote = String(
+                    master?.item_description ?? "",
+                  ).trim();
+                  const note =
+                    text.note ??
+                    (masterNote && masterNote !== title ? masterNote : "");
+                  return (
+                    <tr key={idx} className="line">
+                      <td className="sno">{idx + 1}</td>
+                      <td>
+                        <div className="item-name">{title}</div>
+                        {note && <div className="item-desc">{note}</div>}
+                      </td>
+                      <td className="num">
+                        <b>{item.hsn_code ?? ""}</b>
+                      </td>
+                      <td className="num">
+                        <b>{qtyText(f.quantity)}</b>
+                        <div className="sub strong">{f.uom}</div>
+                      </td>
+                      {!isDeliveryChallan && (
+                        <>
+                          <td className="num">
+                            <b>{money(f.rate)}</b>
+                          </td>
+                          {hasDiscountInItems && (
+                            <td className="num">
+                              <b>{money(f.discAmt)}</b>
+                              {f.pctDiscount > 0 && (
+                                <div className="sub">
+                                  {pctText(f.pctDiscount)}%
+                                </div>
+                              )}
+                            </td>
+                          )}
+                          <td className="num">
+                            <b>{money(f.taxable)}</b>
+                          </td>
+                          {taxCols.map((column) => {
+                            const cell = f.lineTax[column];
+                            return (
+                              <td key={column} className="num">
+                                <b>{money(cell?.amount ?? 0)}</b>
+                                {cell && (
+                                  <div className="sub">
+                                    {pctText(cell.pct)}%
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="num">
+                            <b>{money(f.lineTotal)}</b>
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+              {!isDeliveryChallan && (
+                <>
+                  <tr>
+                    <td className="total-gap" colSpan={2} />
+                    <td
+                      className="total-label"
+                      colSpan={hasDiscountInItems ? 4 : 3}
+                    >
+                      Total {rateLabel}
+                    </td>
+                    <td className="total-value">{money(taxableTotal)}</td>
+                    {taxCols.map((column) => (
+                      <td key={column} className="total-value">
+                        {money(colTotals[column])}
+                      </td>
+                    ))}
+                    <td className="total-value">{money(total)}</td>
+                  </tr>
+                  <tr>
+                    <td className="bank" colSpan={2}>
+                      <div>
+                        <b>Bank Name:</b>{" "}
+                        <span>
+                          {bank.bank_name ??
+                            company.bank_name ??
+                            company.bank ??
+                            ""}
+                        </span>
+                      </div>
+                      <div>
+                        <b>Account Number:</b>{" "}
+                        <span>
+                          {company.account_no ?? company.account_number ?? ""}
+                        </span>
+                      </div>
+                      <div>
+                        <b>Branch Name:</b>{" "}
+                        <span>
+                          {company.branch_name ?? company.branch ?? ""}
+                        </span>
+                      </div>
+                      <div>
+                        <b>IFSC Code:</b>{" "}
+                        <span>{company.ifsc_code ?? bank.ifsc_code ?? ""}</span>
+                      </div>
+                    </td>
+                    <td className="summary" colSpan={columnCount - 2}>
+                      <div className="sum">
+                        {summaryRows.map(([label, value]) => (
+                          <Fragment key={label}>
+                            <span>{label}</span>
+                            <span>{value}</span>
+                          </Fragment>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                </>
+              )}
+            </tbody>
+          </table>
+
+          <div className="sheet-bottom">
+            {isCreditNote ? (
+              <div className="sigs">
+                <div className="sig">
+                  <div className="sig-line">Provider Signature</div>
+                </div>
+                <div className="sig">
+                  <div className="sig-line">Receiver Signature</div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="terms">
+                  <div className="terms-title">Terms &amp; Conditions</div>
+                  {hasTerms ? (
+                    terms.map((term: string, i: number) => (
+                      <p key={i}>
+                        {i + 1}. {term.replace(/^\d+[.)]\s*/, "")}
+                      </p>
+                    ))
+                  ) : (
+                    <p>Payment within 7 Days.</p>
+                  )}
+                </div>
+                <div className="sig">
+                  {signature && <img src={signature} alt="" />}
+                  <div className="sig-line">Provider Signature</div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -1106,7 +1160,7 @@ export function DocumentPreviewModal({
               type="button"
               onClick={() => {
                 const printEvt = new CustomEvent("altrex-print-doc", {
-                  detail: { document: detail, docType },
+                  detail: { document: detail, docType, format: pageFormat },
                 });
                 window.dispatchEvent(printEvt);
               }}
@@ -1130,7 +1184,7 @@ export function DocumentPreviewModal({
               type="button"
               onClick={() => {
                 const printEvt = new CustomEvent("altrex-print-doc", {
-                  detail: { document: detail, docType },
+                  detail: { document: detail, docType, format: pageFormat },
                 });
                 window.dispatchEvent(printEvt);
               }}
@@ -1300,7 +1354,7 @@ export function DocumentPreviewModal({
             type="button"
             onClick={() => {
               const printEvt = new CustomEvent("altrex-print-doc", {
-                detail: { document: detail, docType },
+                detail: { document: detail, docType, format: pageFormat },
               });
               window.dispatchEvent(printEvt);
             }}
@@ -1325,7 +1379,7 @@ export function DocumentPreviewModal({
             type="button"
             onClick={() => {
               const printEvt = new CustomEvent("altrex-print-doc", {
-                detail: { document: detail, docType },
+                detail: { document: detail, docType, format: pageFormat },
               });
               window.dispatchEvent(printEvt);
             }}

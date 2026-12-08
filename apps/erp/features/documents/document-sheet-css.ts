@@ -37,7 +37,12 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet b { font-weight: 600; }
 .doc-sheet p { margin: 0; }
 
-.doc-sheet .sheet-header { display: grid; grid-template-columns: 1fr 50%; gap: 1.1em; align-items: start; }
+/* Company, title block and parties share one grid; each paper format
+   arranges it (fmt-a4-portrait, fmt-a4-landscape, fmt-a5). */
+.doc-sheet .sheet-top { display: grid; grid-template-columns: 1fr 50%; column-gap: 1.1em; align-items: start; grid-template-areas: "company title" "parties parties"; }
+.doc-sheet .sheet-header { display: contents; }
+.doc-sheet .sheet-header > :first-child { grid-area: company; }
+.doc-sheet .sheet-header > :last-child { grid-area: title; }
 .doc-sheet .sheet-logo { display: block; max-height: 4.75em; max-width: 20em; object-fit: contain; margin-bottom: 0.9em; }
 .doc-sheet .sheet-company { color: var(--sheet-heading); font-size: 1.273em; font-weight: 600; margin-bottom: 0.15em; }
 .doc-sheet .sheet-title { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; color: var(--sheet-heading); font-size: 1.818em; font-weight: 600; line-height: 1.2; margin-bottom: 0.2em; }
@@ -46,7 +51,20 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sheet-meta { display: grid; grid-template-columns: 41% 59%; row-gap: 0.1em; }
 .doc-sheet .sheet-meta span { text-align: right; }
 
-.doc-sheet .sheet-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2em; margin: 1.45em 0 0.55em; }
+.doc-sheet .sheet-parties { grid-area: parties; display: grid; grid-template-columns: 1fr 1fr; gap: 2.2em; margin: 1.45em 0 0.55em; }
+
+/* A4 landscape: company | Bill To over Ship To | title, in one band. */
+.doc-sheet.fmt-a4-landscape .sheet-top { grid-template-columns: 1.15fr 1.15fr 1fr; column-gap: 2.2em; grid-template-areas: "company parties title"; margin-bottom: 0.9em; }
+.doc-sheet.fmt-a4-landscape .sheet-parties { grid-template-columns: 1fr; gap: 1.1em; margin: 0; }
+/* A5: the same band, narrower; Ship To only when it differs from Bill To. */
+.doc-sheet.fmt-a5 .sheet-top { grid-template-columns: 1fr 1fr 1fr; column-gap: 1.6em; grid-template-areas: "company parties title"; margin-bottom: 0.9em; }
+.doc-sheet.fmt-a5 .sheet-parties { grid-template-columns: 1fr; gap: 0.9em; margin: 0; }
+.doc-sheet.fmt-a5 .sheet-ship.same-as-billing { display: none; }
+.doc-sheet.fmt-a5 .sheet-logo { max-width: 100%; }
+/* In the band, the parties start level with the company name (below the logo). */
+.doc-sheet.fmt-a4-landscape .sheet-top:has(.sheet-logo) .sheet-parties,
+.doc-sheet.fmt-a5 .sheet-top:has(.sheet-logo) .sheet-parties { padding-top: 5.65em; }
+.doc-sheet.fmt-a5 .sheet-title { font-size: 1.5em; }
 .doc-sheet .sheet-party-title { font-weight: 600; }
 .doc-sheet .sheet-party-name { color: var(--sheet-heading); font-size: 1.182em; font-weight: 600; margin-bottom: 0.1em; }
 
