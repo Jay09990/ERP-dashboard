@@ -14,7 +14,7 @@ import { useItems } from "@/features/items/api";
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
-import { Edit, FileText, Printer, Trash2, X } from "lucide-react";
+import { Edit, Eye, FileText, Printer, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import {
@@ -97,6 +97,11 @@ export function DocumentPreviewModal({
   const [stateRows, setStateRows] = useState<any[]>([]);
   const [countryRows, setCountryRows] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The list's side pane shows the paper only; Preview opens the full-screen
+  // view, where the paper format is chosen.
+  const [fullView, setFullView] = useState(false);
+  const showDialog = !inline || fullView;
+  const closeDialog = inline ? () => setFullView(false) : onClose;
   const [documentMode, setDocumentMode] = useState<"proforma" | "tax_invoice">(
     docType === "sales_invoice" ? "tax_invoice" : "proforma",
   );
@@ -118,17 +123,17 @@ export function DocumentPreviewModal({
   }, [itemsData]);
 
   useEffect(() => {
-    if (inline) return;
+    if (!showDialog) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        closeDialog();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [inline, onClose]);
+  }, [showDialog, closeDialog]);
 
   useEffect(() => {
     let isMounted = true;
@@ -666,17 +671,9 @@ export function DocumentPreviewModal({
   // whole page scaled down, like the PDF, instead of squeezing or clipping it.
   // The font is the paper width over the ems the printed page holds across
   // (plus this card's padding), so lines wrap as they will on paper.
-  const renderPaperCard = () => (
-    <div
-      style={{
-        width: "100%",
-        maxWidth: `${pageSpec.previewMaxRem}rem`,
-        alignSelf: "flex-start",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.75rem",
-      }}
-    >
+  const renderFormatPanel = () => (
+    <aside className="doc-format-panel" aria-label="Design template">
+      <h2>Design template</h2>
       <div
         className="doc-format-picker"
         role="radiogroup"
@@ -691,15 +688,34 @@ export function DocumentPreviewModal({
             className={pageFormat === f.id ? "is-on" : undefined}
             onClick={() => setPageFormat(f.id)}
           >
-            <span
-              className="doc-format-shape"
-              style={{ aspectRatio: f.aspect }}
-              aria-hidden="true"
-            />
+            <span className="doc-format-thumb" aria-hidden="true">
+              <span
+                className="doc-format-shape"
+                style={{
+                  aspectRatio: f.aspect,
+                  // A5 has A4's proportions; draw it smaller so the tiles differ.
+                  height: f.id === "a5" ? "71%" : undefined,
+                }}
+              />
+            </span>
             {f.label}
           </button>
         ))}
       </div>
+    </aside>
+  );
+
+  const renderPaperCard = () => (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: `${pageSpec.previewMaxRem}rem`,
+        alignSelf: "flex-start",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.75rem",
+      }}
+    >
       <div style={{ width: "100%", containerType: "inline-size" }}>
         <div
           className={`doc-sheet fmt-${pageFormat}`}
@@ -1052,215 +1068,215 @@ export function DocumentPreviewModal({
     </div>
   );
 
-  if (inline) {
-    return (
+  const inlinePane = (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        minHeight: "750px",
+        background: "var(--altrex-canvas)",
+        borderRadius: "8px",
+        border: "1px solid var(--altrex-border)",
+        overflow: "hidden",
+      }}
+    >
+      {/* SleekBill Top Action Header Bar */}
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
-          width: "100%",
-          height: "100%",
-          minHeight: "750px",
-          background: "var(--altrex-canvas)",
-          borderRadius: "8px",
-          border: "1px solid var(--altrex-border)",
-          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "space-between",
+          background: "var(--altrex-surface)",
+          padding: "10px 20px",
+          borderBottom: "1px solid var(--altrex-border)",
         }}
       >
-        {/* SleekBill Top Action Header Bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            background: "var(--altrex-surface)",
-            padding: "10px 20px",
-            borderBottom: "1px solid var(--altrex-border)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            {(docType === "sales_invoice" || docType === "proforma") && (
-              <div
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {(docType === "sales_invoice" || docType === "proforma") && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                marginRight: "6px",
+              }}
+            >
+              <span
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  marginRight: "6px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: "var(--altrex-muted)",
                 }}
               >
-                <span
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    color: "var(--altrex-muted)",
-                  }}
-                >
-                  Convert:
-                </span>
-                <select
-                  value={documentMode}
-                  onChange={(e) => {
-                    const val = e.target.value as "proforma" | "tax_invoice";
-                    setDocumentMode(val);
-                    setIsConverted(val === "tax_invoice");
-                  }}
-                  style={{
-                    backgroundColor: "var(--altrex-surface)",
-                    color: "var(--altrex-text)",
-                    fontWeight: 700,
-                    fontSize: "13px",
-                    padding: "5px 10px",
-                    borderRadius: "5px",
-                    border: "1px solid var(--altrex-border)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <option value="proforma">PROFORMA</option>
-                  <option value="tax_invoice">TAX INVOICE</option>
-                </select>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={onEdit}
-              style={{
-                backgroundColor: "#f59e0b",
-                color: "#ffffff",
-                fontWeight: 600,
-                fontSize: "13.5px",
-                padding: "6px 14px",
-                borderRadius: "5px",
-                border: "none",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-              }}
-            >
-              <Edit size={14} /> Edit
-            </button>
-            <button
-              type="button"
-              disabled
-              style={{
-                backgroundColor: "var(--altrex-raised)",
-                color: "var(--altrex-muted)",
-                fontWeight: 500,
-                fontSize: "13.5px",
-                padding: "6px 14px",
-                borderRadius: "5px",
-                border: "1px solid var(--altrex-border)",
-                cursor: "default",
-                opacity: 0.7,
-              }}
-            >
-              Preview
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const printEvt = new CustomEvent("altrex-print-doc", {
-                  detail: { document: detail, docType, format: pageFormat },
-                });
-                window.dispatchEvent(printEvt);
-              }}
-              style={{
-                backgroundColor: "var(--altrex-surface)",
-                color: "var(--altrex-text)",
-                fontWeight: 500,
-                fontSize: "13.5px",
-                padding: "6px 14px",
-                borderRadius: "5px",
-                border: "1px solid var(--altrex-border)",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-              }}
-            >
-              <FileText size={14} /> PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const printEvt = new CustomEvent("altrex-print-doc", {
-                  detail: { document: detail, docType, format: pageFormat },
-                });
-                window.dispatchEvent(printEvt);
-              }}
-              style={{
-                backgroundColor: "var(--altrex-surface)",
-                color: "var(--altrex-text)",
-                fontWeight: 500,
-                fontSize: "13.5px",
-                padding: "6px 14px",
-                borderRadius: "5px",
-                border: "1px solid var(--altrex-border)",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-              }}
-            >
-              <Printer size={14} /> Print
-            </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              style={{
-                backgroundColor: "rgba(220, 38, 38, 0.08)",
-                color: "#dc2626",
-                fontWeight: 500,
-                fontSize: "13.5px",
-                padding: "6px 12px",
-                borderRadius: "5px",
-                border: "1px solid rgba(220, 38, 38, 0.2)",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-              }}
-            >
-              <Trash2 size={14} /> Delete
-            </button>
-          </div>
-
+                Convert:
+              </span>
+              <select
+                value={documentMode}
+                onChange={(e) => {
+                  const val = e.target.value as "proforma" | "tax_invoice";
+                  setDocumentMode(val);
+                  setIsConverted(val === "tax_invoice");
+                }}
+                style={{
+                  backgroundColor: "var(--altrex-surface)",
+                  color: "var(--altrex-text)",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  padding: "5px 10px",
+                  borderRadius: "5px",
+                  border: "1px solid var(--altrex-border)",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="proforma">PROFORMA</option>
+                <option value="tax_invoice">TAX INVOICE</option>
+              </select>
+            </div>
+          )}
           <button
             type="button"
-            onClick={onClose}
-            title="Close preview"
-            aria-label="Close preview"
+            onClick={onEdit}
             style={{
-              background: "transparent",
+              backgroundColor: "#f59e0b",
+              color: "#ffffff",
+              fontWeight: 600,
+              fontSize: "13.5px",
+              padding: "6px 14px",
+              borderRadius: "5px",
               border: "none",
-              color: "var(--altrex-muted)",
               cursor: "pointer",
-              padding: "4px 8px",
-              borderRadius: "4px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
             }}
           >
-            <X size={22} />
+            <Edit size={14} /> Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => setFullView(true)}
+            style={{
+              backgroundColor: "var(--altrex-surface)",
+              color: "var(--altrex-text)",
+              fontWeight: 500,
+              fontSize: "13.5px",
+              padding: "6px 14px",
+              borderRadius: "5px",
+              border: "1px solid var(--altrex-border)",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            <Eye size={14} /> Preview
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const printEvt = new CustomEvent("altrex-print-doc", {
+                detail: { document: detail, docType, format: pageFormat },
+              });
+              window.dispatchEvent(printEvt);
+            }}
+            style={{
+              backgroundColor: "var(--altrex-surface)",
+              color: "var(--altrex-text)",
+              fontWeight: 500,
+              fontSize: "13.5px",
+              padding: "6px 14px",
+              borderRadius: "5px",
+              border: "1px solid var(--altrex-border)",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            <FileText size={14} /> PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const printEvt = new CustomEvent("altrex-print-doc", {
+                detail: { document: detail, docType, format: pageFormat },
+              });
+              window.dispatchEvent(printEvt);
+            }}
+            style={{
+              backgroundColor: "var(--altrex-surface)",
+              color: "var(--altrex-text)",
+              fontWeight: 500,
+              fontSize: "13.5px",
+              padding: "6px 14px",
+              borderRadius: "5px",
+              border: "1px solid var(--altrex-border)",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            <Printer size={14} /> Print
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            style={{
+              backgroundColor: "rgba(220, 38, 38, 0.08)",
+              color: "#dc2626",
+              fontWeight: 500,
+              fontSize: "13.5px",
+              padding: "6px 12px",
+              borderRadius: "5px",
+              border: "1px solid rgba(220, 38, 38, 0.2)",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            <Trash2 size={14} /> Delete
           </button>
         </div>
 
-        {/* Paper Container */}
-        <div
+        <button
+          type="button"
+          onClick={onClose}
+          title="Close preview"
+          aria-label="Close preview"
           style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "24px 16px",
-            display: "flex",
-            justifyContent: "center",
-            background: "var(--altrex-canvas)",
+            background: "transparent",
+            border: "none",
+            color: "var(--altrex-muted)",
+            cursor: "pointer",
+            padding: "4px 8px",
+            borderRadius: "4px",
           }}
         >
-          {renderPaperCard()}
-        </div>
+          <X size={22} />
+        </button>
       </div>
-    );
-  }
 
-  return (
+      {/* Paper Container */}
+      <div
+        style={{
+          flex: 1,
+          overflowY: "auto",
+          padding: "24px 16px",
+          display: "flex",
+          justifyContent: "center",
+          background: "var(--altrex-canvas)",
+        }}
+      >
+        {renderPaperCard()}
+      </div>
+    </div>
+  );
+
+  const dialog = (
     <div
       role="dialog"
       aria-modal="true"
@@ -1332,7 +1348,10 @@ export function DocumentPreviewModal({
           )}
           <button
             type="button"
-            onClick={onEdit}
+            onClick={() => {
+              if (inline) setFullView(false);
+              onEdit();
+            }}
             style={{
               backgroundColor: "#f59e0b",
               color: "#ffffff",
@@ -1423,7 +1442,7 @@ export function DocumentPreviewModal({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={closeDialog}
           aria-label="Close preview"
           style={{
             background: "transparent",
@@ -1438,19 +1457,31 @@ export function DocumentPreviewModal({
         </button>
       </div>
 
-      {/* Main Preview Canvas displaying A4 Paper Document */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "32px 16px",
-          display: "flex",
-          justifyContent: "center",
-          background: "var(--altrex-canvas)",
-        }}
-      >
-        {renderPaperCard()}
+      {/* Format choices on the left, the paper on the right */}
+      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        {renderFormatPanel()}
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            overflowY: "auto",
+            padding: "32px 24px",
+            display: "flex",
+            justifyContent: "center",
+            background: "var(--altrex-canvas)",
+          }}
+        >
+          {renderPaperCard()}
+        </div>
       </div>
     </div>
+  );
+
+  if (!inline) return dialog;
+  return (
+    <>
+      {inlinePane}
+      {fullView && dialog}
+    </>
   );
 }
