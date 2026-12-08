@@ -941,7 +941,23 @@ export function DocumentPreviewModal({
             {!isDeliveryChallan && (
               <>
                 <tr>
-                  <td className="bank" colSpan={2} rowSpan={2}>
+                  <td className="total-gap" colSpan={2} />
+                  <td
+                    className="total-label"
+                    colSpan={hasDiscountInItems ? 4 : 3}
+                  >
+                    Total {rateLabel}
+                  </td>
+                  <td className="total-value">{money(taxableTotal)}</td>
+                  {taxCols.map((column) => (
+                    <td key={column} className="total-value">
+                      {money(colTotals[column])}
+                    </td>
+                  ))}
+                  <td className="total-value">{money(total)}</td>
+                </tr>
+                <tr>
+                  <td className="bank" colSpan={2}>
                     <div>
                       <b>Bank Name:</b>{" "}
                       <span>
@@ -966,21 +982,6 @@ export function DocumentPreviewModal({
                       <span>{company.ifsc_code ?? bank.ifsc_code ?? ""}</span>
                     </div>
                   </td>
-                  <td
-                    className="total-label"
-                    colSpan={hasDiscountInItems ? 4 : 3}
-                  >
-                    Total {rateLabel}
-                  </td>
-                  <td className="total-value">{money(taxableTotal)}</td>
-                  {taxCols.map((column) => (
-                    <td key={column} className="total-value">
-                      {money(colTotals[column])}
-                    </td>
-                  ))}
-                  <td className="total-value">{money(total)}</td>
-                </tr>
-                <tr>
                   <td className="summary" colSpan={columnCount - 2}>
                     <div className="sum">
                       {summaryRows.map(([label, value]) => (

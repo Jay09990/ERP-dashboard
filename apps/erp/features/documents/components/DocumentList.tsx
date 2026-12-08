@@ -1128,13 +1128,14 @@ async function printDocument(document: any, docType: DocumentType) {
     <tbody>
       ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : `<tr class="line"><td colspan="${columnCount}" class="sno">No line items</td></tr>`}
       <tr>
-        <td class="bank" colspan="2" rowspan="2">${bankHtml}</td>
+        <td class="total-gap" colspan="2"></td>
         <td class="total-label" colspan="${hasDiscountInItems ? 4 : 3}">Total ${rateLabel}</td>
         <td class="total-value">${money(taxableTotal)}</td>
         ${taxCols.map((column) => `<td class="total-value">${money(colTotals[column])}</td>`).join("")}
         <td class="total-value">${money(total)}</td>
       </tr>
       <tr>
+        <td class="bank" colspan="2">${bankHtml}</td>
         <td class="summary" colspan="${columnCount - 2}"><div class="sum">${summaryHtml}</div></td>
       </tr>
     </tbody>
