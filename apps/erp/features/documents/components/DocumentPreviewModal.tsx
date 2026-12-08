@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { fetchDocumentParty } from "@/features/documents/document-party";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
@@ -52,20 +53,6 @@ function extractList(value: any, keys: string[]): any[] {
     }
   }
   return [];
-}
-
-function extractObject(value: any, keys: string[]): any {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  for (const key of keys) {
-    if (
-      value[key] &&
-      typeof value[key] === "object" &&
-      !Array.isArray(value[key])
-    ) {
-      return extractObject(value[key], keys);
-    }
-  }
-  return value;
 }
 
 interface DocumentPreviewModalProps {
@@ -198,15 +185,9 @@ export function DocumentPreviewModal({
           countryRes,
         ] = await Promise.all([
           apiClient.get<any>(endpoints.auth.profile).catch(() => ({})),
-          partyId != null
-            ? apiClient
-                .get<any>(endpoints.party.customer(partyId))
-                .catch(() =>
-                  apiClient
-                    .get<any>(endpoints.party.vendor(partyId))
-                    .catch(() => ({})),
-                )
-            : Promise.resolve({}),
+          // Purchase documents are addressed to a vendor, sales ones to a
+          // customer.
+          fetchDocumentParty(partyId, isVendorDoc),
           apiClient.get<any>(endpoints.masters.uom).catch(() => []),
           apiClient.get<any>(endpoints.masters.taxTypes).catch(() => []),
           apiClient.get<any>(endpoints.masters.bank).catch(() => []),
@@ -240,27 +221,7 @@ export function DocumentPreviewModal({
           bank_id: bankDetails?.bank_id ?? profileDetails?.bank_id ?? null,
         });
 
-        const customerList = extractList(custRes, [
-          "customers",
-          "vendors",
-          "parties",
-          "customer",
-          "vendor",
-          "data",
-          "rows",
-        ]);
-        setCustomerData(
-          customerList.length > 0
-            ? customerList[0]
-            : (extractObject(custRes, [
-                "customer",
-                "party",
-                "vendor",
-                "data",
-                "result",
-                "payload",
-              ]) ?? {}),
-        );
+        setCustomerData(custRes);
 
         setUnits(extractList(uomRes, ["units", "data", "rows"]));
         setTaxRows(
@@ -399,10 +360,14 @@ export function DocumentPreviewModal({
     customerData.party_name ??
     customerData.company_name ??
     customerData.customer_name ??
+    customerData.vendor_name ??
     customerData.name ??
     detail.party_name ??
     detail.company_name ??
+    detail.vendor_name ??
     detail.customer_name ??
+    docSummary.vendor_name ??
+    docSummary.customer_name ??
     docSummary.party_name ??
     docSummary.company_name ??
     "N/A";

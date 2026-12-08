@@ -6,6 +6,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
+import { fetchDocumentParty } from "@/features/documents/document-party";
 import { lineText } from "@/features/documents/line-text";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
@@ -96,20 +97,6 @@ const inrCurrencyOneDecimalFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-
-function extractObject(value: any, keys: string[]): any {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  for (const key of keys) {
-    if (
-      value[key] &&
-      typeof value[key] === "object" &&
-      !Array.isArray(value[key])
-    ) {
-      return extractObject(value[key], keys);
-    }
-  }
-  return value;
-}
 
 // Data extractor helpers defined at module scope to avoid re-creating closures on every component render
 function getDocId(doc: any) {
@@ -478,6 +465,11 @@ async function printDocument(document: any, docType: DocumentType) {
     "document";
   const partyId =
     document.party_id ?? document.customer_id ?? document.vendor_id;
+  // Purchase documents are addressed to a vendor, sales ones to a customer.
+  const vendorFirst =
+    docType === "purchase_order" ||
+    docType === "purchase_invoice" ||
+    docType === "debit_note";
   const [
     detail,
     profile,
@@ -492,15 +484,7 @@ async function printDocument(document: any, docType: DocumentType) {
   ] = await Promise.all([
     apiClient.get<any>(config.endpoint(documentId)).catch(() => document),
     apiClient.get<any>(endpoints.auth.profile).catch(() => ({})),
-    partyId != null
-      ? apiClient
-          .get<any>(endpoints.party.customer(partyId))
-          .catch(() =>
-            apiClient
-              .get<any>(endpoints.party.vendor(partyId))
-              .catch(() => ({})),
-          )
-      : Promise.resolve({}),
+    fetchDocumentParty(partyId, vendorFirst),
     apiClient.get<any>(endpoints.masters.uom).catch(() => []),
     apiClient.get<any>(endpoints.masters.taxTypes).catch(() => []),
     apiClient.get<any>(endpoints.masters.bank).catch(() => []),
@@ -516,16 +500,10 @@ async function printDocument(document: any, docType: DocumentType) {
   // The list row may not carry the party; then look it up from the detail.
   const detailPartyId =
     quotation.party_id ?? quotation.customer_id ?? quotation.vendor_id;
-  const customer =
-    partyId == null && detailPartyId != null
-      ? await apiClient
-          .get<any>(endpoints.party.customer(detailPartyId))
-          .catch(() =>
-            apiClient
-              .get<any>(endpoints.party.vendor(detailPartyId))
-              .catch(() => ({})),
-          )
-      : listedCustomer;
+  const customerData: any =
+    Object.keys(listedCustomer).length > 0
+      ? listedCustomer
+      : await fetchDocumentParty(detailPartyId, vendorFirst);
 
   // Profile API returns { profile_details: {...}, bank_details: {...} } envelope layout
   const profileObj =
@@ -548,27 +526,6 @@ async function printDocument(document: any, docType: DocumentType) {
     ...bankDetails,
     bank_id: bankDetails?.bank_id ?? profileDetails?.bank_id ?? null,
   };
-
-  // Customer API returns { customers: [...] } — pull first element
-  const customerList = extractList(customer, [
-    "customers",
-    "vendors",
-    "parties",
-    "customer",
-    "vendor",
-    "data",
-    "rows",
-  ]);
-  const customerData: any =
-    customerList.length > 0
-      ? customerList[0]
-      : (extractObject(customer, [
-          "customer",
-          "party",
-          "data",
-          "result",
-          "payload",
-        ]) ?? {});
 
   const items = Array.isArray(quotation.itemsDetails)
     ? quotation.itemsDetails
@@ -632,9 +589,15 @@ async function printDocument(document: any, docType: DocumentType) {
     customerData.party_name ??
     customerData.company_name ??
     customerData.customer_name ??
+    customerData.vendor_name ??
     customerData.name ??
     quotation.party_name ??
     quotation.company_name ??
+    quotation.vendor_name ??
+    quotation.customer_name ??
+    document.party_name ??
+    document.vendor_name ??
+    document.customer_name ??
     "N/A";
 
   const lookup = (list: any[], id: any) =>
