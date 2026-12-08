@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
+import { pickPartyAddresses } from "../party-addresses";
 
 export type DocumentType =
   | "quotation"
@@ -614,6 +615,15 @@ export function DocumentForm({
     enabled: needsPartyDetail,
     staleTime: 60_000,
   });
+  const partyAddressIds = useMemo(() => {
+    const { billing, shipping } = pickPartyAddresses(
+      partyDetail ?? listedParty,
+      initialData,
+    );
+    const id = (a: Record<string, unknown>) =>
+      (a.address_id ?? a.id ?? undefined) as number | string | undefined;
+    return { billing: id(billing), shipping: id(shipping) };
+  }, [partyDetail, listedParty, initialData]);
   const gst = useMemo(
     () =>
       gstRegime(
@@ -1159,8 +1169,12 @@ export function DocumentForm({
             quotation_no: initialData?.quotation_no ?? null,
             customer_po_no: customerPoNo || null,
             customer_po_date: customerPoDate || null,
-            billing_address_id: initialData?.billing_address_id ?? 1,
-            shipping_address_id: initialData?.shipping_address_id ?? 1,
+            // The party's real billing and shipping addresses (1 was a
+            // placeholder the backend may require when none is known).
+            billing_address_id:
+              partyAddressIds.billing ?? initialData?.billing_address_id ?? 1,
+            shipping_address_id:
+              partyAddressIds.shipping ?? initialData?.shipping_address_id ?? 1,
             shipping_charges: Number(initialData?.shipping_charges ?? 0),
             paid_amount: Number(initialData?.paid_amount ?? 0),
             payment_term_id: initialData?.payment_term_id ?? null,
