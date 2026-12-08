@@ -57,7 +57,7 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet.fmt-a4-landscape .sheet-top { grid-template-columns: 1.15fr 1.15fr 1fr; column-gap: 2.2em; grid-template-areas: "company parties title"; margin-bottom: 0.9em; }
 .doc-sheet.fmt-a4-landscape .sheet-parties { grid-template-columns: 1fr; gap: 1.1em; margin: 0; }
 /* A5: the same band, narrower; Ship To only when it differs from Bill To. */
-.doc-sheet.fmt-a5 .sheet-top { grid-template-columns: 1fr 1fr 1fr; column-gap: 1.6em; grid-template-areas: "company parties title"; margin-bottom: 0.9em; }
+.doc-sheet.fmt-a5 .sheet-top { grid-template-columns: 1.15fr 1.15fr 1fr; column-gap: 1.6em; grid-template-areas: "company parties title"; margin-bottom: 0.9em; }
 .doc-sheet.fmt-a5 .sheet-parties { grid-template-columns: 1fr; gap: 0.9em; margin: 0; }
 .doc-sheet.fmt-a5 .sheet-ship.same-as-billing { display: none; }
 .doc-sheet.fmt-a5 .sheet-logo { max-width: 100%; }
