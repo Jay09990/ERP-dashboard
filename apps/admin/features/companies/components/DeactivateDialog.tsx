@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api/error-message";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDeactivateCompany } from "../api";
@@ -101,7 +102,7 @@ export function DeactivateDialog({ company, onClose }: Props) {
           </label>
           {error && (
             <p className="altrex-form-error" role="alert">
-              {error.message}
+              {apiErrorText(error)}
             </p>
           )}
         </div>

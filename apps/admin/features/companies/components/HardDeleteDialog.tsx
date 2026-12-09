@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api/error-message";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useHardDeleteCompany } from "../api";
@@ -14,11 +15,11 @@ interface Props {
  * Hard-delete confirmation.
  * IRREVERSIBLE — permanently drops the tenant database and all records.
  * Visually distinct from DeactivateDialog: danger/red palette, typed confirmation.
- * Two-step: checkbox + type company name before the destructive button enables.
+ * Two-step: checkbox + type the company code before the destructive button enables.
  */
 export function HardDeleteDialog({ company, onClose }: Props) {
   const { mutate, isPending, error } = useHardDeleteCompany();
-  const [typedName, setTypedName] = useState("");
+  const [typedCode, setTypedCode] = useState("");
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -31,8 +32,9 @@ export function HardDeleteDialog({ company, onClose }: Props) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, isPending]);
 
-  const nameMatches = typedName.trim() === company.company_name.trim();
-  const canSubmit = nameMatches && checked && !isPending;
+  const expectedCode = (company.company_code ?? "").trim();
+  const codeMatches = expectedCode !== "" && typedCode.trim() === expectedCode;
+  const canSubmit = codeMatches && checked && !isPending;
 
   const handleConfirm = () => {
     if (!canSubmit) return;
@@ -135,18 +137,19 @@ export function HardDeleteDialog({ company, onClose }: Props) {
 
           <div className="altrex-field" style={{ marginTop: "16px" }}>
             <label
-              htmlFor="harddelete-name"
+              htmlFor="harddelete-code"
               className="altrex-harddelete-name-label"
             >
-              Type <strong>{company.company_name}</strong> to confirm
+              Type the company code <strong>{company.company_code}</strong> to
+              confirm
             </label>
             <input
-              id="harddelete-name"
+              id="harddelete-code"
               className="altrex-input altrex-input-danger"
               type="text"
-              value={typedName}
-              onChange={(e) => setTypedName(e.target.value)}
-              placeholder={company.company_name}
+              value={typedCode}
+              onChange={(e) => setTypedCode(e.target.value)}
+              placeholder={company.company_code}
               autoComplete="off"
               spellCheck={false}
             />
@@ -158,7 +161,7 @@ export function HardDeleteDialog({ company, onClose }: Props) {
               role="alert"
               style={{ marginTop: "12px" }}
             >
-              {error.message}
+              {apiErrorText(error)}
             </p>
           )}
         </div>

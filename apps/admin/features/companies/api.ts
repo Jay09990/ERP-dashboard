@@ -137,18 +137,16 @@ export function useHardDeleteCompany() {
   });
 }
 
-/** Change status: POST /api/change_status/:companyId/:status */
-export function useChangeCompanyStatus() {
+/**
+ * Re-activate: PUT /api/admin/companies/:id with an empty body.
+ * The backend has no separate endpoint; a bare PUT on an inactive company
+ * re-activates it.
+ */
+export function useReactivateCompany() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      status,
-    }: { id: number; status: "active" | "inactive" }) =>
-      apiClient.post<{ message: string }>(
-        endpoints.changeCompanyStatus(id, status),
-        {},
-      ),
+    mutationFn: (id: number) =>
+      apiClient.put<{ message: string }>(endpoints.company(id), {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["companies"] }),
   });
 }
