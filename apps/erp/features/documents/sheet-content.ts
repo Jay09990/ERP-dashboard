@@ -1,0 +1,111 @@
+/**
+ * Text that the printed document sheet shows, shared by the print template
+ * and the on-screen preview so both read the same: the title, the key-facts
+ * row (number, dates, references, place of supply), the company's ID line
+ * and the tax rows of the totals.
+ */
+import type { DocumentType } from "./components/DocumentForm";
+import {
+  type LineTaxes,
+  TAX_COLUMN_LABEL,
+  type TaxColumn,
+} from "./tax-columns";
+
+/** What each document's number and date are called in the facts row. */
+const DOC_NOUN: Record<DocumentType, string> = {
+  quotation: "Quote",
+  sales_order: "Order",
+  proforma: "Proforma",
+  delivery_challan: "Challan",
+  sales_invoice: "Invoice",
+  purchase_order: "PO",
+  purchase_invoice: "Bill",
+  credit_note: "Note",
+  debit_note: "Note",
+};
+
+/** "TAX INVOICE" → "Tax Invoice". */
+export function sheetTitle(label: string): string {
+  return label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export type SheetFact = [label: string, value: string];
+
+export type SheetFactInput = {
+  docType: DocumentType;
+  docNo: string;
+  /** Formatted document date. */
+  date: string;
+  /** Formatted due / valid-until / shipping date, or "". */
+  until: string;
+  /** The customer's PO number, or "". */
+  poNo?: string;
+  /** Credit note: the invoice it is against. */
+  origInvoiceNo?: string;
+  origInvoiceDate?: string;
+  /** Debit note: the vendor document it is against. */
+  origDocNo?: string;
+  origDocDate?: string;
+  placeOfSupply: string;
+};
+
+/** The key-facts row, left to right; empty facts are left out. */
+export function sheetFacts(input: SheetFactInput): SheetFact[] {
+  const noun = DOC_NOUN[input.docType];
+  const untilLabel =
+    input.docType === "quotation" || input.docType === "purchase_order"
+      ? "Valid until"
+      : input.docType === "delivery_challan"
+        ? "Shipping date"
+        : "Due date";
+  const facts: SheetFact[] = [
+    [`${noun} no.`, input.docNo],
+    [`${noun} date`, input.date],
+    [untilLabel, input.until],
+  ];
+  if (input.docType !== "purchase_order")
+    facts.push(["PO no.", input.poNo ?? ""]);
+  if (input.docType === "credit_note") {
+    facts.push(["Invoice no.", input.origInvoiceNo ?? ""]);
+    facts.push(["Invoice date", input.origInvoiceDate ?? ""]);
+  }
+  if (input.docType === "debit_note") {
+    facts.push(["Document no.", input.origDocNo ?? ""]);
+    facts.push(["Document date", input.origDocDate ?? ""]);
+    facts.push(["Invoice no.", input.origInvoiceNo ?? ""]);
+  }
+  facts.push(["Place of supply", input.placeOfSupply]);
+  return facts.filter(([, value]) => String(value).trim() !== "");
+}
+
+/** GSTIN, phone, email and website, for the line under the address. */
+export function companyIdParts(company: {
+  gst_no?: unknown;
+  phone?: unknown;
+  email?: unknown;
+  website?: unknown;
+}): string[] {
+  const phone = String(company.phone ?? "")
+    .replace(/^(\+91|91)/, "")
+    .trim();
+  return [
+    company.gst_no ? `GSTIN ${company.gst_no}` : "",
+    phone ? `+91 ${phone}` : "",
+    String(company.email ?? ""),
+    String(company.website ?? ""),
+  ].filter(Boolean);
+}
+
+/** "CGST @ 9%" when every line taxed in the column has one rate. */
+export function taxRowLabel(lines: LineTaxes[], column: TaxColumn): string {
+  const rates = new Set(
+    lines
+      .map((line) => line[column]?.pct)
+      .filter((pct): pct is number => pct != null)
+      .map((pct) => Math.round(pct * 100) / 100),
+  );
+  const label = TAX_COLUMN_LABEL[column];
+  if (rates.size !== 1) return label;
+  const [rate] = [...rates];
+  return rate > 0 ? `${label} @ ${Number(rate.toFixed(2))}%` : label;
+}

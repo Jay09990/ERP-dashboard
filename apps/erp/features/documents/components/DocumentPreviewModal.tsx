@@ -9,6 +9,12 @@ import {
 } from "@/features/documents/page-format";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
+import {
+  companyIdParts,
+  sheetFacts,
+  sheetTitle,
+  taxRowLabel,
+} from "@/features/documents/sheet-content";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import { useItems } from "@/features/items/api";
 
@@ -19,7 +25,6 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import {
   TAX_COLUMN_LABEL,
-  commonRateLabel,
   lineTaxes,
   taxColumns,
   taxTotals,
@@ -285,7 +290,7 @@ export function DocumentPreviewModal({
 
   const money = (val: any) =>
     Number(val || 0).toLocaleString("en-IN", {
-      minimumFractionDigits: 1,
+      minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
 
@@ -436,9 +441,9 @@ export function DocumentPreviewModal({
     const gstin =
       billingAddress.state_id != null ? customerData.gst_no : company.gst_no;
     const digits =
-      /d{1,2}/.exec(
+      /\d{1,2}/.exec(
         String(stateObj.gst_state_code ?? stateObj.state_code ?? ""),
-      )?.[0] ?? /^d{2}/.exec(String(gstin ?? ""))?.[0];
+      )?.[0] ?? /^\d{2}/.exec(String(gstin ?? ""))?.[0];
     return digits ? `${name} (${digits})`.trim() : name;
   };
 
@@ -560,9 +565,6 @@ export function DocumentPreviewModal({
   );
   const taxCols = taxColumns(lineTaxList);
   const colTotals = taxTotals(lineTaxList, taxCols);
-  const rateLabel = commonRateLabel(lineTaxList);
-  const taxColWidth = taxCols.length ? `${17 / taxCols.length}%` : "0";
-  const amountWidth = `${(hasDiscountInItems ? 9 : 14) + (taxCols.length ? 0 : 17)}%`;
 
   const itemTaxTotal = items.reduce(
     (sum: number, item: any) => sum + Number(item.tax_amount || 0),
@@ -608,38 +610,81 @@ export function DocumentPreviewModal({
     ? 4
     : (hasDiscountInItems ? 8 : 7) + taxCols.length;
 
-  const metaRows: [string, string][] = [
-    [isDeliveryChallan ? "Date:" : "Issue Date:", fmtDate(date)],
-    ...(validUntil
-      ? [
-          [
-            docType === "quotation" || docType === "purchase_order"
-              ? "Valid Until:"
-              : isDeliveryChallan
-                ? "Shipping Date:"
-                : "Due Date:",
-            fmtDate(validUntil),
-          ] as [string, string],
-        ]
-      : []),
-    ["Place of Supply:", placeOfSupply()],
-  ];
+  const origInvoiceNo =
+    detail.invoice_no ??
+    detail.sales_invoice_no ??
+    detail.purchase_invoice_no ??
+    detail.pi_no ??
+    "";
+  const origDocNo =
+    detail.doc_no ??
+    detail.document_no ??
+    detail.purchase_invoice_no ??
+    detail.pi_no ??
+    "";
+  // Number, dates, references and place of supply, in one row.
+  const facts = sheetFacts({
+    docType,
+    docNo: String(docRefNo),
+    date: fmtDate(date),
+    until: isDeliveryChallan
+      ? fmtDate(validUntil || date)
+      : validUntil
+        ? fmtDate(validUntil)
+        : "",
+    poNo: String(detail.customer_po_no ?? detail.po_no ?? ""),
+    origInvoiceNo: isCreditNote || isDebitNote ? String(origInvoiceNo) : "",
+    origInvoiceDate: isCreditNote
+      ? fmtDate(
+          detail.invoice_date ?? detail.pi_date ?? detail.document_date ?? "",
+        )
+      : "",
+    origDocNo: isDebitNote ? String(origDocNo) : "",
+    origDocDate: isDebitNote
+      ? fmtDate(detail.doc_date ?? detail.document_date ?? detail.pi_date ?? "")
+      : "",
+    placeOfSupply: placeOfSupply(),
+  });
 
-  const summaryRows: [string, string][] = [
+  const companyName = String(company.company_name ?? "");
+  const idParts = companyIdParts(company);
+  const bankName = bank.bank_name ?? company.bank_name ?? company.bank ?? "";
+  const bankLines = [
+    [bankName, company.branch_name ?? company.branch]
+      .filter(Boolean)
+      .join(", "),
+    [
+      (company.account_no ?? company.account_number)
+        ? `A/c ${company.account_no ?? company.account_number}`
+        : "",
+      (company.ifsc_code ?? bank.ifsc_code)
+        ? `IFSC ${company.ifsc_code ?? bank.ifsc_code}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ].filter(Boolean);
+
+  const totalRows: [string, string][] = [
     ...(discountValue > 0
-      ? [["Discount", `(-) INR ${money(discountValue)}`] as [string, string]]
+      ? [["Discount", `(-) ${money(discountValue)}`] as [string, string]]
       : []),
-    ["Total Taxable Value", `INR ${money(taxableTotal)}`],
+    ["Taxable value", money(taxableTotal)],
+    ...taxCols.map(
+      (column) =>
+        [taxRowLabel(lineTaxList, column), money(colTotals[column])] as [
+          string,
+          string,
+        ],
+    ),
     ...(roundOff !== 0
       ? [
           [
-            "Rounded Off",
-            `${roundOff < 0 ? "(-) " : ""}INR ${money(Math.abs(roundOff))}`,
+            "Round off",
+            `${roundOff < 0 ? "(-) " : ""}${money(Math.abs(roundOff))}`,
           ] as [string, string],
         ]
       : []),
-    ["Total Value (in figure)", `INR ${money(total)}`],
-    ["Total Value (in words)", `INR ${words}`],
   ];
 
   const partyBlock = (title: string, addr: any, className?: string) => {
@@ -647,18 +692,16 @@ export function DocumentPreviewModal({
       addr.attention_to ?? addr.contact_name ?? primaryContact?.name ?? "";
     const phone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
-    const contactLine = [attention, phone].filter(Boolean).join(" ");
+    const contactLine = [attention, phone].filter(Boolean).join(" · ");
     return (
-      <div className={className}>
-        <div className="sheet-party-title">{title}</div>
+      <div className={`sheet-party${className ? ` ${className}` : ""}`}>
+        <div className="sheet-label">{title}</div>
         <div className="sheet-party-name">{customerName}</div>
-        {contactLine && <p>{contactLine}</p>}
         {addressText(addr) && <p>{addressText(addr)}</p>}
         {customerData.gst_no && (
-          <p>
-            <b>GSTIN:</b> {customerData.gst_no}
-          </p>
+          <p className="strong">GSTIN {customerData.gst_no}</p>
         )}
+        {contactLine && <p className="strong">Contact: {contactLine}</p>}
       </div>
     );
   };
@@ -755,140 +798,92 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          <div className="sheet-top">
-            <header className="sheet-header">
-              <div>
-                {safeLogo && (
-                  <img className="sheet-logo" src={safeLogo} alt="" />
-                )}
-                <div className="sheet-company">
-                  {company.company_name ?? ""}
-                </div>
-                {companyAddressText() && <p>{companyAddressText()}</p>}
-                {company.phone && (
-                  <p>+91{String(company.phone).replace(/^(\+91|91)/, "")}</p>
-                )}
-                {company.email && <p>{company.email}</p>}
-                {(company.gst_no || company.website) && (
-                  <p>
-                    {company.gst_no && (
-                      <>
-                        <b>GSTIN:</b> {company.gst_no}{" "}
-                      </>
-                    )}
-                    {company.website && (
-                      <>
-                        <b>Website:</b> {company.website}
-                      </>
-                    )}
-                  </p>
-                )}
-                {company.contact_name && (
-                  <p>
-                    <b>Contact Name:</b> {company.contact_name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                {(docType === "sales_invoice" ||
-                  docType === "purchase_invoice") && (
-                  <div className="sheet-copy">Original Copy</div>
-                )}
-                <div className="sheet-title">
-                  <span>
-                    {docType === "sales_invoice" || docType === "proforma"
-                      ? documentMode === "proforma"
-                        ? "PROFORMA"
-                        : "TAX INVOICE"
-                      : config.label}
-                  </span>
-                  <span>{docRefNo}</span>
-                </div>
-                {!isDeliveryChallan && (
-                  <div className="sheet-amount">
-                    <span>
-                      {isCreditNote ? "Credits Available:" : "Amount Due:"}
-                    </span>
-                    <span>INR {money(total)}</span>
-                  </div>
-                )}
-                <div className="sheet-meta">
-                  {metaRows.map(([label, value]) => (
-                    <Fragment key={label}>
-                      <span>{label}</span>
-                      <span>{value}</span>
+          <header className="sheet-head">
+            <div className="sheet-seller">
+              {safeLogo ? (
+                <img className="sheet-logo" src={safeLogo} alt={companyName} />
+              ) : (
+                <div className="sheet-company">{companyName}</div>
+              )}
+              {companyAddressText() && (
+                <p className="sheet-addr">{companyAddressText()}</p>
+              )}
+              {idParts.length > 0 && (
+                <p className="sheet-ids">
+                  {idParts.map((part, i) => (
+                    <Fragment key={part}>
+                      {i > 0 && <span className="dot">·</span>}
+                      {part}
                     </Fragment>
                   ))}
-                </div>
-              </div>
-            </header>
-
-            <div className="sheet-parties">
-              {partyBlock(
-                docType === "quotation"
-                  ? "Quote To"
-                  : isVendorDoc
-                    ? "Vendor"
-                    : "Bill To",
-                billingAddress,
-              )}
-              {partyBlock(
-                "Ship To",
-                shippingAddress,
-                shippingAddress === billingAddress
-                  ? "sheet-ship same-as-billing"
-                  : "sheet-ship",
+                </p>
               )}
             </div>
+            <div className="sheet-titleblock">
+              {(docType === "sales_invoice" ||
+                docType === "purchase_invoice") && (
+                <div className="sheet-copy">Original Copy</div>
+              )}
+              <div className="sheet-title">
+                {docType === "sales_invoice" || docType === "proforma"
+                  ? documentMode === "proforma"
+                    ? "Proforma Invoice"
+                    : "Tax Invoice"
+                  : sheetTitle(config.label)}
+              </div>
+            </div>
+          </header>
+
+          <div className="sheet-facts">
+            {facts.map(([label, value]) => (
+              <div key={label} className="sheet-fact">
+                <div className="sheet-label">{label}</div>
+                <div className="sheet-fact-value">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="sheet-parties">
+            {partyBlock(
+              docType === "quotation"
+                ? "Quote To"
+                : isVendorDoc
+                  ? "Vendor"
+                  : "Billed To",
+              billingAddress,
+            )}
+            {partyBlock(
+              "Shipped To",
+              shippingAddress,
+              shippingAddress === billingAddress
+                ? "sheet-ship same-as-billing"
+                : "sheet-ship",
+            )}
           </div>
 
           <table className="sheet-lines">
             <thead>
               <tr>
-                <th className="center" style={{ width: "5%" }}>
-                  S.No
-                </th>
-                <th className="left">
-                  Item
-                  <br />
-                  Description
-                </th>
-                <th className="center" style={{ width: "9%" }}>
-                  HSN/SAC
-                </th>
-                <th style={{ width: "8%" }}>
-                  Qty<small>UoM</small>
-                </th>
+                <th className="left">#</th>
+                <th className="left">Item &amp; description</th>
+                <th className="left">HSN/SAC</th>
+                <th>Qty</th>
                 {!isDeliveryChallan && (
                   <>
-                    <th style={{ width: "10%" }}>
-                      Price<small>(INR)</small>
-                    </th>
-                    {hasDiscountInItems && (
-                      <th style={{ width: "9%" }}>
-                        Discount<small>(INR)</small>
-                      </th>
-                    )}
-                    <th style={{ width: "12%" }}>
-                      Taxable Value<small>(INR)</small>
-                    </th>
+                    <th>Rate (₹)</th>
+                    {hasDiscountInItems && <th>Discount (₹)</th>}
+                    <th>Taxable (₹)</th>
                     {taxCols.map((column) => (
-                      <th key={column} style={{ width: taxColWidth }}>
-                        {TAX_COLUMN_LABEL[column]}
-                        <small>(INR)</small>
-                      </th>
+                      <th key={column}>{TAX_COLUMN_LABEL[column]} (₹)</th>
                     ))}
-                    <th style={{ width: amountWidth }}>
-                      Amount<small>(INR)</small>
-                    </th>
+                    <th>Amount (₹)</th>
                   </>
                 )}
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr className="line">
+                <tr>
                   <td
                     colSpan={columnCount}
                     className="empty"
@@ -901,7 +896,7 @@ export function DocumentPreviewModal({
                   </td>
                 </tr>
               ) : items.length === 0 ? (
-                <tr className="line">
+                <tr>
                   <td colSpan={columnCount} className="empty">
                     No items in document.
                   </td>
@@ -921,27 +916,22 @@ export function DocumentPreviewModal({
                     text.note ??
                     (masterNote && masterNote !== title ? masterNote : "");
                   return (
-                    <tr key={idx} className="line">
+                    <tr key={idx}>
                       <td className="sno">{idx + 1}</td>
                       <td>
                         <div className="item-name">{title}</div>
                         {note && <div className="item-desc">{note}</div>}
                       </td>
+                      <td>{item.hsn_code ?? ""}</td>
                       <td className="num">
-                        <b>{item.hsn_code ?? ""}</b>
-                      </td>
-                      <td className="num">
-                        <b>{qtyText(f.quantity)}</b>
-                        <div className="sub strong">{f.uom}</div>
+                        {qtyText(f.quantity)} {f.uom}
                       </td>
                       {!isDeliveryChallan && (
                         <>
-                          <td className="num">
-                            <b>{money(f.rate)}</b>
-                          </td>
+                          <td className="num">{money(f.rate)}</td>
                           {hasDiscountInItems && (
                             <td className="num">
-                              <b>{money(f.discAmt)}</b>
+                              {money(f.discAmt)}
                               {f.pctDiscount > 0 && (
                                 <div className="sub">
                                   {pctText(f.pctDiscount)}%
@@ -949,14 +939,12 @@ export function DocumentPreviewModal({
                               )}
                             </td>
                           )}
-                          <td className="num">
-                            <b>{money(f.taxable)}</b>
-                          </td>
+                          <td className="num">{money(f.taxable)}</td>
                           {taxCols.map((column) => {
                             const cell = f.lineTax[column];
                             return (
                               <td key={column} className="num">
-                                <b>{money(cell?.amount ?? 0)}</b>
+                                {money(cell?.amount ?? 0)}
                                 {cell && (
                                   <div className="sub">
                                     {pctText(cell.pct)}%
@@ -965,91 +953,68 @@ export function DocumentPreviewModal({
                               </td>
                             );
                           })}
-                          <td className="num">
-                            <b>{money(f.lineTotal)}</b>
-                          </td>
+                          <td className="num amount">{money(f.lineTotal)}</td>
                         </>
                       )}
                     </tr>
                   );
                 })
               )}
-              {!isDeliveryChallan && (
-                <>
-                  <tr>
-                    <td className="total-gap" colSpan={2} />
-                    <td
-                      className="total-label"
-                      colSpan={hasDiscountInItems ? 4 : 3}
-                    >
-                      Total {rateLabel}
-                    </td>
-                    <td className="total-value">{money(taxableTotal)}</td>
-                    {taxCols.map((column) => (
-                      <td key={column} className="total-value">
-                        {money(colTotals[column])}
-                      </td>
-                    ))}
-                    <td className="total-value">{money(total)}</td>
-                  </tr>
-                  <tr>
-                    <td className="bank" colSpan={2}>
-                      <div>
-                        <b>Bank Name:</b>{" "}
-                        <span>
-                          {bank.bank_name ??
-                            company.bank_name ??
-                            company.bank ??
-                            ""}
-                        </span>
-                      </div>
-                      <div>
-                        <b>Account Number:</b>{" "}
-                        <span>
-                          {company.account_no ?? company.account_number ?? ""}
-                        </span>
-                      </div>
-                      <div>
-                        <b>Branch Name:</b>{" "}
-                        <span>
-                          {company.branch_name ?? company.branch ?? ""}
-                        </span>
-                      </div>
-                      <div>
-                        <b>IFSC Code:</b>{" "}
-                        <span>{company.ifsc_code ?? bank.ifsc_code ?? ""}</span>
-                      </div>
-                    </td>
-                    <td className="summary" colSpan={columnCount - 2}>
-                      <div className="sum">
-                        {summaryRows.map(([label, value]) => (
-                          <Fragment key={label}>
-                            <span>{label}</span>
-                            <span>{value}</span>
-                          </Fragment>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                </>
-              )}
             </tbody>
           </table>
+
+          {!isDeliveryChallan && (
+            <div className="sheet-summary">
+              <div className="sheet-summary-left">
+                <div>
+                  <div className="sheet-label">Amount in words</div>
+                  <div className="sheet-words">{words}</div>
+                </div>
+                {bankLines.length > 0 && (
+                  <div>
+                    <div className="sheet-label">Bank details</div>
+                    <div className="sheet-bank">
+                      {bankLines.map((line, i) => (
+                        <Fragment key={line}>
+                          {i > 0 && <br />}
+                          {line}
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="sheet-totals">
+                {totalRows.map(([label, value]) => (
+                  <div key={label} className="sheet-total-row">
+                    <span>{label}</span>
+                    <span>{value}</span>
+                  </div>
+                ))}
+                <div className="sheet-grand">
+                  <span>Total (INR)</span>
+                  <strong>₹ {money(total)}</strong>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="sheet-bottom">
             {isCreditNote ? (
               <div className="sigs">
                 <div className="sig">
-                  <div className="sig-line">Provider Signature</div>
+                  <div className="sig-space" />
+                  <div className="sig-line">Provider signature</div>
                 </div>
                 <div className="sig">
-                  <div className="sig-line">Receiver Signature</div>
+                  <div className="sig-space" />
+                  <div className="sig-line">Receiver signature</div>
                 </div>
               </div>
             ) : (
               <>
                 <div className="terms">
-                  <div className="terms-title">Terms &amp; Conditions</div>
+                  <div className="sheet-label">Terms &amp; conditions</div>
                   {hasTerms ? (
                     terms.map((term: string, i: number) => (
                       <p key={i}>
@@ -1061,8 +1026,15 @@ export function DocumentPreviewModal({
                   )}
                 </div>
                 <div className="sig">
-                  {signature && <img src={signature} alt="" />}
-                  <div className="sig-line">Provider Signature</div>
+                  {companyName && (
+                    <div className="sig-for">For {companyName}</div>
+                  )}
+                  {signature ? (
+                    <img src={signature} alt="" />
+                  ) : (
+                    <div className="sig-space" />
+                  )}
+                  <div className="sig-line">Authorised signatory</div>
                 </div>
               </>
             )}

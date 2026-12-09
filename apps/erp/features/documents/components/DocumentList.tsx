@@ -20,6 +20,12 @@ import {
 } from "@/features/documents/copies";
 import { lineText } from "@/features/documents/line-text";
 import {
+  companyIdParts,
+  sheetFacts,
+  sheetTitle,
+  taxRowLabel,
+} from "@/features/documents/sheet-content";
+import {
   canResendForStatus,
   type DocumentStatus,
   documentRecord,
@@ -39,7 +45,6 @@ import {
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import {
   TAX_COLUMN_LABEL,
-  commonRateLabel,
   lineTaxes,
   taxColumns,
   taxTotals,
@@ -755,7 +760,8 @@ async function printDocument(
     const note =
       text.note ?? (masterNote && masterNote !== text.title ? masterNote : "");
     const itemCell = `<td class="item"><div class="item-name">${escapeHtml(text.title)}</div>${note ? `<div class="item-desc">${escapeHtml(note)}</div>` : ""}</td>`;
-    const qtyCell = `<td class="num"><b>${qtyText(quantity)}</b><div class="sub strong">${uomStr}</div></td>`;
+    const qtyCell = `<td class="num">${qtyText(quantity)} ${uomStr}</td>`;
+    const hsnCell = `<td>${escapeHtml(item.hsn_code ?? "")}</td>`;
 
     if (docType === "delivery_challan") {
       return {
@@ -763,7 +769,7 @@ async function printDocument(
         html: `<tr>
         <td class="sno">${index + 1}</td>
         ${itemCell}
-        <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
+        ${hsnCell}
         ${qtyCell}
       </tr>`,
       };
@@ -774,18 +780,18 @@ async function printDocument(
       html: (columns: string[]) => `<tr>
       <td class="sno">${index + 1}</td>
       ${itemCell}
-      <td class="num"><b>${escapeHtml(item.hsn_code ?? "")}</b></td>
+      ${hsnCell}
       ${qtyCell}
-      <td class="num"><b>${money(rate)}</b></td>
-      ${hasDiscountInItems ? `<td class="num"><b>${money(discAmt)}</b>${pctDiscount > 0 ? `<div class="sub">${pctText(pctDiscount)}%</div>` : ""}</td>` : ""}
-      <td class="num"><b>${money(taxable)}</b></td>
+      <td class="num">${money(rate)}</td>
+      ${hasDiscountInItems ? `<td class="num">${money(discAmt)}${pctDiscount > 0 ? `<div class="sub">${pctText(pctDiscount)}%</div>` : ""}</td>` : ""}
+      <td class="num">${money(taxable)}</td>
       ${columns
         .map((column) => {
           const cell = lineTax[column as keyof typeof lineTax];
-          return `<td class="num"><b>${money(cell?.amount ?? 0)}</b>${cell ? `<div class="sub">${pctText(cell.pct)}%</div>` : ""}</td>`;
+          return `<td class="num">${money(cell?.amount ?? 0)}${cell ? `<div class="sub">${pctText(cell.pct)}%</div>` : ""}</td>`;
         })
         .join("")}
-      <td class="num"><b>${money(lineTotal)}</b></td>
+      <td class="num amount">${money(lineTotal)}</td>
     </tr>`,
     };
   });
@@ -793,7 +799,6 @@ async function printDocument(
   const lineTaxList = lineData.map((line: any) => line.lineTax);
   const taxCols = taxColumns(lineTaxList);
   const colTotals = taxTotals(lineTaxList, taxCols);
-  const rateLabel = commonRateLabel(lineTaxList);
   const rows = lineData
     .map((line: any) =>
       typeof line.html === "function" ? line.html(taxCols) : line.html,
@@ -933,14 +938,13 @@ async function printDocument(
     const addrPhone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
     const addrStr = addressText(addr);
-    // Contact and phone share a line, as on the printed reference.
-    const contactLine = [attention, addrPhone].filter(Boolean).join(" ");
-    return `<div${className ? ` class="${className}"` : ""}>
-      <div class="sheet-party-title">${escapeHtml(title)}</div>
+    const contactLine = [attention, addrPhone].filter(Boolean).join(" · ");
+    return `<div class="sheet-party${className ? ` ${className}` : ""}">
+      <div class="sheet-label">${escapeHtml(title)}</div>
       <div class="sheet-party-name">${escapeHtml(customerName)}</div>
-      ${contactLine ? `<p>${escapeHtml(contactLine)}</p>` : ""}
       ${addrStr ? `<p>${escapeHtml(addrStr)}</p>` : ""}
-      ${customerData.gst_no ? `<p><b>GSTIN:</b> ${escapeHtml(customerData.gst_no)}</p>` : ""}
+      ${customerData.gst_no ? `<p class="strong">GSTIN ${escapeHtml(customerData.gst_no)}</p>` : ""}
+      ${contactLine ? `<p class="strong">Contact: ${escapeHtml(contactLine)}</p>` : ""}
     </div>`;
   };
 
@@ -971,89 +975,71 @@ async function printDocument(
   const safeLogo = toSafeImageUrl(company.logo);
   const safeSignature = toSafeImageUrl(company.authorized_signature);
 
-  // Date and reference lines under the amount bar, per document type.
-  const metaRows: [string, string][] = isCreditNote
-    ? [
-        ["Date:", fmtDate(date)],
-        ...(origInvoiceNo
-          ? [["Invoice no:", String(origInvoiceNo)] as [string, string]]
-          : []),
-        ...(origInvoiceDate
-          ? [["Invoice date:", fmtDate(origInvoiceDate)] as [string, string]]
-          : []),
-        ["Place of Supply:", placeOfSupply()],
-      ]
-    : isDebitNote
-      ? [
-          ["Date:", fmtDate(date)],
-          ...(origDocNo
-            ? [["Document no:", String(origDocNo)] as [string, string]]
-            : []),
-          ...(origDocDate
-            ? [["Document date:", fmtDate(origDocDate)] as [string, string]]
-            : []),
-          ...(origInvoiceNo
-            ? [["Invoice No.:", String(origInvoiceNo)] as [string, string]]
-            : []),
-          ["Place of Supply:", placeOfSupply()],
-        ]
-      : isDeliveryChallan
-        ? [
-            ["Date:", fmtDate(date)],
-            ["Shipping Date:", fmtDate(validUntil || date)],
-            ["Place of Supply:", placeOfSupply()],
-          ]
-        : [
-            ["Issue Date:", fmtDate(date)],
-            ...(validUntil
-              ? [
-                  [
-                    docType === "quotation" || docType === "purchase_order"
-                      ? "Valid Until:"
-                      : "Due Date:",
-                    fmtDate(validUntil),
-                  ] as [string, string],
-                ]
-              : []),
-            ["Place of Supply:", placeOfSupply()],
-          ];
-  const metaHtml = metaRows
+  // Number, dates, references and place of supply, in one row.
+  const facts = sheetFacts({
+    docType,
+    docNo: String(docRefNo),
+    date: fmtDate(date),
+    until: isDeliveryChallan
+      ? fmtDate(validUntil || date)
+      : validUntil
+        ? fmtDate(validUntil)
+        : "",
+    poNo: String(quotation.customer_po_no ?? quotation.po_no ?? ""),
+    origInvoiceNo: isCreditNote || isDebitNote ? String(origInvoiceNo) : "",
+    origInvoiceDate: isCreditNote ? fmtDate(origInvoiceDate) : "",
+    origDocNo: isDebitNote ? String(origDocNo) : "",
+    origDocDate: isDebitNote ? fmtDate(origDocDate) : "",
+    placeOfSupply: placeOfSupply(),
+  });
+  const factsHtml = facts
     .map(
       ([label, value]) =>
-        `<span class="meta-label">${escapeHtml(label)}</span><span class="meta-value">${escapeHtml(value)}</span>`,
+        `<div class="sheet-fact"><div class="sheet-label">${escapeHtml(label)}</div><div class="sheet-fact-value">${escapeHtml(value)}</div></div>`,
     )
     .join("");
 
-  // Columns before "Total": S.No, Item, HSN, Qty, Price (+ Discount).
+  const companyName = String(company.company_name ?? "");
+  const idsHtml = companyIdParts(company)
+    .map((part) => escapeHtml(part))
+    .join('<span class="dot">·</span>');
+
   const columnCount = (hasDiscountInItems ? 8 : 7) + taxCols.length;
-  // The tax columns share 17% of the width; with none, Amount takes it.
-  const taxColWidth = taxCols.length ? 17 / taxCols.length : 0;
-  const amountWidth = (hasDiscountInItems ? 9 : 14) + (taxCols.length ? 0 : 17);
-  const bankHtml = `
-      <div><b>Bank Name:</b> <span>${escapeHtml(bank.bank_name ?? bank.name ?? company.bank_name ?? "")}</span></div>
-      <div><b>Account Number:</b> <span>${escapeHtml(company.account_no ?? "")}</span></div>
-      <div><b>Branch Name:</b> <span>${escapeHtml(company.branch_name ?? "")}</span></div>
-      <div><b>IFSC Code:</b> <span>${escapeHtml(company.ifsc_code ?? "")}</span></div>`;
-  const summaryRows: [string, string][] = [
+  const bankName = bank.bank_name ?? bank.name ?? company.bank_name ?? "";
+  const bankLines = [
+    [bankName, company.branch_name].filter(Boolean).join(", "),
+    [
+      company.account_no ? `A/c ${company.account_no}` : "",
+      company.ifsc_code ? `IFSC ${company.ifsc_code}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ].filter(Boolean);
+  const totalRows: [string, string][] = [
     ...(discountValue > 0
-      ? [["Discount", `(-) INR ${money(discountValue)}`] as [string, string]]
+      ? [["Discount", `(-) ${money(discountValue)}`] as [string, string]]
       : []),
-    ["Total Taxable Value", `INR ${money(taxableTotal)}`],
+    ["Taxable value", money(taxableTotal)],
+    ...taxCols.map(
+      (column) =>
+        [taxRowLabel(lineTaxList, column), money(colTotals[column])] as [
+          string,
+          string,
+        ],
+    ),
     ...(roundOff !== 0
       ? [
           [
-            "Rounded Off",
-            `${roundOff < 0 ? "(-) " : ""}INR ${money(Math.abs(roundOff))}`,
+            "Round off",
+            `${roundOff < 0 ? "(-) " : ""}${money(Math.abs(roundOff))}`,
           ] as [string, string],
         ]
       : []),
-    ["Total Value (in figure)", `INR ${money(total)}`],
-    ["Total Value (in words)", `INR ${words}`],
   ];
-  const summaryHtml = summaryRows
+  const totalsHtml = totalRows
     .map(
       ([label, value]) =>
-        `<span class="sum-label">${escapeHtml(label)}</span><span class="sum-value">${escapeHtml(value)}</span>`,
+        `<div class="sheet-total-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`,
     )
     .join("");
 
@@ -1065,37 +1051,26 @@ async function printDocument(
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; background: #ffffff; }
   ${DOCUMENT_SHEET_CSS}
-  .doc-sheet { font-size: ${pageSpec.printFontPx}px; }
+  .doc-sheet { font-size: ${pageSpec.printFontPx}px; min-height: ${pageSpec.pageMm[1] - 13}mm; }
 </style></head><body>
 <section class="doc-sheet fmt-${format}">
-  <div class="sheet-top">
-  <header class="sheet-header">
-    <div>
-      ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="">` : ""}
-      <div class="sheet-company">${escapeHtml(company.company_name ?? "")}</div>
-      ${companyAddressText() ? `<p>${escapeHtml(companyAddressText())}</p>` : ""}
-      ${company.phone ? `<p>+91${escapeHtml(String(company.phone).replace(/^(\+91|91)/, ""))}</p>` : ""}
-      ${company.email ? `<p>${escapeHtml(company.email)}</p>` : ""}
-      ${company.gst_no || company.website ? `<p>${company.gst_no ? `<b>GSTIN:</b> ${escapeHtml(company.gst_no)} ` : ""}${company.website ? `<b>Website:</b> ${escapeHtml(company.website)}` : ""}</p>` : ""}
-      ${company.contact_name ? `<p><b>Contact Name:</b> ${escapeHtml(company.contact_name)}</p>` : ""}
+  <header class="sheet-head">
+    <div class="sheet-seller">
+      ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="${escapeHtml(companyName)}">` : `<div class="sheet-company">${escapeHtml(companyName)}</div>`}
+      ${companyAddressText() ? `<p class="sheet-addr">${escapeHtml(companyAddressText())}</p>` : ""}
+      ${idsHtml ? `<p class="sheet-ids">${idsHtml}</p>` : ""}
     </div>
-
-    <div>
+    <div class="sheet-titleblock">
       ${COPY_LABEL_SLOT}
-      <div class="sheet-title"><span>${escapeHtml(config.label)}</span><span>${escapeHtml(docRefNo)}</span></div>
-      ${
-        !isDeliveryChallan
-          ? `<div class="sheet-amount"><span>${isCreditNote ? "Credits Available:" : "Amount Due:"}</span><span>INR ${money(total)}</span></div>`
-          : ""
-      }
-      <div class="sheet-meta">${metaHtml}</div>
+      <div class="sheet-title">${escapeHtml(sheetTitle(config.label))}</div>
     </div>
   </header>
 
+  <div class="sheet-facts">${factsHtml}</div>
+
   <div class="sheet-parties">
-    ${partyBoxHtml(docType === "quotation" ? "Quote To" : docType === "purchase_order" || docType === "purchase_invoice" || docType === "debit_note" ? "Vendor" : "Bill To", billingAddress)}
-    ${partyBoxHtml("Ship To", shippingAddress, shippingAddress === billingAddress ? "sheet-ship same-as-billing" : "sheet-ship")}
-  </div>
+    ${partyBoxHtml(docType === "quotation" ? "Quote To" : docType === "purchase_order" || docType === "purchase_invoice" || docType === "debit_note" ? "Vendor" : "Billed To", billingAddress)}
+    ${partyBoxHtml("Shipped To", shippingAddress, shippingAddress === billingAddress ? "sheet-ship same-as-billing" : "sheet-ship")}
   </div>
 
   ${
@@ -1104,14 +1079,14 @@ async function printDocument(
   <table class="sheet-lines">
     <thead>
       <tr>
-        <th class="center" style="width:6%">S.No</th>
-        <th class="left" style="width:54%">Item<br>Description</th>
-        <th class="center" style="width:20%">HSN/SAC</th>
-        <th style="width:20%">Qty<small>UoM</small></th>
+        <th class="left" style="width:5%">#</th>
+        <th class="left">Item &amp; description</th>
+        <th class="left" style="width:14%">HSN/SAC</th>
+        <th style="width:16%">Qty</th>
       </tr>
     </thead>
     <tbody>
-      ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : '<tr class="line"><td colspan="4" class="sno">No line items</td></tr>'}
+      ${rows || '<tr><td colspan="4" class="empty">No line items</td></tr>'}
     </tbody>
   </table>
   `
@@ -1119,32 +1094,32 @@ async function printDocument(
   <table class="sheet-lines">
     <thead>
       <tr>
-        <th class="center" style="width:5%">S.No</th>
-        <th class="left" style="width:${hasDiscountInItems ? "21%" : "25%"}">Item<br>Description</th>
-        <th class="center" style="width:9%">HSN/SAC</th>
-        <th style="width:8%">Qty<small>UoM</small></th>
-        <th style="width:10%">Price<small>(INR)</small></th>
-        ${hasDiscountInItems ? `<th style="width:9%">Discount<small>(INR)</small></th>` : ""}
-        <th style="width:12%">Taxable Value<small>(INR)</small></th>
-        ${taxCols.map((column) => `<th style="width:${taxColWidth}%">${TAX_COLUMN_LABEL[column]}<small>(INR)</small></th>`).join("")}
-        <th style="width:${amountWidth}%">Amount<small>(INR)</small></th>
+        <th class="left">#</th>
+        <th class="left">Item &amp; description</th>
+        <th class="left">HSN/SAC</th>
+        <th>Qty</th>
+        <th>Rate (₹)</th>
+        ${hasDiscountInItems ? "<th>Discount (₹)</th>" : ""}
+        <th>Taxable (₹)</th>
+        ${taxCols.map((column) => `<th>${TAX_COLUMN_LABEL[column]} (₹)</th>`).join("")}
+        <th>Amount (₹)</th>
       </tr>
     </thead>
     <tbody>
-      ${rows ? rows.replace(/<tr>/g, '<tr class="line">') : `<tr class="line"><td colspan="${columnCount}" class="sno">No line items</td></tr>`}
-      <tr>
-        <td class="total-gap" colspan="2"></td>
-        <td class="total-label" colspan="${hasDiscountInItems ? 4 : 3}">Total ${rateLabel}</td>
-        <td class="total-value">${money(taxableTotal)}</td>
-        ${taxCols.map((column) => `<td class="total-value">${money(colTotals[column])}</td>`).join("")}
-        <td class="total-value">${money(total)}</td>
-      </tr>
-      <tr>
-        <td class="bank" colspan="2">${bankHtml}</td>
-        <td class="summary" colspan="${columnCount - 2}"><div class="sum">${summaryHtml}</div></td>
-      </tr>
+      ${rows || `<tr><td colspan="${columnCount}" class="empty">No line items</td></tr>`}
     </tbody>
   </table>
+
+  <div class="sheet-summary">
+    <div class="sheet-summary-left">
+      <div><div class="sheet-label">Amount in words</div><div class="sheet-words">${escapeHtml(words)}</div></div>
+      ${bankLines.length ? `<div><div class="sheet-label">Bank details</div><div class="sheet-bank">${bankLines.map((line) => escapeHtml(line)).join("<br>")}</div></div>` : ""}
+    </div>
+    <div class="sheet-totals">
+      ${totalsHtml}
+      <div class="sheet-grand"><span>Total (INR)</span><strong>₹ ${money(total)}</strong></div>
+    </div>
+  </div>
   `
   }
 
@@ -1152,16 +1127,17 @@ async function printDocument(
     ${
       isCreditNote
         ? `<div class="sigs">
-      <div class="sig"><div class="sig-line">Provider Signature</div></div>
-      <div class="sig"><div class="sig-line">Receiver Signature</div></div>
+      <div class="sig"><div class="sig-space"></div><div class="sig-line">Provider signature</div></div>
+      <div class="sig"><div class="sig-space"></div><div class="sig-line">Receiver signature</div></div>
     </div>`
         : `<div class="terms">
-      <div class="terms-title">Terms &amp; Conditions</div>
+      <div class="sheet-label">Terms &amp; conditions</div>
       ${hasTerms ? terms.map((t, i) => `<p>${i + 1}. ${escapeHtml(t.replace(/^\d+[.)]\s*/, ""))}</p>`).join("") : "<p>Payment within 7 Days.</p>"}
     </div>
     <div class="sig">
-      ${safeSignature ? `<img src="${escapeHtml(safeSignature)}" alt="">` : ""}
-      <div class="sig-line">Provider Signature</div>
+      ${companyName ? `<div class="sig-for">For ${escapeHtml(companyName)}</div>` : ""}
+      ${safeSignature ? `<img src="${escapeHtml(safeSignature)}" alt="">` : '<div class="sig-space"></div>'}
+      <div class="sig-line">Authorised signatory</div>
     </div>`
     }
   </div>
