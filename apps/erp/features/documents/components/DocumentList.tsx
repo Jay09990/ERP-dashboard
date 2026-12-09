@@ -524,12 +524,12 @@ async function printDocument(
     apiClient.get<any>(config.endpoint(documentId)).catch(() => document),
     apiClient.get<any>(endpoints.auth.profile).catch(() => ({})),
     fetchDocumentParty(partyId, vendorFirst),
-    apiClient.get<any>(endpoints.masters.uom).catch(() => []),
-    apiClient.get<any>(endpoints.masters.taxTypes).catch(() => []),
-    apiClient.get<any>(endpoints.masters.bank).catch(() => []),
-    apiClient.get<any>(endpoints.masters.city).catch(() => []),
-    apiClient.get<any>(endpoints.masters.state).catch(() => []),
-    apiClient.get<any>(endpoints.masters.country).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("units")).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("tax-types")).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("bank")).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("city")).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("state")).catch(() => []),
+    apiClient.get<any>(endpoints.masterDropdown("country")).catch(() => []),
     apiClient.get<any>(endpoints.items.items).catch(() => []),
   ]);
 

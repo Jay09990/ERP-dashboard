@@ -19,8 +19,8 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
   useCreateItem,
-  useItemCategories,
-  useItemTypes,
+  useItemCategoryDropdown,
+  useItemTypeDropdown,
   useUpdateItem,
 } from "../api";
 import { type Item, type ItemValues, itemSchema } from "../schema";
@@ -70,17 +70,17 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
   const { mutate: updateItem, isPending: isUpdating } = useUpdateItem();
 
   // Fetch dropdown data
-  const { data: itemTypesData = [] } = useItemTypes();
+  const { data: itemTypesData = [] } = useItemTypeDropdown();
   const itemTypes = extractList<any>(itemTypesData);
 
-  const { data: categoriesData = [] } = useItemCategories();
+  const { data: categoriesData = [] } = useItemCategoryDropdown();
   const categories = extractList<any>(categoriesData);
 
-  const { data: uomsData = [] } = uomApi.useList();
+  const { data: uomsData = [] } = uomApi.useDropdown();
   const uoms = extractList<any>(uomsData);
-  const { data: taxesData = [] } = taxTypesApi.useList();
+  const { data: taxesData = [] } = taxTypesApi.useDropdown();
   const taxes = extractList<any>(taxesData);
-  const { data: currenciesData = [] } = currencyApi.useList();
+  const { data: currenciesData = [] } = currencyApi.useDropdown();
   const currencies = extractList<any>(currenciesData);
 
   const getRecordId = (record: any, ...keys: string[]) => {

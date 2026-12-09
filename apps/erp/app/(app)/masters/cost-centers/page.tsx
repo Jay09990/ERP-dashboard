@@ -5,7 +5,7 @@ import { MasterListModal } from "@/features/masters/components/MasterListModal";
 import { lookupLabel, toOptions } from "@/features/masters/options";
 
 export default function CostCentersPage() {
-  const { data: departmentData } = departmentApi.useList();
+  const { data: departmentData } = departmentApi.useDropdown();
   const departments = toOptions(
     departmentData,
     ["department_id"],

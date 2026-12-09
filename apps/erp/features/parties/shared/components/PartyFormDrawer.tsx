@@ -36,7 +36,7 @@ export function PartyFormDrawer({
     : `New ${partyType === "customer" ? "Customer" : "Vendor"}`;
 
   // Currency master data is shared with Items and transactional documents.
-  const { data: currencyData = [] } = currencyApi.useList();
+  const { data: currencyData = [] } = currencyApi.useDropdown();
   const currencies = Array.isArray(currencyData)
     ? currencyData
     : (currencyData as any).data || [];

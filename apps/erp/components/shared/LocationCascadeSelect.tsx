@@ -45,9 +45,11 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
   onCityChange,
 }: LocationSelectProps) {
   const { data: countriesData, isLoading: areCountriesLoading } =
-    countryApi.useList();
-  const { data: statesData, isLoading: areStatesLoading } = stateApi.useList();
-  const { data: citiesData, isLoading: areCitiesLoading } = cityApi.useList();
+    countryApi.useDropdown();
+  const { data: statesData, isLoading: areStatesLoading } =
+    stateApi.useDropdown();
+  const { data: citiesData, isLoading: areCitiesLoading } =
+    cityApi.useDropdown();
   const currentCountry = toId(countryId);
   const currentState = toId(stateId);
   const currentCity = toId(cityId);

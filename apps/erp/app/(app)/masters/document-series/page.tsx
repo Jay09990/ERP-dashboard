@@ -28,8 +28,8 @@ function previewNumber(
 }
 
 export default function DocumentSeriesPage() {
-  const { data: typeData } = documentTypeApi.useList();
-  const { data: yearData } = financialYearApi.useList();
+  const { data: typeData } = documentTypeApi.useDropdown();
+  const { data: yearData } = financialYearApi.useDropdown();
   const documentTypes = toOptions(
     typeData,
     ["doc_type_id", "document_type_id"],
