@@ -2,12 +2,13 @@
 
 /** Company profile view for platform admins, including tenant and subscription details. */
 
+import { apiErrorText } from "@/lib/api/error-message";
 import { StatusPill } from "@/components/shared";
 import { ArrowLeft, Building2, CreditCard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { useChangeCompanyStatus, useCompany } from "../api";
+import { useCompany, useReactivateCompany } from "../api";
 import { DeactivateDialog } from "./DeactivateDialog";
 import { HardDeleteDialog } from "./HardDeleteDialog";
 
@@ -129,8 +130,11 @@ function CompanyDetailSkeleton() {
 
 export function CompanyDetail({ companyId }: Props) {
   const { data: company, isLoading, error } = useCompany(companyId);
-  const { mutate: changeStatus, isPending: isChangingStatus } =
-    useChangeCompanyStatus();
+  const {
+    mutate: reactivate,
+    isPending: isReactivating,
+    error: reactivateError,
+  } = useReactivateCompany();
   const [showDeactivate, setShowDeactivate] = useState(false);
   const [showHardDelete, setShowHardDelete] = useState(false);
 
@@ -203,12 +207,10 @@ export function CompanyDetail({ companyId }: Props) {
             <button
               type="button"
               className="altrex-button altrex-button-neutral"
-              onClick={() =>
-                changeStatus({ id: company.company_id, status: "active" })
-              }
-              disabled={isChangingStatus}
+              onClick={() => reactivate(company.company_id)}
+              disabled={isReactivating}
             >
-              {isChangingStatus ? "Activating…" : "Re-activate"}
+              {isReactivating ? "Activating…" : "Re-activate"}
             </button>
           )}
           <button
@@ -220,6 +222,12 @@ export function CompanyDetail({ companyId }: Props) {
           </button>
         </div>
       </header>
+
+      {reactivateError && (
+        <p className="altrex-form-error" role="alert">
+          Could not re-activate the company: {apiErrorText(reactivateError)}
+        </p>
+      )}
 
       <div className="admin-company-content-grid">
         <DetailSection

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/api/error-message";
 import {
   DataTable,
   FilterBar,
@@ -8,7 +9,7 @@ import {
 } from "@/components/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useChangeCompanyStatus, useCompanies } from "../api";
+import { useCompanies, useReactivateCompany } from "../api";
 import type { Company } from "../types";
 import { DeactivateDialog } from "./DeactivateDialog";
 import { HardDeleteDialog } from "./HardDeleteDialog";
@@ -27,8 +28,12 @@ export function CompanyList() {
 
   const { data: companies = [], isLoading, error } = useCompanies();
 
-  const { mutate: changeStatus, isPending: isChangingStatus } =
-    useChangeCompanyStatus();
+  const {
+    mutate: reactivate,
+    isPending: isReactivating,
+    variables: reactivatingId,
+    error: reactivateError,
+  } = useReactivateCompany();
 
   // Performance Optimization: Hoist query normalization outside filter loop,
   // fast-path empty filters in O(1) time without array traversal, and memoize
@@ -98,12 +103,12 @@ export function CompanyList() {
               <button
                 type="button"
                 className="altrex-button altrex-button-sm altrex-button-neutral"
-                disabled={isChangingStatus}
-                onClick={() =>
-                  changeStatus({ id: c.company_id, status: "active" })
-                }
+                disabled={isReactivating}
+                onClick={() => reactivate(c.company_id)}
               >
-                Re-activate
+                {isReactivating && reactivatingId === c.company_id
+                  ? "Activating…"
+                  : "Re-activate"}
               </button>
             )}
 
@@ -118,7 +123,7 @@ export function CompanyList() {
         ),
       },
     ],
-    [changeStatus, isChangingStatus],
+    [reactivate, isReactivating, reactivatingId],
   );
 
   return (
@@ -162,6 +167,15 @@ export function CompanyList() {
 
       {/* States */}
       {isLoading && <TableSkeleton columns={6} />}
+
+      {reactivateError && (
+        <div
+          className="altrex-table-state altrex-table-state-error"
+          role="alert"
+        >
+          Could not re-activate the company: {apiErrorText(reactivateError)}
+        </div>
+      )}
 
       {error && !isLoading && (
         <div
