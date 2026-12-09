@@ -129,14 +129,14 @@ export function useDeactivateCompany() {
 
 /**
  * Hard-delete: DELETE /api/admin/companies/:id/harddelete (drops tenant DB).
- * Sends { company_code } in the body so the backend can confirm it too.
+ * Sends { confirmCompanyCode } in the body so the backend can confirm it too.
  */
 export function useHardDeleteCompany() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, companyCode }: { id: number; companyCode: string }) =>
       apiClient.delete<{ message: string }>(endpoints.companyHardDelete(id), {
-        company_code: companyCode,
+        confirmCompanyCode: companyCode,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["companies"] }),
   });
