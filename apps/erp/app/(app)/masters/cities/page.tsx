@@ -6,7 +6,7 @@ import { lookupLabel, toOptions } from "@/features/masters/options";
 
 /** Provides city records, each assigned to a state. */
 export default function CitiesPage() {
-  const { data } = stateApi.useList();
+  const { data } = stateApi.useDropdown();
   const states = toOptions(data, ["state_id"], ["state_name", "name"]);
 
   return (

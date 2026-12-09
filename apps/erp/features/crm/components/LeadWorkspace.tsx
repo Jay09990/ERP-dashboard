@@ -487,7 +487,7 @@ export function LeadWorkspace() {
   });
   const citiesQuery = useQuery({
     queryKey: ["crm", "lead-reference", "cities"],
-    queryFn: () => apiClient.get<unknown>(endpoints.masters.city),
+    queryFn: () => apiClient.get<unknown>(endpoints.masterDropdown("city")),
     enabled: dialog === "lead",
     staleTime: 5 * 60 * 1000,
     select: (data) =>
@@ -495,7 +495,7 @@ export function LeadWorkspace() {
   });
   const statesQuery = useQuery({
     queryKey: ["crm", "lead-reference", "states"],
-    queryFn: () => apiClient.get<unknown>(endpoints.masters.state),
+    queryFn: () => apiClient.get<unknown>(endpoints.masterDropdown("state")),
     enabled: dialog === "lead",
     staleTime: 5 * 60 * 1000,
     select: (data) =>
@@ -503,13 +503,15 @@ export function LeadWorkspace() {
   });
   const countriesQuery = useQuery({
     queryKey: ["crm", "lead-reference", "countries"],
-    queryFn: () => apiClient.get<unknown>(endpoints.masters.country),
+    queryFn: () => apiClient.get<unknown>(endpoints.masterDropdown("country")),
     enabled: dialog === "lead",
     staleTime: 5 * 60 * 1000,
     select: (data) =>
       referenceOptions(data, ["country_id", "id"], ["country_name", "name"]),
   });
   const leadsQuery = crmApi.useLeads(hasPermission(permissions.leadsRead));
+  const sourceOptionsQuery = crmApi.useLeadSourceOptions(dialog === "lead");
+  const industryOptionsQuery = crmApi.useIndustryOptions(dialog === "lead");
   const sourcesQuery = crmApi.useLeadSources(
     hasPermission(permissions.leadSourcesRead),
   );
@@ -613,12 +615,12 @@ export function LeadWorkspace() {
     createIndustry.error;
   const leadOptions: Record<string, { value: string; label: string }[]> = {
     industry_id: referenceOptions(
-      industries,
+      records<NamedCrmRecord>(industryOptionsQuery.data),
       ["industry_id", "id"],
       ["industry_name", "name"],
     ),
     lead_source_id: referenceOptions(
-      sources,
+      records<NamedCrmRecord>(sourceOptionsQuery.data),
       ["lead_source_id", "id"],
       ["source_name", "name"],
     ),
@@ -628,20 +630,16 @@ export function LeadWorkspace() {
     assigned_to: usersQuery.data ?? [],
   };
   const emptyOptionLabels: Record<string, string> = {
-    industry_id: !hasPermission(permissions.industriesRead)
-      ? "Industry list access is required"
-      : industriesQuery.isError
-        ? "Unable to load industries"
-        : industriesQuery.isLoading
-          ? "Loading industries..."
-          : "No industries available",
-    lead_source_id: !hasPermission(permissions.leadSourcesRead)
-      ? "Lead source list access is required"
-      : sourcesQuery.isError
-        ? "Unable to load lead sources"
-        : sourcesQuery.isLoading
-          ? "Loading lead sources..."
-          : "No lead sources available",
+    industry_id: industryOptionsQuery.isError
+      ? "Unable to load industries"
+      : industryOptionsQuery.isLoading
+        ? "Loading industries..."
+        : "No industries available",
+    lead_source_id: sourceOptionsQuery.isError
+      ? "Unable to load lead sources"
+      : sourceOptionsQuery.isLoading
+        ? "Loading lead sources..."
+        : "No lead sources available",
     city_id: citiesQuery.isError
       ? "Unable to load cities"
       : citiesQuery.isLoading

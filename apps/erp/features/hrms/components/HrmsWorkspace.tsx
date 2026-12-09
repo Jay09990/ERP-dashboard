@@ -245,10 +245,10 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
   const hrSettingsQuery = hrmsApi.useHrSettings();
   const analyticsQuery = hrmsApi.useAnalytics();
   const leaveTypesQuery = hrmsApi.useLeaveTypes();
-  const departmentsQuery = departmentApi.useList();
-  const designationsQuery = designationApi.useList();
-  const branchesQuery = branchApi.useList();
-  const shiftsQuery = shiftApi.useList();
+  const departmentsQuery = departmentApi.useDropdown();
+  const designationsQuery = designationApi.useDropdown();
+  const branchesQuery = branchApi.useDropdown();
+  const shiftsQuery = shiftApi.useDropdown();
 
   // Mutations
   const createEmployeeMutation = hrmsApi.useCreateEmployee();

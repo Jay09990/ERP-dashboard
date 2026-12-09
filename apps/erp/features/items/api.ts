@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import { createResourceHooks } from "@/lib/api/create-resource-hooks";
 import { endpoints } from "@/lib/api/endpoints";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   Item,
   ItemCategory,
@@ -49,6 +49,27 @@ export function useDeleteItem() {
     apiClient,
     qc,
   ).useDelete();
+}
+
+/** Item type options for dropdowns (no item-type view permission needed). */
+export function useItemTypeDropdown(enabled = true) {
+  return useQuery({
+    queryKey: ["item-types", "dropdown"],
+    queryFn: () => apiClient.get<any>(endpoints.masterDropdown("item-types")),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Item category options for dropdowns (no category view permission needed). */
+export function useItemCategoryDropdown(enabled = true) {
+  return useQuery({
+    queryKey: ["item-categories", "dropdown"],
+    queryFn: () =>
+      apiClient.get<any>(endpoints.masterDropdown("item-categories")),
+    enabled,
+    staleTime: 60_000,
+  });
 }
 
 // Item Types

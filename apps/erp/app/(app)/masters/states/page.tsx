@@ -6,7 +6,7 @@ import { lookupLabel, toOptions } from "@/features/masters/options";
 
 /** Provides state records, each assigned to a country. */
 export default function StatesPage() {
-  const { data } = countryApi.useList();
+  const { data } = countryApi.useDropdown();
   const countries = toOptions(data, ["country_id"], ["country_name", "name"]);
 
   return (

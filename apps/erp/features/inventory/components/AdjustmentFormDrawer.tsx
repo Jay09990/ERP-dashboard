@@ -72,7 +72,7 @@ export function AdjustmentFormDrawer({
   );
 
   // Fetch UOMs
-  const { data: uomsData } = uomApi.useList();
+  const { data: uomsData } = uomApi.useDropdown();
   const uomsList = useMemo(() => extractList<any>(uomsData), [uomsData]);
 
   // Fetch Warehouses

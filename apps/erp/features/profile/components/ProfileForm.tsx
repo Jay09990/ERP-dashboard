@@ -199,7 +199,7 @@ export function ProfileForm({
     isLoading: isBanksLoading,
     error: banksError,
     refetch: refetchBanks,
-  } = bankApi.useList();
+  } = bankApi.useDropdown();
   const [banksErrorText, setBanksErrorText] = useState("");
   useEffect(() => {
     if (!banksError) {
@@ -213,8 +213,8 @@ export function ProfileForm({
   const bankList = extractBankList(banksData);
 
   // Company defaults: currency and financial year for new documents.
-  const { data: currencyData } = currencyApi.useList();
-  const { data: yearData } = financialYearApi.useList();
+  const { data: currencyData } = currencyApi.useDropdown();
+  const { data: yearData } = financialYearApi.useDropdown();
   const currencyOptions = toOptions(currencyData, ["currency_id"], (row) =>
     [row.currency_code, row.currency_name].filter(Boolean).join(" · "),
   );

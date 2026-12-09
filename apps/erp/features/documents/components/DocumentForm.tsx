@@ -210,7 +210,7 @@ export function DocumentForm({
     [itemsResponse],
   );
 
-  const { data: taxTypesData = [] } = taxTypesApi.useList();
+  const { data: taxTypesData = [] } = taxTypesApi.useDropdown();
   // Memoize taxTypes to avoid recreating array references on every render
   const taxTypes = useMemo(
     () =>
@@ -239,7 +239,7 @@ export function DocumentForm({
   // GST split: the company's state (profile, else its GSTIN) against the
   // party's billing state decides CGST + SGST or IGST on every line.
   const { data: profileData } = useCompanyProfile();
-  const { data: statesData } = stateApi.useList();
+  const { data: statesData } = stateApi.useDropdown();
   const stateNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const st of extractList(statesData, ["states", "data"])) {
@@ -303,7 +303,9 @@ export function DocumentForm({
   const { data: crDrReasonsRes = [] } = useQuery({
     queryKey: ["cr-dr-reasons-dropdown"],
     queryFn: async () => {
-      const res = await apiClient.get<any>(endpoints.masters.crDrReason);
+      const res = await apiClient.get<any>(
+        endpoints.masterDropdown("cr-dr-reason"),
+      );
       return extractList(res, [
         "reasons",
         "crDrReasons",
