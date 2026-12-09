@@ -59,5 +59,8 @@ export const apiClient = {
     http.post<T>(url, body).then((r) => r.data),
   put: <T>(url: string, body?: unknown) =>
     http.put<T>(url, body).then((r) => r.data),
-  delete: <T>(url: string) => http.delete<T>(url).then((r) => r.data),
+  delete: <T>(url: string, body?: unknown) =>
+    http
+      .delete<T>(url, body === undefined ? undefined : { data: body })
+      .then((r) => r.data),
 };
