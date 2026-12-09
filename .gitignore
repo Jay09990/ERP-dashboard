@@ -65,3 +65,16 @@ repomix-output.json
 !/HELPER/ImplimentationPlan.md
 !/HELPER/Modules.md
 !/HELPER/Projects_api_doc.md
+# ── Tests (not needed to run the apps; kept locally only) ───────────────────
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/__tests__/
+**/vitest.config.ts
+/vitest.packages.config.ts
+/testing docs/
+
+# ── Local tooling and personal files ──────────────────────────────────────────
+.claude/
+/*.docx

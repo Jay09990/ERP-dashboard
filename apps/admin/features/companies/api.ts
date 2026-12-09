@@ -127,12 +127,17 @@ export function useDeactivateCompany() {
   });
 }
 
-/** Hard-delete: DELETE /api/admin/companies/:id/harddelete (drops tenant DB) */
+/**
+ * Hard-delete: DELETE /api/admin/companies/:id/harddelete (drops tenant DB).
+ * Sends { company_code } in the body so the backend can confirm it too.
+ */
 export function useHardDeleteCompany() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) =>
-      apiClient.delete<{ message: string }>(endpoints.companyHardDelete(id)),
+    mutationFn: ({ id, companyCode }: { id: number; companyCode: string }) =>
+      apiClient.delete<{ message: string }>(endpoints.companyHardDelete(id), {
+        company_code: companyCode,
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["companies"] }),
   });
 }
