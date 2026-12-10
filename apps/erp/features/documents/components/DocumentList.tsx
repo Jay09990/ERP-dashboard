@@ -21,6 +21,7 @@ import {
 import { lineText } from "@/features/documents/line-text";
 import {
   companyIdParts,
+  hasBrandRightHeader,
   sheetFacts,
   sheetTitle,
   taxRowLabel,
@@ -1054,7 +1055,21 @@ async function printDocument(
   .doc-sheet { font-size: ${pageSpec.printFontPx}px; min-height: ${pageSpec.pageMm[1] - 13}mm; }
 </style></head><body>
 <section class="doc-sheet fmt-${format}">
-  <header class="sheet-head">
+  ${
+    hasBrandRightHeader(docType)
+      ? `<header class="sheet-head brand-right">
+    <div class="sheet-seller">
+      <div class="sheet-company">${escapeHtml(companyName)}</div>
+      ${companyAddressText() ? `<p class="sheet-addr">${escapeHtml(companyAddressText())}</p>` : ""}
+      ${idsHtml ? `<p class="sheet-ids">${idsHtml}</p>` : ""}
+    </div>
+    <div class="sheet-brand">
+      ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="${escapeHtml(companyName)}">` : ""}
+      <div class="sheet-title">${escapeHtml(sheetTitle(config.label))}</div>
+      ${COPY_LABEL_SLOT}
+    </div>
+  </header>`
+      : `<header class="sheet-head">
     <div class="sheet-seller">
       ${safeLogo ? `<img class="sheet-logo" src="${escapeHtml(safeLogo)}" alt="${escapeHtml(companyName)}">` : `<div class="sheet-company">${escapeHtml(companyName)}</div>`}
       ${companyAddressText() ? `<p class="sheet-addr">${escapeHtml(companyAddressText())}</p>` : ""}
@@ -1064,7 +1079,8 @@ async function printDocument(
       ${COPY_LABEL_SLOT}
       <div class="sheet-title">${escapeHtml(sheetTitle(config.label))}</div>
     </div>
-  </header>
+  </header>`
+  }
 
   <div class="sheet-facts">${factsHtml}</div>
 

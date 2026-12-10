@@ -24,6 +24,19 @@ const DOC_NOUN: Record<DocumentType, string> = {
   debit_note: "Note",
 };
 
+/**
+ * Documents whose header puts the company's name and details on the left,
+ * and the logo with the title and copy name under it on the right. The
+ * others keep the logo (or name) left and the title right.
+ */
+const BRAND_RIGHT_HEADER: ReadonlySet<DocumentType> = new Set([
+  "delivery_challan",
+]);
+
+export function hasBrandRightHeader(docType: DocumentType): boolean {
+  return BRAND_RIGHT_HEADER.has(docType);
+}
+
 /** "TAX INVOICE" → "Tax Invoice". */
 export function sheetTitle(label: string): string {
   return label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -58,6 +71,17 @@ export function sheetFacts(input: SheetFactInput): SheetFact[] {
       : input.docType === "delivery_challan"
         ? "Shipping date"
         : "Due date";
+  // A challan always shows the customer's PO no., beside its own number.
+  if (input.docType === "delivery_challan") {
+    const facts: SheetFact[] = [
+      [`${noun} no.`, input.docNo],
+      ["PO no.", input.poNo?.trim() || "—"],
+      [`${noun} date`, input.date],
+      [untilLabel, input.until],
+      ["Place of supply", input.placeOfSupply],
+    ];
+    return facts.filter(([, value]) => String(value).trim() !== "");
+  }
   const facts: SheetFact[] = [
     [`${noun} no.`, input.docNo],
     [`${noun} date`, input.date],
@@ -78,9 +102,14 @@ export function sheetFacts(input: SheetFactInput): SheetFact[] {
   return facts.filter(([, value]) => String(value).trim() !== "");
 }
 
-/** GSTIN, phone, email and website, for the line under the address. */
+/**
+ * GSTIN, contact person, phone, email and website, for the line under the
+ * address.
+ */
 export function companyIdParts(company: {
   gst_no?: unknown;
+  contact_name?: unknown;
+  contact_person?: unknown;
   phone?: unknown;
   email?: unknown;
   website?: unknown;
@@ -88,8 +117,12 @@ export function companyIdParts(company: {
   const phone = String(company.phone ?? "")
     .replace(/^(\+91|91)/, "")
     .trim();
+  const contact = String(
+    company.contact_name ?? company.contact_person ?? "",
+  ).trim();
   return [
     company.gst_no ? `GSTIN ${company.gst_no}` : "",
+    contact ? `Contact: ${contact}` : "",
     phone ? `+91 ${phone}` : "",
     String(company.email ?? ""),
     String(company.website ?? ""),

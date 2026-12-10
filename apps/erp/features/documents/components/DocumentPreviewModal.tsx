@@ -11,6 +11,7 @@ import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { lineText } from "@/features/documents/line-text";
 import {
   companyIdParts,
+  hasBrandRightHeader,
   sheetFacts,
   sheetTitle,
   taxRowLabel,
@@ -798,41 +799,77 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          <header className="sheet-head">
-            <div className="sheet-seller">
-              {safeLogo ? (
-                <img className="sheet-logo" src={safeLogo} alt={companyName} />
-              ) : (
+          {hasBrandRightHeader(docType) ? (
+            <header className="sheet-head brand-right">
+              <div className="sheet-seller">
                 <div className="sheet-company">{companyName}</div>
-              )}
-              {companyAddressText() && (
-                <p className="sheet-addr">{companyAddressText()}</p>
-              )}
-              {idParts.length > 0 && (
-                <p className="sheet-ids">
-                  {idParts.map((part, i) => (
-                    <Fragment key={part}>
-                      {i > 0 && <span className="dot">·</span>}
-                      {part}
-                    </Fragment>
-                  ))}
-                </p>
-              )}
-            </div>
-            <div className="sheet-titleblock">
-              {(docType === "sales_invoice" ||
-                docType === "purchase_invoice") && (
-                <div className="sheet-copy">Original Copy</div>
-              )}
-              <div className="sheet-title">
-                {docType === "sales_invoice" || docType === "proforma"
-                  ? documentMode === "proforma"
-                    ? "Proforma Invoice"
-                    : "Tax Invoice"
-                  : sheetTitle(config.label)}
+                {companyAddressText() && (
+                  <p className="sheet-addr">{companyAddressText()}</p>
+                )}
+                {idParts.length > 0 && (
+                  <p className="sheet-ids">
+                    {idParts.map((part, i) => (
+                      <Fragment key={part}>
+                        {i > 0 && <span className="dot">·</span>}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </p>
+                )}
               </div>
-            </div>
-          </header>
+              <div className="sheet-brand">
+                {safeLogo && (
+                  <img
+                    className="sheet-logo"
+                    src={safeLogo}
+                    alt={companyName}
+                  />
+                )}
+                <div className="sheet-title">{sheetTitle(config.label)}</div>
+                <div className="sheet-copy">Original Copy</div>
+              </div>
+            </header>
+          ) : (
+            <header className="sheet-head">
+              <div className="sheet-seller">
+                {safeLogo ? (
+                  <img
+                    className="sheet-logo"
+                    src={safeLogo}
+                    alt={companyName}
+                  />
+                ) : (
+                  <div className="sheet-company">{companyName}</div>
+                )}
+                {companyAddressText() && (
+                  <p className="sheet-addr">{companyAddressText()}</p>
+                )}
+                {idParts.length > 0 && (
+                  <p className="sheet-ids">
+                    {idParts.map((part, i) => (
+                      <Fragment key={part}>
+                        {i > 0 && <span className="dot">·</span>}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <div className="sheet-titleblock">
+                {(docType === "sales_invoice" ||
+                  docType === "purchase_invoice") && (
+                  <div className="sheet-copy">Original Copy</div>
+                )}
+                <div className="sheet-title">
+                  {docType === "sales_invoice" || docType === "proforma"
+                    ? documentMode === "proforma"
+                      ? "Proforma Invoice"
+                      : "Tax Invoice"
+                    : sheetTitle(config.label)}
+                </div>
+              </div>
+            </header>
+          )}
 
           <div className="sheet-facts">
             {facts.map(([label, value]) => (

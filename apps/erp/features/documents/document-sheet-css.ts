@@ -52,9 +52,21 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sheet-addr { color: var(--sheet-text); font-size: 1.14em; line-height: 1.4; }
 .doc-sheet .sheet-ids { font-size: 1.14em; font-weight: 600; }
 .doc-sheet .sheet-ids .dot { color: var(--sheet-muted); padding: 0 0.45em; font-weight: 400; }
+/* A line break may fall after any dot, so the line wraps part by part. */
+.doc-sheet .sheet-ids .dot::after { content: "\\200B"; }
 .doc-sheet .sheet-titleblock { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2em; flex-shrink: 0; text-align: right; }
 .doc-sheet .sheet-copy { color: var(--sheet-muted); font-size: 1em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .doc-sheet .sheet-title { color: var(--sheet-navy); font-size: 2.73em; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; padding-bottom: 0.12em; border-bottom: 3px solid var(--sheet-accent); }
+
+/* Brand-right header: the company's name and details on the left; logo,
+   title and copy name on the right, each block flush with its own edge. */
+.doc-sheet .sheet-brand { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35em; flex-shrink: 0; text-align: right; }
+.doc-sheet .sheet-brand .sheet-logo { object-position: right center; }
+.doc-sheet .sheet-brand .sheet-logo { margin-bottom: 0.5em; }
+.doc-sheet .sheet-brand .sheet-copy { margin-top: 0.25em; }
+/* The two blocks share one centre line, so neither sits higher. */
+.doc-sheet .sheet-head.brand-right { align-items: center; }
+.doc-sheet .sheet-head.brand-right .sheet-seller { align-items: flex-start; text-align: left; max-width: 60%; }
 
 /* Key facts: number, dates, references, place of supply, in one row. */
 .doc-sheet .sheet-facts { display: flex; padding-bottom: 1.1em; border-bottom: 1px solid var(--sheet-navy); }
