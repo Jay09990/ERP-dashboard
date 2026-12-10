@@ -1,8 +1,8 @@
-import { sortByName } from "@/lib/sort-options";
-("use client");
+"use client";
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { sortByName } from "@/lib/sort-options";
 import { useQuery } from "@tanstack/react-query";
 
 export type ReferenceOption = {
