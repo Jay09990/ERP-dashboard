@@ -1146,10 +1146,14 @@ async function printDocument(
       <div class="sig"><div class="sig-space"></div><div class="sig-line">Provider signature</div></div>
       <div class="sig"><div class="sig-space"></div><div class="sig-line">Receiver signature</div></div>
     </div>`
-        : `<div class="terms">
+        : `${
+            isDeliveryChallan
+              ? ""
+              : `<div class="terms">
       <div class="sheet-label">Terms &amp; conditions</div>
       ${hasTerms ? terms.map((t, i) => `<p>${i + 1}. ${escapeHtml(t.replace(/^\d+[.)]\s*/, ""))}</p>`).join("") : "<p>Payment within 7 Days.</p>"}
-    </div>
+    </div>`
+          }
     <div class="sig">
       ${companyName ? `<div class="sig-for">For ${escapeHtml(companyName)}</div>` : ""}
       ${safeSignature ? `<img src="${escapeHtml(safeSignature)}" alt="">` : '<div class="sig-space"></div>'}

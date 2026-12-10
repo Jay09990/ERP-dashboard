@@ -1050,18 +1050,20 @@ export function DocumentPreviewModal({
               </div>
             ) : (
               <>
-                <div className="terms">
-                  <div className="sheet-label">Terms &amp; conditions</div>
-                  {hasTerms ? (
-                    terms.map((term: string, i: number) => (
-                      <p key={i}>
-                        {i + 1}. {term.replace(/^\d+[.)]\s*/, "")}
-                      </p>
-                    ))
-                  ) : (
-                    <p>Payment within 7 Days.</p>
-                  )}
-                </div>
+                {docType !== "delivery_challan" && (
+                  <div className="terms">
+                    <div className="sheet-label">Terms &amp; conditions</div>
+                    {hasTerms ? (
+                      terms.map((term: string, i: number) => (
+                        <p key={i}>
+                          {i + 1}. {term.replace(/^\d+[.)]\s*/, "")}
+                        </p>
+                      ))
+                    ) : (
+                      <p>Payment within 7 Days.</p>
+                    )}
+                  </div>
+                )}
                 <div className="sig">
                   {companyName && (
                     <div className="sig-for">For {companyName}</div>
