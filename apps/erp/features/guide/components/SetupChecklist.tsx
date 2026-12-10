@@ -5,6 +5,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCanOpen } from "@/lib/auth/use-can-open";
 import { SETUP_STEPS } from "../setup-steps";
 
 const DISMISS_KEY = "altrex_setup_dismissed";
@@ -31,9 +32,12 @@ export function SetupChecklist({
     if (variant === "dashboard") setDismissed(readDismissed());
   }, [variant]);
 
-  const enabled = !(variant === "dashboard" && dismissed);
+  // Only the steps whose page this user can open.
+  const canOpen = useCanOpen();
+  const allowed = SETUP_STEPS.filter((step) => canOpen(step.href));
+  const enabled = !(variant === "dashboard" && dismissed) && allowed.length > 0;
   const results = useQueries({
-    queries: SETUP_STEPS.map((step) => ({
+    queries: allowed.map((step) => ({
       queryKey: ["setup-check", step.endpoint],
       queryFn: () => apiClient.get<unknown>(step.endpoint),
       enabled,
@@ -45,7 +49,7 @@ export function SetupChecklist({
   if (!enabled) return null;
 
   const loading = results.some((r) => r.isLoading);
-  const steps = SETUP_STEPS.map((step, index) => {
+  const steps = allowed.map((step, index) => {
     const result = results[index];
     return {
       ...step,

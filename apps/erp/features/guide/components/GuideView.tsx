@@ -32,7 +32,9 @@ import {
   guideSections,
   setupChecklist,
 } from "../content";
+import { useCanOpen } from "@/lib/auth/use-can-open";
 import { SETUP_STEPS } from "../setup-steps";
+import { visibleFlow, visibleSections } from "../visible";
 import { SetupChecklist } from "./SetupChecklist";
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
@@ -61,22 +63,6 @@ const SECTION_HOME: Record<string, string> = {
 };
 
 const STAGE_ORDER: FlowStage[] = ["setup", "sell", "deliver", "buy", "bill"];
-
-/** Setup items the live checklist doesn't track, shown as extra links. */
-const extraSetup = setupChecklist.filter(
-  (item) => !SETUP_STEPS.some((step) => step.href === item.href),
-);
-
-const NAV = [
-  { id: "start", label: "Start here", icon: Rocket },
-  { id: "flow", label: "How it fits together", icon: MapIcon },
-  ...guideSections.map((s) => ({
-    id: s.id,
-    label: s.title,
-    icon: SECTION_ICONS[s.id] ?? BookOpen,
-  })),
-  { id: "faq", label: "Common questions", icon: CircleHelp },
-];
 
 const normalise = (text: string) => text.toLowerCase();
 
@@ -156,10 +142,55 @@ export function GuideView() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Only what the user's permissions open, like the sidebar.
+  const canOpen = useCanOpen();
+  const allowedSections = useMemo(
+    () => visibleSections(guideSections, canOpen),
+    [canOpen],
+  );
+  const flow = useMemo(
+    () =>
+      visibleFlow(
+        businessFlow,
+        new Set(allowedSections.map((s) => s.id)),
+        canOpen,
+      ),
+    [allowedSections, canOpen],
+  );
+  // Setup items the live checklist doesn't track, shown as extra links.
+  const extraSetup = useMemo(
+    () =>
+      setupChecklist.filter(
+        (item) =>
+          !SETUP_STEPS.some((step) => step.href === item.href) &&
+          canOpen(item.href),
+      ),
+    [canOpen],
+  );
+  const showSetup =
+    SETUP_STEPS.some((step) => canOpen(step.href)) || extraSetup.length > 0;
+  const nav = useMemo(
+    () => [
+      ...(showSetup
+        ? [{ id: "start", label: "Start here", icon: Rocket }]
+        : []),
+      ...(flow.length
+        ? [{ id: "flow", label: "How it fits together", icon: MapIcon }]
+        : []),
+      ...allowedSections.map((s) => ({
+        id: s.id,
+        label: s.title,
+        icon: SECTION_ICONS[s.id] ?? BookOpen,
+      })),
+      { id: "faq", label: "Common questions", icon: CircleHelp },
+    ],
+    [showSetup, flow, allowedSections],
+  );
+
   const sections = useMemo(
     () =>
       q
-        ? guideSections.filter((s) =>
+        ? allowedSections.filter((s) =>
             normalise(
               [
                 s.title,
@@ -170,8 +201,8 @@ export function GuideView() {
               ].join(" "),
             ).includes(q),
           )
-        : guideSections,
-    [q],
+        : allowedSections,
+    [q, allowedSections],
   );
   const faqs = useMemo(
     () =>
@@ -194,8 +225,8 @@ export function GuideView() {
     () =>
       searching
         ? [...sections.map((s) => s.id), ...(faqs.length ? ["faq"] : [])]
-        : NAV.map((n) => n.id),
-    [searching, sections, faqs],
+        : nav.map((n) => n.id),
+    [searching, sections, faqs, nav],
   );
   const active = useActiveSection(ids);
   const navRef = useRef<HTMLElement>(null);
@@ -237,20 +268,22 @@ export function GuideView() {
           )}
         </label>
         <nav className="guide-nav" ref={navRef}>
-          {NAV.filter((item) => ids.includes(item.id)).map((item) => {
-            const Icon = item.icon;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className={active === item.id ? "is-active" : undefined}
-                aria-current={active === item.id ? "location" : undefined}
-              >
-                <Icon size={15} aria-hidden="true" />
-                {item.label}
-              </a>
-            );
-          })}
+          {nav
+            .filter((item) => ids.includes(item.id))
+            .map((item) => {
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className={active === item.id ? "is-active" : undefined}
+                  aria-current={active === item.id ? "location" : undefined}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {item.label}
+                </a>
+              );
+            })}
         </nav>
       </aside>
 
@@ -274,75 +307,83 @@ export function GuideView() {
 
         {!searching && (
           <>
-            <section id="start" className="guide-block">
-              <div className="guide-block-head">
-                <span className="guide-block-icon">
-                  <Rocket size={18} aria-hidden="true" />
-                </span>
-                <div>
-                  <h2>Start here: one-time setup</h2>
-                  <p>
-                    Documents depend on these records. Ticks update as you
-                    create them.
-                  </p>
+            {showSetup && (
+              <section id="start" className="guide-block">
+                <div className="guide-block-head">
+                  <span className="guide-block-icon">
+                    <Rocket size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2>Start here: one-time setup</h2>
+                    <p>
+                      Documents depend on these records. Ticks update as you
+                      create them.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <SetupChecklist />
-              {extraSetup.length > 0 && (
-                <div className="guide-extra">
-                  <span>Also set up:</span>
-                  {extraSetup.map((item) => (
-                    <Link key={item.href} href={item.href} title={item.note}>
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
+                <SetupChecklist />
+                {extraSetup.length > 0 && (
+                  <div className="guide-extra">
+                    <span>Also set up:</span>
+                    {extraSetup.map((item) => (
+                      <Link key={item.href} href={item.href} title={item.note}>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
-            <section id="flow" className="guide-block">
-              <div className="guide-block-head">
-                <span className="guide-block-icon">
-                  <MapIcon size={18} aria-hidden="true" />
-                </span>
-                <div>
-                  <h2>How it fits together</h2>
-                  <p>
-                    The order work moves through the system. Click a step to
-                    read how it works.
-                  </p>
+            {flow.length > 0 && (
+              <section id="flow" className="guide-block">
+                <div className="guide-block-head">
+                  <span className="guide-block-icon">
+                    <MapIcon size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2>How it fits together</h2>
+                    <p>
+                      The order work moves through the system. Click a step to
+                      read how it works.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="guide-flow-map">
-                {STAGE_ORDER.map((stage) => {
-                  const steps = businessFlow.filter((s) => s.stage === stage);
-                  if (steps.length === 0) return null;
-                  return (
-                    <div key={stage} className={`guide-lane is-${stage}`}>
-                      <h3>{flowStages[stage]}</h3>
-                      <ol>
-                        {steps.map((step) => (
-                          <li key={step.label}>
-                            <a href={`#${step.section}`}>
-                              <span className="guide-lane-num">
-                                {businessFlow.indexOf(step) + 1}
-                              </span>
-                              {step.label}
-                            </a>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+                <div className="guide-flow-map">
+                  {STAGE_ORDER.map((stage) => {
+                    const steps = flow.filter((s) => s.stage === stage);
+                    if (steps.length === 0) return null;
+                    return (
+                      <div key={stage} className={`guide-lane is-${stage}`}>
+                        <h3>{flowStages[stage]}</h3>
+                        <ol>
+                          {steps.map((step) => (
+                            <li key={step.label}>
+                              <a href={`#${step.section}`}>
+                                <span className="guide-lane-num">
+                                  {flow.indexOf(step) + 1}
+                                </span>
+                                {step.label}
+                              </a>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </>
         )}
 
         {sections.map((section) => {
           const Icon = SECTION_ICONS[section.id] ?? BookOpen;
-          const home = SECTION_HOME[section.id];
+          const preferred = SECTION_HOME[section.id];
+          const home =
+            preferred && canOpen(preferred)
+              ? preferred
+              : section.steps.find((st) => st.href)?.href;
           return (
             <section key={section.id} id={section.id} className="guide-block">
               <div className="guide-block-head">
@@ -369,10 +410,17 @@ export function GuideView() {
                 <ul>
                   {section.needs.map((need) => (
                     <li key={need.label}>
-                      <Link href={need.href}>
-                        {need.label}
-                        {need.note && <small>{need.note}</small>}
-                      </Link>
+                      {need.locked ? (
+                        <span title="Set up by someone with access to this page">
+                          {need.label}
+                          {need.note && <small>{need.note}</small>}
+                        </span>
+                      ) : (
+                        <Link href={need.href}>
+                          {need.label}
+                          {need.note && <small>{need.note}</small>}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

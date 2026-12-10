@@ -52,7 +52,7 @@ export const routeModules: Record<string, string[]> = {
   "/inventory/batches": ["item_batch", "batch"],
   "/inventory/transfers": ["stock_transfer", "transfer"],
   "/inventory/adjustments": ["stock_adjustment", "adjustment"],
-  "/inventory/stock": ["stock", "inventory", "item"],
+  "/inventory/stock": ["stock", "inventory"],
   "/inventory/ledger": ["stock_ledger", "stock", "inventory"],
   "/users": ["user"],
   "/roles": ["role", "permission"],

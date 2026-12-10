@@ -4,7 +4,13 @@
  * HELPER/Projects_api_doc.md ("FLOW OF THE SOFTWARE PROCESS").
  */
 
-export type GuideLink = { label: string; href: string; note?: string };
+export type GuideLink = {
+  label: string;
+  href: string;
+  note?: string;
+  /** Set by visibleSections when the user cannot open this page. */
+  locked?: boolean;
+};
 
 export type GuideSection = {
   id: string;
