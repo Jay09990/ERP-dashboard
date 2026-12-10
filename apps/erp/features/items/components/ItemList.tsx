@@ -562,6 +562,7 @@ export function ItemList() {
         </div>
       ) : (
         <DataTable
+          defaultSort={{ key: "item_name", dir: "asc" }}
           columns={columns.map((c) => ({
             key: c.key,
             label: c.label,

@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { sortByName } from "@/lib/sort-options";
 import { useQuery } from "@tanstack/react-query";
 
 export type ReferenceOption = {
@@ -321,7 +322,7 @@ function optionsFromResponse(
       `Reference-data records are missing expected ID fields (${definition.idKeys.join(", ")}).`,
     );
   }
-  return options;
+  return sortByName(options);
 }
 
 function useReferenceList(

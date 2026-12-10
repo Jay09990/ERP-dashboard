@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { hrmsApi } from "@/features/hrms/api";
 import type {
   AttendanceRecord,
@@ -1813,7 +1814,11 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                             ? `No ${ref.label.toLowerCase()}s yet — add in ${ref.master}`
                             : `Select ${ref.label.toLowerCase()}…`}
                         </option>
-                        {ref.rows.map((row) => {
+                        {sortByName(ref.rows, (row) =>
+                          ref.nameKeys
+                            .map((k) => row[k])
+                            .find((v) => v != null),
+                        ).map((row) => {
                           const id = ref.idKeys
                             .map((k) => row[k])
                             .find((v) => v != null);
@@ -1913,7 +1918,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         ? "No employees yet — add one first"
                         : "Select employee…"}
                     </option>
-                    {employees.map((e) => (
+                    {sortByName(employees).map((e) => (
                       <option
                         key={e.employee_id ?? e.id}
                         value={e.employee_id ?? e.id}
@@ -2066,7 +2071,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                           ? "No leave types configured"
                           : "Select leave type…"}
                     </option>
-                    {leaveTypes.map((t) => {
+                    {sortByName(leaveTypes).map((t) => {
                       const id = t.leave_type_id ?? t.id;
                       return (
                         <option key={id} value={id}>

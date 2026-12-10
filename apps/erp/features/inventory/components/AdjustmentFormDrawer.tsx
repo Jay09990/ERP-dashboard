@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
 
 import { useItems } from "@/features/items/api";
@@ -332,7 +333,7 @@ export function AdjustmentFormDrawer({
                     }}
                   >
                     <option value="">-- Choose Warehouse --</option>
-                    {warehousesList.map((wh: any) => {
+                    {sortByName(warehousesList).map((wh: any) => {
                       const id = wh.warehouse_id ?? wh.id;
                       const name =
                         wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
@@ -546,7 +547,7 @@ export function AdjustmentFormDrawer({
                                 }}
                               >
                                 <option value="">Select Item</option>
-                                {itemsList.map((item: any) => {
+                                {sortByName(itemsList).map((item: any) => {
                                   const id =
                                     item.item_id ??
                                     item.id ??
@@ -684,7 +685,7 @@ export function AdjustmentFormDrawer({
                                 }}
                               >
                                 <option value="">NOS</option>
-                                {uomsList.map((u: any) => {
+                                {sortByName(uomsList).map((u: any) => {
                                   const id = u.unit_id ?? u.id;
                                   const code =
                                     u.unit_code ?? u.unit_name ?? `Unit #${id}`;

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
+import { SortableTh, useTableSort } from "@altrex/ui";
 import { useEffect, useMemo, useState } from "react";
 import {
   PartyFormDrawer,
@@ -30,6 +31,13 @@ import {
   useDeleteCustomer,
   useUpdateCustomer,
 } from "../api";
+
+/** What each sortable column of the table orders by. */
+function partySortValue(party: PartyRecord, key: string): unknown {
+  if (key === "opening_balance")
+    return Number.parseFloat(String(party.opening_balance || 0)) || 0;
+  return party[key as keyof PartyRecord];
+}
 
 export function CustomerList() {
   const { data: customers = [], isLoading, error } = useCustomers();
@@ -98,6 +106,16 @@ export function CustomerList() {
       );
     });
   }, [customers, searchQuery]);
+
+  // Opens A→Z by name; clicking a column header sorts by that column.
+  const {
+    sorted: sortedCustomers,
+    sort,
+    toggle: toggleSort,
+  } = useTableSort(filteredCustomers, partySortValue, {
+    key: "party_name",
+    dir: "asc",
+  });
 
   const handleOpenCreate = () => {
     setSelectedCustomer(null);
@@ -361,11 +379,41 @@ export function CustomerList() {
           <table className="altrex-table">
             <thead>
               <tr>
-                <th style={{ width: "25%" }}>Customer</th>
-                <th style={{ width: "20%" }}>Contact Person</th>
-                <th style={{ width: "15%" }}>Phone</th>
-                <th style={{ width: "15%" }}>GSTIN</th>
-                <th style={{ width: "15%", textAlign: "right" }}>Balance</th>
+                <SortableTh
+                  label="Customer"
+                  sortKey="party_name"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "25%" }}
+                />
+                <SortableTh
+                  label="Contact Person"
+                  sortKey="contact_name"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "20%" }}
+                />
+                <SortableTh
+                  label="Phone"
+                  sortKey="phone"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%" }}
+                />
+                <SortableTh
+                  label="GSTIN"
+                  sortKey="gst_no"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%" }}
+                />
+                <SortableTh
+                  label="Balance"
+                  sortKey="opening_balance"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%", textAlign: "right" }}
+                />
                 <th style={{ width: "10%", textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
@@ -450,7 +498,7 @@ export function CustomerList() {
                   </td>
                 </tr>
               ) : (
-                filteredCustomers.map((c: PartyRecord, index: number) => {
+                sortedCustomers.map((c: PartyRecord, index: number) => {
                   const id = c.party_id ?? c.id;
                   const rowKey = `customer-${id}-${index}`;
                   const balance = Number.parseFloat(

@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { projectApi } from "@/features/projects/api";
 import { LoadingState } from "@altrex/ui";
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export function MaterialsOverview() {
             disabled={projects.length === 0}
           >
             {projects.length === 0 && <option value="">No projects</option>}
-            {projects.map((p) => (
+            {sortByName(projects).map((p) => (
               <option
                 key={String(p.project_id ?? p.id)}
                 value={String(p.project_id ?? p.id)}

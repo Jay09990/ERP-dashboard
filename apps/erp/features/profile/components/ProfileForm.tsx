@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { LocationCascadeSelect } from "@/components/shared/LocationCascadeSelect";
 import { bankApi, currencyApi, financialYearApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
@@ -752,7 +753,7 @@ export function ProfileForm({
                             ? "Loading banks..."
                             : "-- Select Bank --"}
                         </option>
-                        {bankList.map((b) => {
+                        {sortByName(bankList).map((b) => {
                           const id = getBankId(b);
                           const name = getBankName(b);
                           const ifsc = getBankIfsc(b);
@@ -932,7 +933,7 @@ export function ProfileForm({
                       onChange={(e) => field.onChange(e.target.value || null)}
                     >
                       <option value="">-- Select Currency --</option>
-                      {currencyOptions.map((o) => (
+                      {sortByName(currencyOptions).map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}
                         </option>
