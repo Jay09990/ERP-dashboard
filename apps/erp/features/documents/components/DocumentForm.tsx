@@ -7,7 +7,7 @@ import {
 } from "@/features/documents/due-date";
 import { useItems } from "@/features/items/api";
 import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
-import { stateApi, taxTypesApi } from "@/features/masters/api";
+import { stateApi, taxTypesApi, uomApi } from "@/features/masters/api";
 import { useCompanyProfile } from "@/features/profile/api";
 import { normalizeProfile } from "@/features/profile/form-values";
 import { apiClient } from "@/lib/api/client";
@@ -28,6 +28,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 import { pickPartyAddresses } from "../party-addresses";
+import { TaxTagInput } from "./TaxTagInput";
 
 export type DocumentType =
   | "quotation"
@@ -39,24 +40,6 @@ export type DocumentType =
   | "purchase_invoice"
   | "credit_note"
   | "debit_note";
-
-const DOC_PAPER_TITLE: Record<DocumentType, string> = {
-  quotation: "Quotation",
-  sales_order: "Sales Order",
-  proforma: "Proforma Invoice",
-  delivery_challan: "Delivery Challan",
-  sales_invoice: "Tax Invoice",
-  purchase_order: "Purchase Order",
-  purchase_invoice: "Purchase Invoice",
-  credit_note: "Credit Note",
-  debit_note: "Debit Note",
-};
-
-const paperMoney = (value: number) =>
-  `₹${(Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 export type DocumentFormLineItemDraft = {
   quotation_item_id?: number;
@@ -226,6 +209,33 @@ export function DocumentForm({
     [taxTypesData],
   );
 
+  // Unit codes by id, shown beside each line's quantity.
+  const { data: unitsResponse } = uomApi.useDropdown();
+  const unitCodeById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of extractList(unitsResponse, [
+      "units",
+      "uom",
+      "data",
+      "rows",
+    ])) {
+      const id = u.unit_id ?? u.id ?? u.value;
+      const code = u.unit_code ?? u.code ?? u.unit_name ?? u.label;
+      if (id != null && code) map.set(String(id), String(code));
+    }
+    return map;
+  }, [unitsResponse]);
+
+  // "CGST (9%)" etc., for the tax picker on each line.
+  const taxOptions = useMemo(
+    () =>
+      taxTypes.map((t: any) => ({
+        id: Number(t.tax_id ?? t.id),
+        label: `${t.tax_name} (${getTaxValue(t)}${String(t.tax_type).toLowerCase() === "fixed" ? "" : "%"})`,
+      })),
+    [taxTypes],
+  );
+
   // O(1) Map lookups for taxTypes and itemsData to avoid O(N) Array.find scans on renders & submits
   const taxTypesMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -263,6 +273,12 @@ export function DocumentForm({
     }
     return map;
   }, [itemsData]);
+
+  // The line's unit, or else its item's, as a code such as "KGS".
+  const lineUnitCode = (line: DocumentFormLineItemDraft) =>
+    unitCodeById.get(
+      line.unit_id || String(itemsMap.get(line.item_id)?.unit_id ?? ""),
+    ) ?? "";
 
   // Fetch Sales Invoices for Credit Note dropdown
   const { data: salesInvoicesRes = [] } = useQuery({
@@ -387,7 +403,11 @@ export function DocumentForm({
   );
   // Due date = document date + the chosen number of days (7 by default).
   // Picking a date by hand switches the preset to "Custom".
+  // A challan's shipping date starts as its delivery date and follows it
+  // until picked by hand.
   const [dueDays, setDueDays] = useState<string>(() => {
+    if (docType === "delivery_challan")
+      return validUntil && validUntil !== docDate ? "custom" : "0";
     if (!validUntil) return "7";
     const diff = daysBetween(docDate, validUntil);
     return diff != null && DUE_DAY_PRESETS.includes(diff)
@@ -1035,7 +1055,10 @@ export function DocumentForm({
           itemsMap.get(line.item_id)?.item_name ||
           "Line item",
         quantity: Number(line.quantity),
-        hsn_code: line.hsn_code || "",
+        // An HSN typed on the line wins; a blank one sends the item's own.
+        hsn_code:
+          line.hsn_code.trim() ||
+          String(itemsMap.get(line.item_id)?.hsn_code ?? ""),
         unit_id: line.unit_id ? Number(line.unit_id) : undefined,
         unit_rate: Number(line.unit_rate),
         discount_percent:
@@ -1367,27 +1390,12 @@ export function DocumentForm({
                 />
               </label>
 
-              <div className="altrex-field doc-top-due">
-                <label htmlFor="doc-due-days">Valid Until / Due Date</label>
-                <div className="doc-due-row">
-                  <select
-                    id="doc-due-days"
-                    className="altrex-input altrex-select"
-                    aria-label="Due in"
-                    value={dueDays}
-                    onChange={(e) => setDueDays(e.target.value)}
-                  >
-                    {DUE_DAY_PRESETS.map((d) => (
-                      <option key={d} value={d}>
-                        {d} days
-                      </option>
-                    ))}
-                    <option value="custom">Custom date</option>
-                  </select>
+              {docType === "delivery_challan" ? (
+                <label className="altrex-field">
+                  <span>Shipping Date</span>
                   <input
                     type="date"
                     className="altrex-input"
-                    aria-label="Due date"
                     value={validUntil}
                     min={docDate || undefined}
                     onChange={(e) => {
@@ -1395,8 +1403,39 @@ export function DocumentForm({
                       setDueDays("custom");
                     }}
                   />
+                </label>
+              ) : (
+                <div className="altrex-field doc-top-due">
+                  <label htmlFor="doc-due-days">Valid Until / Due Date</label>
+                  <div className="doc-due-row">
+                    <select
+                      id="doc-due-days"
+                      className="altrex-input altrex-select"
+                      aria-label="Due in"
+                      value={dueDays}
+                      onChange={(e) => setDueDays(e.target.value)}
+                    >
+                      {DUE_DAY_PRESETS.map((d) => (
+                        <option key={d} value={d}>
+                          {d} days
+                        </option>
+                      ))}
+                      <option value="custom">Custom date</option>
+                    </select>
+                    <input
+                      type="date"
+                      className="altrex-input"
+                      aria-label="Due date"
+                      value={validUntil}
+                      min={docDate || undefined}
+                      onChange={(e) => {
+                        setValidUntil(e.target.value);
+                        setDueDays("custom");
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {!initialData ? (
                 <div className="altrex-field">
@@ -1742,24 +1781,56 @@ export function DocumentForm({
                               )
                             }
                           />
+                          <label className="doc-line-hsn">
+                            <span>HSN/SAC</span>
+                            <input
+                              className="altrex-input"
+                              aria-label={`Line ${idx + 1} HSN/SAC code`}
+                              placeholder={
+                                itemsMap.get(line.item_id)?.hsn_code ||
+                                "Item's HSN/SAC"
+                              }
+                              value={line.hsn_code}
+                              onChange={(e) =>
+                                setLineItems((prev) =>
+                                  prev.map((l, i) =>
+                                    i === idx
+                                      ? { ...l, hsn_code: e.target.value }
+                                      : l,
+                                  ),
+                                )
+                              }
+                            />
+                          </label>
                         </td>
                         <td data-label="Qty">
-                          <input
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            className="altrex-input"
-                            value={line.quantity}
-                            onChange={(e) =>
-                              setLineItems((prev) =>
-                                prev.map((l, i) =>
-                                  i === idx
-                                    ? { ...l, quantity: Number(e.target.value) }
-                                    : l,
-                                ),
-                              )
-                            }
-                          />
+                          <div className="doc-qty-unit">
+                            <input
+                              type="number"
+                              aria-label={`Line ${idx + 1} quantity`}
+                              min="0.01"
+                              step="0.01"
+                              className="altrex-input"
+                              value={line.quantity}
+                              onChange={(e) =>
+                                setLineItems((prev) =>
+                                  prev.map((l, i) =>
+                                    i === idx
+                                      ? {
+                                          ...l,
+                                          quantity: Number(e.target.value),
+                                        }
+                                      : l,
+                                  ),
+                                )
+                              }
+                            />
+                            {lineUnitCode(line) && (
+                              <span className="doc-qty-unit-code">
+                                {lineUnitCode(line)}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td data-label="Unit Rate (₹)">
                           <input
@@ -1838,35 +1909,13 @@ export function DocumentForm({
                           />
                         </td>
                         <td data-label="Taxes">
-                          <div className="altrex-document-tax-options doc-tax-options">
-                            {taxTypes.length === 0 ? (
-                              <span className="doc-tax-empty">
-                                No tax types configured
-                              </span>
-                            ) : (
-                              taxTypes.map((t: any) => {
-                                const tid = t.tax_id ?? t.id;
-                                const isChecked =
-                                  line.selected_taxes.includes(tid);
-                                return (
-                                  <button
-                                    key={tid}
-                                    type="button"
-                                    className={`doc-tax-chip${isChecked ? " is-on" : ""}`}
-                                    aria-pressed={isChecked}
-                                    onClick={() => handleToggleTax(idx, tid)}
-                                  >
-                                    {t.tax_name} ({getTaxValue(t)}
-                                    {String(t.tax_type).toLowerCase() ===
-                                    "fixed"
-                                      ? ""
-                                      : "%"}
-                                    )
-                                  </button>
-                                );
-                              })
-                            )}
-                          </div>
+                          <TaxTagInput
+                            options={taxOptions}
+                            selected={line.selected_taxes}
+                            onAdd={(id) => handleToggleTax(idx, id)}
+                            onRemove={(id) => handleToggleTax(idx, id)}
+                            ariaLabel={`Line ${idx + 1} add tax`}
+                          />
                         </td>
                         <td data-label="Action" className="doc-line-action">
                           <Button
@@ -1985,141 +2034,6 @@ export function DocumentForm({
               </div>
             </div>
           </form>
-
-          <aside className="doc-paper-wrap" aria-label="Live document preview">
-            <p className="doc-paper-caption">Live preview</p>
-            <div className="doc-paper">
-              <header className="doc-paper-head">
-                <div>
-                  <strong>{session?.company?.name || "Your company"}</strong>
-                  {session?.company?.gstNo && (
-                    <small>GSTIN {session.company.gstNo}</small>
-                  )}
-                </div>
-                <div className="doc-paper-type">
-                  {DOC_PAPER_TITLE[docType]}
-                  <small>{status === "draft" ? "Draft" : status}</small>
-                </div>
-              </header>
-              <div className="doc-paper-meta">
-                <div>
-                  <span>{isVendorDoc ? "Vendor" : "Bill to"}</span>
-                  <strong>
-                    {(() => {
-                      const party = partiesData.find(
-                        (p: any) => String(p.party_id ?? p.id) === partyId,
-                      );
-                      return (
-                        party?.company_name ??
-                        party?.party_name ??
-                        party?.name ??
-                        "Select a party"
-                      );
-                    })()}
-                  </strong>
-                </div>
-                <div>
-                  <span>Date</span>
-                  <strong>{docDate || "—"}</strong>
-                  {validUntil && (
-                    <>
-                      <span>
-                        {docType === "quotation" || docType === "proforma"
-                          ? "Valid until"
-                          : "Due"}
-                      </span>
-                      <strong>{validUntil}</strong>
-                    </>
-                  )}
-                </div>
-              </div>
-              <table className="doc-paper-lines">
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Qty</th>
-                    <th>Rate</th>
-                    <th>Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lineItems.filter((l) => l.item_id || l.description)
-                    .length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="doc-paper-empty">
-                        Add line items to see them here.
-                      </td>
-                    </tr>
-                  ) : (
-                    lineItems
-                      .filter((l) => l.item_id || l.description)
-                      .map((line, index) => {
-                        const item = itemsData.find(
-                          (i: any) =>
-                            String(i.item_id ?? i.id) === line.item_id,
-                        );
-                        const amount =
-                          line.quantity * line.unit_rate -
-                          calculateLineDiscount(
-                            line.quantity,
-                            line.unit_rate,
-                            line.discount_type,
-                            line.discount_value,
-                          );
-                        return (
-                          <tr key={`${line.item_id}-${index}`}>
-                            <td>
-                              {item?.item_name ?? line.description ?? "Item"}
-                              {item?.item_name &&
-                                line.description.trim() &&
-                                line.description.trim() !== item.item_name && (
-                                  <small className="doc-paper-desc">
-                                    {line.description}
-                                  </small>
-                                )}
-                              {line.hsn_code && (
-                                <small>HSN {line.hsn_code}</small>
-                              )}
-                            </td>
-                            <td>{line.quantity}</td>
-                            <td>{paperMoney(line.unit_rate)}</td>
-                            <td>{paperMoney(amount)}</td>
-                          </tr>
-                        );
-                      })
-                  )}
-                </tbody>
-              </table>
-              <dl className="doc-paper-totals">
-                <div>
-                  <dt>Subtotal</dt>
-                  <dd>{paperMoney(subtotal)}</dd>
-                </div>
-                <div>
-                  <dt>Tax (estimate)</dt>
-                  <dd>{paperMoney(estimatedTax)}</dd>
-                </div>
-                <div className="doc-paper-grand">
-                  <dt>Total</dt>
-                  <dd>{paperMoney(Math.round(grandTotal))}</dd>
-                </div>
-              </dl>
-              {(terms || notes) && (
-                <footer className="doc-paper-notes">
-                  {terms && (
-                    <p>
-                      <b>Terms:</b> {terms}
-                    </p>
-                  )}
-                  {notes && <p>{notes}</p>}
-                </footer>
-              )}
-            </div>
-            <p className="doc-paper-hint">
-              Tax is calculated by the server on save; the saved document is the
-              final copy.
-            </p>
-          </aside>
         </div>
 
         {submitError && (

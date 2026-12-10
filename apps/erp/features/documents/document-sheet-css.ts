@@ -110,16 +110,17 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .sheet-grand span { font-size: 1.45em; font-weight: 700; }
 .doc-sheet .sheet-grand strong { font-size: 2em; font-weight: 700; white-space: nowrap; }
 
-/* Terms and signature, at the foot of the page. */
-.doc-sheet .sheet-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 3.6em; margin-top: auto; padding-top: 1.1em; border-top: 1px solid var(--sheet-navy); }
+/* Terms and signature, at the foot of the page. The terms start level with
+   the "For company" line; with no terms the signature still sits right. */
+.doc-sheet .sheet-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 3.6em; margin-top: auto; padding-top: 1.1em; border-top: 1px solid var(--sheet-navy); }
 .doc-sheet .terms p { margin-top: 0.3em; color: var(--sheet-text); font-size: 1.09em; line-height: 1.5; }
-.doc-sheet .sig { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }
+.doc-sheet .sig { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }
 .doc-sheet .sig-for { font-size: 1.18em; font-weight: 600; }
 .doc-sheet .sig-space { width: 16.4em; height: 3.6em; }
 .doc-sheet .sig img { display: block; max-width: 16.4em; height: 3.6em; object-fit: contain; object-position: right bottom; }
 .doc-sheet .sig-line { width: 16.4em; padding-top: 0.45em; border-top: 1px solid var(--sheet-ink); color: var(--sheet-text); font-size: 1.09em; }
 .doc-sheet .sigs { display: flex; justify-content: space-between; width: 100%; }
-.doc-sheet .sigs .sig { align-items: flex-start; text-align: left; }
+.doc-sheet .sigs .sig { margin-left: 0; align-items: flex-start; text-align: left; }
 .doc-sheet .sigs .sig:last-child { align-items: flex-end; text-align: right; }
 
 /* A5 is half a page: tighter spacing so a short document fits on one. */
