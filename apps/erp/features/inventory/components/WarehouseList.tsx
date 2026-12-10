@@ -336,6 +336,7 @@ export function WarehouseList() {
         </div>
       ) : (
         <DataTable
+          defaultSort={{ key: "warehouse_name", dir: "asc" }}
           columns={columns.map((c) => ({
             key: c.key,
             label: c.label,

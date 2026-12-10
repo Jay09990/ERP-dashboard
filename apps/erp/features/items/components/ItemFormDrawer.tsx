@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { currencyApi, taxTypesApi, uomApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
 import { FormSheet } from "@/components/shared/FormSheet";
@@ -23,7 +24,13 @@ import {
   useItemTypeDropdown,
   useUpdateItem,
 } from "../api";
-import { type Item, type ItemValues, itemSchema } from "../schema";
+import {
+  ITEM_DESCRIPTION_MAX_WORDS,
+  type Item,
+  type ItemValues,
+  countWords,
+  itemSchema,
+} from "../schema";
 import { toItemPayload } from "../payload";
 
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
@@ -117,6 +124,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
       status: "active",
     },
   });
+  const descriptionWords = countWords(form.watch("item_description"));
 
   // New items price in INR unless another currency is picked.
   useDefaultInr(
@@ -268,9 +276,19 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               <textarea
                 className="altrex-input"
                 placeholder="Describe the item"
-                rows={2}
+                rows={5}
                 {...form.register("item_description")}
               />
+              <span
+                className={
+                  descriptionWords > ITEM_DESCRIPTION_MAX_WORDS
+                    ? "altrex-form-error"
+                    : "master-hint"
+                }
+              >
+                {form.formState.errors.item_description?.message ??
+                  `${descriptionWords} / ${ITEM_DESCRIPTION_MAX_WORDS} words`}
+              </span>
             </label>
 
             <label className="altrex-field" style={{ gridColumn: "1 / -1" }}>
@@ -299,7 +317,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("item_type")}
               >
                 <option value="">Select Item Type...</option>
-                {itemTypes.map((t: any) => {
+                {sortByName(itemTypes).map((t: any) => {
                   const id = getRecordId(
                     t,
                     "item_type_id",
@@ -323,7 +341,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("item_parent_category")}
               >
                 <option value="">Select Parent Category...</option>
-                {categories.map((c: any) => {
+                {sortByName(categories).map((c: any) => {
                   const id = getRecordId(
                     c,
                     "category_id",
@@ -350,7 +368,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("item_category")}
               >
                 <option value="">Select Category...</option>
-                {categories.map((c: any) => {
+                {sortByName(categories).map((c: any) => {
                   const id = getRecordId(
                     c,
                     "category_id",
@@ -409,7 +427,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("unit_id")}
               >
                 <option value="">Select Base UOM...</option>
-                {uoms.map((u: any) => {
+                {sortByName(uoms).map((u: any) => {
                   const id = getRecordId(
                     u,
                     "unit_id",
@@ -438,7 +456,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("conv_unit_id")}
               >
                 <option value="">Select Conversion UOM...</option>
-                {uoms.map((u: any) => {
+                {sortByName(uoms).map((u: any) => {
                   const id = getRecordId(
                     u,
                     "unit_id",
@@ -541,7 +559,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                   {...form.register("sales_currency_id")}
                 >
                   <option value="">Select Currency...</option>
-                  {currencies.map((c: any) => {
+                  {sortByName(currencies).map((c: any) => {
                     const id = getRecordId(
                       c,
                       "currency_id",
@@ -631,7 +649,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                   {...form.register("purchase_currency_id")}
                 >
                   <option value="">Select Currency...</option>
-                  {currencies.map((c: any) => {
+                  {sortByName(currencies).map((c: any) => {
                     const id = getRecordId(
                       c,
                       "currency_id",
@@ -674,7 +692,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                 {...form.register("tax_id")}
               >
                 <option value="">Select Tax Rate...</option>
-                {taxes.map((t: any) => {
+                {sortByName(taxes).map((t: any) => {
                   const id = getRecordId(t, "tax_id", "taxTypeId", "id");
                   const suffix = t.tax_type === "fixed" ? "" : "%";
                   return (

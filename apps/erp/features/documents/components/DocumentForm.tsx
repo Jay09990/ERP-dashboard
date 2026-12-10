@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import {
   DUE_DAY_PRESETS,
   addDays,
@@ -1348,7 +1349,7 @@ export function DocumentForm({
                   required
                 >
                   <option value="">Select Party...</option>
-                  {partiesData.map((p: any) => (
+                  {sortByName(partiesData).map((p: any) => (
                     <option
                       key={p.party_id ?? p.id}
                       value={(p.party_id ?? p.id).toString()}
@@ -1624,7 +1625,7 @@ export function DocumentForm({
                     }}
                   >
                     <option value="">Select Reason...</option>
-                    {filteredReasons.map((r: any) => (
+                    {sortByName(filteredReasons).map((r: any) => (
                       <option
                         key={r.reason_id ?? r.id}
                         value={(r.reason_id ?? r.id).toString()}
@@ -1756,7 +1757,7 @@ export function DocumentForm({
                                     : "Select Product..."}
                             </option>
                             {!itemsError &&
-                              itemsData.map((i: any) => (
+                              sortByName(itemsData).map((i: any) => (
                                 <option
                                   key={i.item_id ?? i.id}
                                   value={(i.item_id ?? i.id).toString()}

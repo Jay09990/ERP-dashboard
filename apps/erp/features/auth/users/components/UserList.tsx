@@ -564,6 +564,7 @@ export function UserList() {
         </div>
       ) : (
         <DataTable
+          defaultSort={{ key: "firstName", dir: "asc" }}
           columns={columns.map((c) => ({
             key: c.key,
             label: c.label,

@@ -98,6 +98,7 @@ export function CustomerList() {
       </FilterBar>
 
       <DataTable
+        defaultSort={{ key: "party_name", dir: "asc" }}
         columns={[
           { key: "party_name", label: "Customer Name" },
           { key: "email", label: "Email" },

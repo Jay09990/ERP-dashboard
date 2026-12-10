@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { X } from "lucide-react";
 
 export type TaxOption = { id: number; label: string };
@@ -55,7 +56,7 @@ export function TaxTagInput({
           }}
         >
           <option value="">{chosen.length ? "Add…" : "Select tax…"}</option>
-          {rest.map((tax) => (
+          {sortByName(rest).map((tax) => (
             <option key={tax.id} value={tax.id}>
               {tax.label}
             </option>

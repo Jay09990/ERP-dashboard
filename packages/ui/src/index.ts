@@ -25,7 +25,6 @@ export type { ConfirmOptions } from "./confirm";
 // These wrap the raw HTML/CSS layer and remain the public API so call sites don't change.
 export {
   AuthCard,
-  DataTable,
   StatusPill,
   statusLabel,
   statusTone,
@@ -34,6 +33,14 @@ export {
   StatCard,
 } from "./components";
 export type { StatusTone } from "./components";
+export {
+  DataTable,
+  SortableTh,
+  compareSortValues,
+  sortRows,
+  useTableSort,
+} from "./data-table";
+export type { SortDirection, SortState } from "./data-table";
 export { LoadingState, TableSkeleton } from "./components/loading";
 export { BentoGrid, BentoTile } from "./bento";
 export type { BentoSize } from "./bento";

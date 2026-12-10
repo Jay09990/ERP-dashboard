@@ -55,6 +55,7 @@ import {
   DataTable,
   FilterBar,
   StatusPill,
+  compareSortValues,
   statusLabel,
   statusRowClass,
   confirmDialog,
@@ -1460,9 +1461,10 @@ export function DocumentList({
         valB = getDocId(b);
       }
 
-      if (valA < valB) return sortAsc ? -1 : 1;
-      if (valA > valB) return sortAsc ? 1 : -1;
-      return 0;
+      // Case-insensitive, numbers by size; same value → newest record first.
+      const order = compareSortValues(valA, valB);
+      if (order !== 0) return sortAsc ? order : -order;
+      return compareSortValues(getDocId(b), getDocId(a));
     });
     return list;
   }, [filtered, sortField, sortAsc, partyNames]);

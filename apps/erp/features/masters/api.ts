@@ -1,3 +1,4 @@
+import { sortByName } from "@/lib/sort-options";
 import { apiClient } from "@/lib/api/client";
 import { createResourceHooks } from "@/lib/api/create-resource-hooks";
 import { endpoints } from "@/lib/api/endpoints";
@@ -39,6 +40,13 @@ export function useMasterDropdown(
     queryFn: () => apiClient.get<any>(endpoints.masterDropdown(master)),
     enabled,
     staleTime: 60_000,
+    // Options come back A→Z, whatever order the server sends.
+    select: (data: any) =>
+      Array.isArray(data)
+        ? sortByName(data)
+        : Array.isArray(data?.data)
+          ? { ...data, data: sortByName(data.data) }
+          : data,
   });
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
@@ -494,7 +495,7 @@ export function StockSummaryView() {
           }}
         >
           <option value="">All Warehouses</option>
-          {warehousesList.map((wh: any) => {
+          {sortByName(warehousesList).map((wh: any) => {
             const id = wh.warehouse_id ?? wh.id;
             const name = wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
             return (

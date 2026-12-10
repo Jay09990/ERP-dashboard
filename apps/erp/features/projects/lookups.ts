@@ -1,4 +1,5 @@
-"use client";
+import { sortByName } from "@/lib/sort-options";
+("use client");
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -321,7 +322,7 @@ function optionsFromResponse(
       `Reference-data records are missing expected ID fields (${definition.idKeys.join(", ")}).`,
     );
   }
-  return options;
+  return sortByName(options);
 }
 
 function useReferenceList(

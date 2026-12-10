@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { cityApi, countryApi, stateApi } from "@/features/masters/api";
 import React, { useMemo } from "react";
 
@@ -91,7 +92,7 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
           <option value="">
             {areCountriesLoading ? "Loading countries..." : "Select country..."}
           </option>
-          {countries.map((country) => (
+          {sortByName(countries).map((country) => (
             <option
               key={toId(country.country_id ?? country.id)}
               value={toId(country.country_id ?? country.id)}
@@ -121,7 +122,7 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
                 ? "Loading states..."
                 : "Select state..."}
           </option>
-          {states.map((state) => (
+          {sortByName(states).map((state) => (
             <option
               key={toId(state.state_id ?? state.id)}
               value={toId(state.state_id ?? state.id)}
@@ -146,7 +147,7 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
                 ? "Loading cities..."
                 : "Select city..."}
           </option>
-          {cities.map((city) => (
+          {sortByName(cities).map((city) => (
             <option
               key={toId(city.city_id ?? city.id)}
               value={toId(city.city_id ?? city.id)}
