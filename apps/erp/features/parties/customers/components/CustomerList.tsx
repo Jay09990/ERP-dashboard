@@ -8,6 +8,7 @@ import {
   MapPin,
   MoreVertical,
   Phone,
+  FileSpreadsheet,
   Plus,
   Search,
   ShieldCheck,
@@ -15,6 +16,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -40,6 +42,7 @@ export function CustomerList() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<PartyRecord | null>(
     null,
   );
@@ -143,14 +146,24 @@ export function CustomerList() {
           <h1>Customers</h1>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="altrex-button altrex-button-primary"
-        >
-          <Plus size={16} />
-          <span>Add Customer</span>
-        </button>
+        <div className="party-header-actions">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="altrex-button altrex-button-secondary"
+          >
+            <FileSpreadsheet size={16} />
+            <span>Import</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="altrex-button altrex-button-primary"
+          >
+            <Plus size={16} />
+            <span>Add Customer</span>
+          </button>
+        </div>
       </div>
 
       {/* Metric Cards */}
@@ -643,6 +656,14 @@ export function CustomerList() {
       </div>
 
       {/* Party Form Slide-Over Drawer */}
+      {importOpen && (
+        <PartyImportDialog
+          type="customer"
+          existing={customers}
+          create={createCustomer}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
       {drawerOpen && (
         <PartyFormDrawer
           partyType="customer"

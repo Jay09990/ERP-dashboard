@@ -7,6 +7,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  FileSpreadsheet,
   Plus,
   Search,
   ShieldCheck,
@@ -14,6 +15,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -39,6 +41,7 @@ export function VendorList() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<PartyRecord | null>(
     null,
   );
@@ -126,17 +129,27 @@ export function VendorList() {
           <span className="altrex-eyebrow">Directory / Parties</span>
           <h1>Vendors</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedVendor(null);
-            setDrawerOpen(true);
-          }}
-          className="altrex-button altrex-button-primary"
-        >
-          <Plus size={16} />
-          <span>Add Vendor</span>
-        </button>
+        <div className="party-header-actions">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="altrex-button altrex-button-secondary"
+          >
+            <FileSpreadsheet size={16} />
+            <span>Import</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedVendor(null);
+              setDrawerOpen(true);
+            }}
+            className="altrex-button altrex-button-primary"
+          >
+            <Plus size={16} />
+            <span>Add Vendor</span>
+          </button>
+        </div>
       </div>
 
       {/* Metric Cards */}
@@ -619,6 +632,14 @@ export function VendorList() {
         </div>
       </div>
 
+      {importOpen && (
+        <PartyImportDialog
+          type="vendor"
+          existing={vendors}
+          create={createVendor}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
       {drawerOpen && (
         <PartyFormDrawer
           partyType="vendor"

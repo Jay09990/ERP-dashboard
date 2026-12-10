@@ -2075,6 +2075,10 @@ span.role-perm-summary {
 }
 
 /* Item bulk import. */
+/* Customer / vendor lists: Import beside Add. */
+.party-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.party-import-progress { width: 100%; height: 0.5rem; accent-color: var(--altrex-primary); }
+
 .item-import {
   display: flex;
   flex-direction: column;
