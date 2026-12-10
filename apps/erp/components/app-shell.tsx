@@ -644,7 +644,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </button>
 
-          <span className="altrex-topbar-title">Enterprise Operations</span>
+          <span className="altrex-topbar-title">
+            {session?.company?.name?.trim() || "Enterprise Operations"}
+          </span>
 
           {seedModeEnabled && (
             <span
