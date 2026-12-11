@@ -20,6 +20,11 @@ import {
 } from "@/features/documents/copies";
 import { lineText } from "@/features/documents/line-text";
 import {
+  fetchMissingLineItems,
+  itemDisplayName,
+  lineItemId,
+} from "@/features/documents/line-items-lookup";
+import {
   companyIdParts,
   hasBrandRightHeader,
   sheetFacts,
@@ -602,6 +607,9 @@ async function printDocument(
       row,
     ]),
   );
+  for (const [id, item] of await fetchMissingLineItems(items, itemById)) {
+    itemById.set(id, item);
+  }
 
   const date =
     quotation[config.dateKey] ??
@@ -756,8 +764,8 @@ async function printDocument(
 
     // The item's name, with the line's description (else the item's own)
     // underneath.
-    const master = itemById.get(String(item.item_id));
-    const text = lineText(item, master?.item_name ?? null);
+    const master = itemById.get(lineItemId(item));
+    const text = lineText(item, itemDisplayName(master));
     const masterNote = String(master?.item_description ?? "").trim();
     const note =
       text.note ?? (masterNote && masterNote !== text.title ? masterNote : "");

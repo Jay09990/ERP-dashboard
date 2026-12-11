@@ -8,6 +8,11 @@ import {
   usePageFormat,
 } from "@/features/documents/page-format";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
+import {
+  fetchMissingLineItems,
+  itemDisplayName,
+  lineItemId,
+} from "@/features/documents/line-items-lookup";
 import { lineText } from "@/features/documents/line-text";
 import {
   companyIdParts,
@@ -119,7 +124,7 @@ export function DocumentPreviewModal({
   const [pageFormat, setPageFormat] = usePageFormat();
   const pageSpec = pageFormatSpec(pageFormat);
   // Item masters, for each line's item name and default description.
-  const { data: itemsData } = useItems();
+  const { data: itemsData, isLoading: itemsLoading } = useItems();
   const itemById = useMemo(() => {
     const map = new Map<string, any>();
     for (const row of extractList(itemsData, ["items", "data", "rows"])) {
@@ -372,6 +377,31 @@ export function DocumentPreviewModal({
           : Array.isArray(docSummary.items)
             ? docSummary.items
             : [];
+
+  // Items the lines use that the loaded items list lacks, fetched by id so
+  // each line shows the item name over its description.
+  const [extraItems, setExtraItems] = useState<Map<string, any>>(
+    () => new Map(),
+  );
+  const missingItemIds = items
+    .map((line: any) => lineItemId(line))
+    .filter((id: string) => id && !itemById.has(id) && !extraItems.has(id))
+    .join(",");
+  useEffect(() => {
+    if (!missingItemIds || itemsLoading) return;
+    let live = true;
+    fetchMissingLineItems(
+      missingItemIds.split(",").map((item_id: string) => ({ item_id })),
+      itemById,
+    ).then((found) => {
+      if (live && found.size > 0) {
+        setExtraItems((prev) => new Map([...prev, ...found]));
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [missingItemIds, itemsLoading, itemById]);
 
   const allTaxDetails = Array.isArray(detail.taxDetails)
     ? detail.taxDetails
@@ -943,8 +973,10 @@ export function DocumentPreviewModal({
                   const f = lineFigures(item, idx);
                   // The item's name, with the line's description (else the
                   // item's own) underneath.
-                  const master = itemById.get(String(item.item_id));
-                  const text = lineText(item, master?.item_name ?? null);
+                  const master =
+                    itemById.get(lineItemId(item)) ??
+                    extraItems.get(lineItemId(item));
+                  const text = lineText(item, itemDisplayName(master));
                   const title = text.title;
                   const masterNote = String(
                     master?.item_description ?? "",
