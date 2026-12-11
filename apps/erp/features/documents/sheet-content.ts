@@ -26,11 +26,20 @@ const DOC_NOUN: Record<DocumentType, string> = {
 
 /**
  * Documents whose header puts the company's name and details on the left,
- * and the logo with the title and copy name under it on the right. The
- * others keep the logo (or name) left and the title right.
+ * and the logo with the title and copy name under it on the right. Every
+ * document uses it; take one out of this list to give it back the older
+ * header (logo or name left, title right).
  */
 const BRAND_RIGHT_HEADER: ReadonlySet<DocumentType> = new Set([
+  "quotation",
+  "sales_order",
+  "proforma",
   "delivery_challan",
+  "sales_invoice",
+  "purchase_order",
+  "purchase_invoice",
+  "credit_note",
+  "debit_note",
 ]);
 
 export function hasBrandRightHeader(docType: DocumentType): boolean {
