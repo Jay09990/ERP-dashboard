@@ -133,3 +133,53 @@ export function sessionCan(
   }
   return false;
 }
+
+type PermissionRow = {
+  permission_name?: string;
+  permissionName?: string;
+  is_allowed?: boolean | number | string;
+};
+
+const rowsOf = (response: unknown): PermissionRow[] => {
+  if (Array.isArray(response)) return response as PermissionRow[];
+  const nested = (response as { permissions?: unknown } | null)?.permissions;
+  return Array.isArray(nested) ? (nested as PermissionRow[]) : [];
+};
+
+const isAllowed = (value: PermissionRow["is_allowed"]) =>
+  value === undefined ||
+  value === true ||
+  value === 1 ||
+  value === "1" ||
+  value === "true";
+
+/**
+ * The permissions a user has now: everything their role allows, then the
+ * user's own settings on top (a user-level "off" removes a role permission,
+ * a user-level "on" adds one). Takes the role and user permission responses
+ * as the API returns them.
+ */
+export function effectivePermissions(
+  rolePermissions: unknown,
+  userPermissions: unknown,
+): string[] {
+  const allowed = new Set<string>();
+  for (const row of rowsOf(rolePermissions)) {
+    const name = row.permission_name ?? row.permissionName;
+    if (name && isAllowed(row.is_allowed)) allowed.add(name);
+  }
+  for (const row of rowsOf(userPermissions)) {
+    const name = row.permission_name ?? row.permissionName;
+    if (!name) continue;
+    if (isAllowed(row.is_allowed)) allowed.add(name);
+    else allowed.delete(name);
+  }
+  return [...allowed].sort();
+}
+
+/** Whether two permission lists hold the same names, in any order. */
+export function samePermissions(a: readonly string[], b: readonly string[]) {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((name) => set.has(name));
+}

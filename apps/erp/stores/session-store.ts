@@ -6,6 +6,8 @@ export type SessionSnapshot = {
   /** True when the logged-in user is the company super-admin (roleId === 1).
    *  When set, all permission checks are bypassed. */
   isSuperAdmin?: boolean;
+  /** The user's role, used to re-load permissions while signed in. */
+  roleId?: string;
   company?: {
     id: string;
     name: string;
