@@ -58,7 +58,6 @@ export default function CrDrReasonsPage() {
             );
           },
         },
-        { key: "description", label: "Description" },
       ]}
       fields={[
         { name: "reason_name", label: "Reason Name", required: true, placeholder: "e.g. Goods returned, Rate difference" },
@@ -82,7 +81,6 @@ export default function CrDrReasonsPage() {
             { label: "Inactive", value: "inactive" },
           ],
         },
-        { name: "description", label: "Description", placeholder: "Optional short description" },
       ]}
       useList={crDrReasonApi.useList}
       useCreate={crDrReasonApi.useCreate}
