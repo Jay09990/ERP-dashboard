@@ -33,14 +33,20 @@ export function HardDeleteDialog({ company, onClose }: Props) {
   }, [onClose, isPending]);
 
   const expectedCode = (company.company_code ?? "").trim();
-  const codeMatches = expectedCode !== "" && typedCode.trim() === expectedCode;
+  // Case doesn't matter, so Caps Lock on or off both work.
+  const codeMatches =
+    expectedCode !== "" &&
+    typedCode.trim().toLowerCase() === expectedCode.toLowerCase();
   const canSubmit = codeMatches && checked && !isPending;
 
   const handleConfirm = () => {
     if (!canSubmit) return;
-    mutate(company.company_id, {
-      onSuccess: () => onClose(),
-    });
+    mutate(
+      { id: company.company_id, companyCode: expectedCode },
+      {
+        onSuccess: () => onClose(),
+      },
+    );
   };
 
   return (

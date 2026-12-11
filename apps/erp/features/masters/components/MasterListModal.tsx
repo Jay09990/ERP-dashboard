@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import {
   Button,
   DataTable,
@@ -393,6 +394,7 @@ export function MasterListModal<T extends Record<string, any>>({
         </div>
       ) : (
         <DataTable
+          defaultSort={{ key: tableColumns[0]?.key ?? "", dir: "asc" }}
           columns={tableColumns.map((c) => ({
             key: c.key,
             label: c.label,
@@ -495,7 +497,7 @@ export function MasterListModal<T extends Record<string, any>>({
                             {f.type !== "status" && (
                               <option value="">Select {f.label}...</option>
                             )}
-                            {options?.map((opt) => (
+                            {sortByName(options).map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>

@@ -37,6 +37,24 @@ export const crmApi = {
       queryFn: () => apiClient.get<unknown>(endpoints.crm.industries),
       enabled,
     }),
+  /** Lead source options for the lead form (no lead source view needed). */
+  useLeadSourceOptions: (enabled = true) =>
+    useQuery({
+      queryKey: ["crm", "lead-sources", "dropdown"],
+      queryFn: () =>
+        apiClient.get<unknown>(endpoints.masterDropdown("lead-sources")),
+      enabled,
+      staleTime: 60_000,
+    }),
+  /** Industry options for the lead form (no industry view needed). */
+  useIndustryOptions: (enabled = true) =>
+    useQuery({
+      queryKey: ["crm", "industries", "dropdown"],
+      queryFn: () =>
+        apiClient.get<unknown>(endpoints.masterDropdown("industries")),
+      enabled,
+      staleTime: 60_000,
+    }),
   useFollowUps: (scope: string, enabled = true) =>
     useQuery({
       queryKey: ["crm", "follow-ups", scope],
@@ -91,7 +109,8 @@ export const crmApi = {
   useEnquiry: (id: number | string | null, enabled = true) =>
     useQuery({
       queryKey: ["enquiry", id],
-      queryFn: () => apiClient.get<unknown>(endpoints.crm.enquiry(id as number)),
+      queryFn: () =>
+        apiClient.get<unknown>(endpoints.crm.enquiry(id as number)),
       enabled: id != null && enabled,
     }),
   useCreateEnquiry: () =>
@@ -121,10 +140,7 @@ export const crmApi = {
         id,
         quotationId,
       }: { id: number | string; quotationId: number | string }) =>
-        apiClient.post(
-          endpoints.crm.enquiryLinkQuotation(id, quotationId),
-          {},
-        ),
+        apiClient.post(endpoints.crm.enquiryLinkQuotation(id, quotationId), {}),
     ),
   useEnquiryActivities: (id: number | string | null, enabled = true) =>
     useQuery({
@@ -134,9 +150,8 @@ export const crmApi = {
       enabled: id != null && enabled,
     }),
   useCreateEnquiryActivity: () =>
-    useCrmMutation(
-      ({ id, body }: { id: number | string; body: unknown }) =>
-        apiClient.post(endpoints.crm.enquiryActivities(id), body),
+    useCrmMutation(({ id, body }: { id: number | string; body: unknown }) =>
+      apiClient.post(endpoints.crm.enquiryActivities(id), body),
     ),
   useEnquiryDocuments: (id: number | string | null, enabled = true) =>
     useQuery({
@@ -146,9 +161,8 @@ export const crmApi = {
       enabled: id != null && enabled,
     }),
   useCreateEnquiryDocument: () =>
-    useCrmMutation(
-      ({ id, body }: { id: number | string; body: unknown }) =>
-        apiClient.post(endpoints.crm.enquiryDocuments(id), body),
+    useCrmMutation(({ id, body }: { id: number | string; body: unknown }) =>
+      apiClient.post(endpoints.crm.enquiryDocuments(id), body),
     ),
   useDeleteEnquiryDocument: () =>
     useCrmMutation(
@@ -171,4 +185,3 @@ export const enquiryApi = {
   useCreateDocument: crmApi.useCreateEnquiryDocument,
   useDeleteDocument: crmApi.useDeleteEnquiryDocument,
 };
-

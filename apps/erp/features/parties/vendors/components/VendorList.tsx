@@ -7,6 +7,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  FileSpreadsheet,
   Plus,
   Search,
   ShieldCheck,
@@ -14,7 +15,9 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
+import { SortableTh, useTableSort } from "@altrex/ui";
 import { useEffect, useMemo, useState } from "react";
 import {
   PartyFormDrawer,
@@ -28,6 +31,13 @@ import {
   useVendors,
 } from "../api";
 
+/** What each sortable column of the table orders by. */
+function partySortValue(party: PartyRecord, key: string): unknown {
+  if (key === "opening_balance")
+    return Number.parseFloat(String(party.opening_balance || 0)) || 0;
+  return party[key as keyof PartyRecord];
+}
+
 export function VendorList() {
   const { data: vendors = [], isLoading, error } = useVendors();
   const { mutateAsync: createVendor, isPending: isCreating } =
@@ -39,6 +49,7 @@ export function VendorList() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<PartyRecord | null>(
     null,
   );
@@ -94,6 +105,16 @@ export function VendorList() {
     });
   }, [vendors, searchQuery]);
 
+  // Opens A→Z by name; clicking a column header sorts by that column.
+  const {
+    sorted: sortedVendors,
+    sort,
+    toggle: toggleSort,
+  } = useTableSort(filteredVendors, partySortValue, {
+    key: "party_name",
+    dir: "asc",
+  });
+
   const handleFormSubmit = async (values: PartyFormValues) => {
     try {
       if (selectedVendor && (selectedVendor.id || selectedVendor.party_id)) {
@@ -126,17 +147,27 @@ export function VendorList() {
           <span className="altrex-eyebrow">Directory / Parties</span>
           <h1>Vendors</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedVendor(null);
-            setDrawerOpen(true);
-          }}
-          className="altrex-button altrex-button-primary"
-        >
-          <Plus size={16} />
-          <span>Add Vendor</span>
-        </button>
+        <div className="party-header-actions">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="altrex-button altrex-button-secondary"
+          >
+            <FileSpreadsheet size={16} />
+            <span>Import</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedVendor(null);
+              setDrawerOpen(true);
+            }}
+            className="altrex-button altrex-button-primary"
+          >
+            <Plus size={16} />
+            <span>Add Vendor</span>
+          </button>
+        </div>
       </div>
 
       {/* Metric Cards */}
@@ -329,11 +360,41 @@ export function VendorList() {
           <table className="altrex-table">
             <thead>
               <tr>
-                <th style={{ width: "25%" }}>Vendor</th>
-                <th style={{ width: "20%" }}>Contact Person</th>
-                <th style={{ width: "15%" }}>Phone</th>
-                <th style={{ width: "15%" }}>GSTIN</th>
-                <th style={{ width: "15%", textAlign: "right" }}>Balance</th>
+                <SortableTh
+                  label="Vendor"
+                  sortKey="party_name"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "25%" }}
+                />
+                <SortableTh
+                  label="Contact Person"
+                  sortKey="contact_name"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "20%" }}
+                />
+                <SortableTh
+                  label="Phone"
+                  sortKey="phone"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%" }}
+                />
+                <SortableTh
+                  label="GSTIN"
+                  sortKey="gst_no"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%" }}
+                />
+                <SortableTh
+                  label="Balance"
+                  sortKey="opening_balance"
+                  sort={sort}
+                  onSort={toggleSort}
+                  style={{ width: "15%", textAlign: "right" }}
+                />
                 <th style={{ width: "10%", textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
@@ -421,7 +482,7 @@ export function VendorList() {
                   </td>
                 </tr>
               ) : (
-                filteredVendors.map((v: PartyRecord, index: number) => {
+                sortedVendors.map((v: PartyRecord, index: number) => {
                   const id = v.party_id ?? v.id;
                   const rowKey = `vendor-${id}-${index}`;
                   const balance = Number.parseFloat(
@@ -619,6 +680,14 @@ export function VendorList() {
         </div>
       </div>
 
+      {importOpen && (
+        <PartyImportDialog
+          type="vendor"
+          existing={vendors}
+          create={createVendor}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
       {drawerOpen && (
         <PartyFormDrawer
           partyType="vendor"

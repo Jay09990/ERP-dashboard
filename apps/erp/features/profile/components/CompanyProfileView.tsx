@@ -114,10 +114,10 @@ export function CompanyProfileView() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Master lookups
-  const { data: banksData } = bankApi.useList();
-  const { data: countriesData } = countryApi.useList();
-  const { data: statesData } = stateApi.useList();
-  const { data: citiesData } = cityApi.useList();
+  const { data: banksData } = bankApi.useDropdown();
+  const { data: countriesData } = countryApi.useDropdown();
+  const { data: statesData } = stateApi.useDropdown();
+  const { data: citiesData } = cityApi.useDropdown();
 
   const banks = extractRecords(banksData);
   const countries = extractRecords(countriesData);

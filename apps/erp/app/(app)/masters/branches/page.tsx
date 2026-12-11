@@ -5,7 +5,7 @@ import { MasterListModal } from "@/features/masters/components/MasterListModal";
 import { lookupLabel, toOptions } from "@/features/masters/options";
 
 export default function BranchesPage() {
-  const { data: cityData } = cityApi.useList();
+  const { data: cityData } = cityApi.useDropdown();
   const cities = toOptions(cityData, ["city_id"], ["city_name", "name"]);
 
   return (

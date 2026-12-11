@@ -29,11 +29,9 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "recharts",
-      "@altrex/ui",
-    ],
+    // @altrex/ui is left out on purpose: its barrel rewrite cached a stale
+    // export map and made DataTable undefined after it moved files.
+    optimizePackageImports: ["lucide-react", "recharts"],
   },
   async headers() {
     return [

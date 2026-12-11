@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { ItemFormDrawer } from "@/features/items/components/ItemFormDrawer";
 
 import { useItems } from "@/features/items";
@@ -64,7 +65,7 @@ export function TransferFormDrawer({
   );
 
   // Fetch UOMs
-  const { data: uomsData } = uomApi.useList();
+  const { data: uomsData } = uomApi.useDropdown();
   const uomsList = useMemo(() => extractList<any>(uomsData), [uomsData]);
 
   // Fetch Warehouses
@@ -314,7 +315,7 @@ export function TransferFormDrawer({
                     }}
                   >
                     <option value="">-- Source Warehouse --</option>
-                    {warehousesList.map((wh: any) => {
+                    {sortByName(warehousesList).map((wh: any) => {
                       const id = wh.warehouse_id ?? wh.id;
                       const name =
                         wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
@@ -353,7 +354,7 @@ export function TransferFormDrawer({
                     }}
                   >
                     <option value="">-- Destination Warehouse --</option>
-                    {warehousesList.map((wh: any) => {
+                    {sortByName(warehousesList).map((wh: any) => {
                       const id = wh.warehouse_id ?? wh.id;
                       const name =
                         wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
@@ -522,7 +523,7 @@ export function TransferFormDrawer({
                               }}
                             >
                               <option value="">Select Item</option>
-                              {itemsList.map((item: any) => {
+                              {sortByName(itemsList).map((item: any) => {
                                 const id =
                                   item.item_id ?? item.id ?? item.tbl_items_id;
                                 const name =
@@ -615,7 +616,7 @@ export function TransferFormDrawer({
                               }}
                             >
                               <option value="">NOS</option>
-                              {uomsList.map((u: any) => {
+                              {sortByName(uomsList).map((u: any) => {
                                 const id = u.unit_id ?? u.id;
                                 const code =
                                   u.unit_code ?? u.unit_name ?? `Unit #${id}`;

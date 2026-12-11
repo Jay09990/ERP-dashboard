@@ -111,6 +111,7 @@ export function CompanyLoginForm() {
         permissions: normalizePermissionNames(u.permissions),
         // roleId 1 = super-admin: bypass all permission guards
         isSuperAdmin: roleId === 1,
+        roleId: roleId ? String(roleId) : undefined,
         company:
           u.companyId || u.company_id || u.company
             ? {

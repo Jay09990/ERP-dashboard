@@ -9,9 +9,20 @@ export const itemCategorySchema = z.object({
   parent_category_id: z.union([z.number(), z.string(), z.null()]).optional(),
 });
 
+/** Longest item description, in words. */
+export const ITEM_DESCRIPTION_MAX_WORDS = 500;
+
+export const countWords = (text: string | undefined) =>
+  (text ?? "").trim().split(/\s+/).filter(Boolean).length;
+
 export const itemSchema = z.object({
   item_name: z.string().min(1, "Item name is required"),
-  item_description: z.string().optional(),
+  item_description: z
+    .string()
+    .optional()
+    .refine((text) => countWords(text) <= ITEM_DESCRIPTION_MAX_WORDS, {
+      message: `Keep the description to ${ITEM_DESCRIPTION_MAX_WORDS} words or fewer.`,
+    }),
   item_specification: z.string().optional(),
   hsn_code: z.string().optional(),
   item_type: z.union([z.number(), z.string()]).optional(),

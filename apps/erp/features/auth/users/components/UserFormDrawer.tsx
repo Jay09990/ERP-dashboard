@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { Button } from "@altrex/ui";
@@ -261,7 +262,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                   disabled={loadingRoles}
                 >
                   <option value="">Select a role...</option>
-                  {roles.map((r: any) => (
+                  {sortByName(roles).map((r: any) => (
                     <option
                       key={r.role_id ?? r.id}
                       value={(r.role_id ?? r.id).toString()}
@@ -375,7 +376,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                     disabled={loadingRoles}
                   >
                     <option value="">Select a role...</option>
-                    {roles.map((r: any) => (
+                    {sortByName(roles).map((r: any) => (
                       <option
                         key={r.role_id ?? r.id}
                         value={(r.role_id ?? r.id).toString()}

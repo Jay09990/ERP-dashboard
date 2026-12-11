@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
@@ -36,7 +37,7 @@ export function PartyFormDrawer({
     : `New ${partyType === "customer" ? "Customer" : "Vendor"}`;
 
   // Currency master data is shared with Items and transactional documents.
-  const { data: currencyData = [] } = currencyApi.useList();
+  const { data: currencyData = [] } = currencyApi.useDropdown();
   const currencies = Array.isArray(currencyData)
     ? currencyData
     : (currencyData as any).data || [];
@@ -405,7 +406,7 @@ export function PartyFormDrawer({
                   className="altrex-input altrex-select"
                   {...register("currency_id")}
                 >
-                  {currencies.map((c: any) => (
+                  {sortByName(currencies).map((c: any) => (
                     <option
                       key={c.id ?? c.currency_id}
                       value={c.id ?? c.currency_id}

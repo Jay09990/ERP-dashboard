@@ -1,5 +1,32 @@
 const masterApiBase = "/api/master";
 
+/** Masters served by GET /api/master/dropdown/:master. */
+export type MasterDropdown =
+  | "country"
+  | "state"
+  | "city"
+  | "currency"
+  | "tax-types"
+  | "units"
+  | "financial-years"
+  | "payment-terms"
+  | "bank"
+  | "cr-dr-reason"
+  | "chart-of-accounts"
+  | "departments"
+  | "branch"
+  | "designations"
+  | "shifts"
+  | "holidays"
+  | "cost-centers"
+  | "document-types"
+  | "document-series"
+  | "item-types"
+  | "item-categories"
+  | "lead-sources"
+  | "industries"
+  | "labour-trades";
+
 export const endpoints = {
   auth: {
     login: "/api/auth/login",
@@ -74,6 +101,13 @@ export const endpoints = {
     debitNote: "/api/debit_note",
     debitNoteDetail: (id: string | number) => `/api/debit_note/${id}`,
   },
+  /**
+   * Read-only option lists for dropdowns: GET /api/master/dropdown/:master.
+   * Needs no master view permission, so forms can fill their dropdowns
+   * without opening the master tables to the user.
+   */
+  masterDropdown: (master: MasterDropdown) =>
+    `${masterApiBase}/dropdown/${master}`,
   masters: {
     // Master routes are mounted beneath /api/master by the Express backend.
     country: `${masterApiBase}/country`,
@@ -183,14 +217,10 @@ export const endpoints = {
     enquiry: (id: string | number) => `/api/enquiry/${id}`,
     enquiryStatus: (id: string | number, status: string) =>
       `/api/enquiry/${id}/status/${status}`,
-    enquiryLinkQuotation: (
-      id: string | number,
-      quotationId: string | number,
-    ) => `/api/enquiry/${id}/link-quotation/${quotationId}`,
-    enquiryActivities: (id: string | number) =>
-      `/api/enquiry/${id}/activities`,
-    enquiryDocuments: (id: string | number) =>
-      `/api/enquiry/${id}/documents`,
+    enquiryLinkQuotation: (id: string | number, quotationId: string | number) =>
+      `/api/enquiry/${id}/link-quotation/${quotationId}`,
+    enquiryActivities: (id: string | number) => `/api/enquiry/${id}/activities`,
+    enquiryDocuments: (id: string | number) => `/api/enquiry/${id}/documents`,
     enquiryDocument: (id: string | number, docId: string | number) =>
       `/api/enquiry/${id}/documents/${docId}`,
   },
@@ -256,8 +286,7 @@ export const endpoints = {
 
     // Overtime
     overtime: "/api/hrms/overtime",
-    overtimeReview: (id: string | number) =>
-      `/api/hrms/overtime/${id}/review`,
+    overtimeReview: (id: string | number) => `/api/hrms/overtime/${id}/review`,
     overtimeRequests: "/api/hrms/overtime",
     overtimeRequestReview: (id: string | number) =>
       `/api/hrms/overtime/${id}/review`,
@@ -296,17 +325,13 @@ export const endpoints = {
     // Payroll
     payroll: "/api/hrms/payroll",
     payrollDetail: (id: string | number) => `/api/hrms/payroll/${id}`,
-    payrollApprove: (id: string | number) =>
-      `/api/hrms/payroll/${id}/approve`,
-    payrollDelete: (id: string | number) =>
-      `/api/hrms/payroll/${id}/delete`,
+    payrollApprove: (id: string | number) => `/api/hrms/payroll/${id}/approve`,
+    payrollDelete: (id: string | number) => `/api/hrms/payroll/${id}/delete`,
     payrollBankAdvice: (id: string | number) =>
       `/api/hrms/payroll/${id}/bank-advice`,
-    payrollPayAll: (id: string | number) =>
-      `/api/hrms/payroll/${id}/pay-all`,
+    payrollPayAll: (id: string | number) => `/api/hrms/payroll/${id}/pay-all`,
     payslip: (itemId: string | number) => `/api/hrms/payslips/${itemId}`,
-    payslipPdf: (itemId: string | number) =>
-      `/api/hrms/payslips/${itemId}/pdf`,
+    payslipPdf: (itemId: string | number) => `/api/hrms/payslips/${itemId}/pdf`,
     payslipPayment: (itemId: string | number) =>
       `/api/hrms/payslips/${itemId}/payments`,
     paymentReverse: (paymentId: string | number) =>
@@ -331,4 +356,3 @@ export const endpoints = {
     automationRun: "/api/hrms/automation/run",
   },
 } as const;
-

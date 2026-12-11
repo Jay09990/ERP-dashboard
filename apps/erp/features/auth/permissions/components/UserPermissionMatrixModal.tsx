@@ -11,6 +11,7 @@ import {
   useUserPermissions,
 } from "../api";
 import type { PermissionItem } from "../api";
+import { userOverrides } from "../user-overrides";
 import { PermissionGrid } from "./PermissionGrid";
 
 interface Props {
@@ -74,7 +75,14 @@ export function UserPermissionMatrixModal({
   }, [allPermissions, rolePermissions, userPermissions]);
 
   const handleSave = () => {
-    updatePermissions(permissions, {
+    // Only the user's own settings are saved (see userOverrides), so the
+    // rest keeps following the role.
+    const toSave = userOverrides(
+      permissions,
+      rolePermissions ?? [],
+      userPermissions ?? [],
+    );
+    updatePermissions(toSave, {
       onSuccess: () => {
         toast.success(`Permissions saved for ${userName}`);
         onClose();

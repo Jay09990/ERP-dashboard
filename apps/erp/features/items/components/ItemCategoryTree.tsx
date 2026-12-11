@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { Button, LoadingState, confirmDialog } from "@altrex/ui";
 import { FolderTree, Plus, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -395,7 +396,7 @@ export function ItemCategoryTree() {
                     onChange={(e) => setParentId(e.target.value)}
                   >
                     <option value="">(None - Top Level Root)</option>
-                    {categories.map((c) => (
+                    {sortByName(categories).map((c) => (
                       <option
                         key={extractCategoryId(c)}
                         value={extractCategoryId(c).toString()}

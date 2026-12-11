@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { useItems } from "@/features/items";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -450,7 +451,7 @@ export function StockLedgerView() {
           }}
         >
           <option value="">All Items</option>
-          {itemsList.map((item: any) => {
+          {sortByName(itemsList).map((item: any) => {
             const id = item.item_id ?? item.id;
             const name = item.item_name ?? item.name ?? `Item #${id}`;
             return (
@@ -473,7 +474,7 @@ export function StockLedgerView() {
           }}
         >
           <option value="">All Warehouses</option>
-          {warehousesList.map((wh: any) => {
+          {sortByName(warehousesList).map((wh: any) => {
             const id = wh.warehouse_id ?? wh.id;
             const name = wh.warehouse_name ?? wh.name ?? `Warehouse #${id}`;
             return (

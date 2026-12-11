@@ -9,6 +9,7 @@ import {
   useUpdateUserPermissions,
   useUserPermissions,
 } from "@/features/auth/permissions/api";
+import { userOverrides } from "@/features/auth/permissions/user-overrides";
 import { useUsers } from "@/features/auth/users/api";
 import { useMemo } from "react";
 
@@ -52,7 +53,12 @@ export function UserPermissionsWrapper({ id }: { id: string }) {
 
   const handleSave = async (permissions: any[]) => {
     try {
-      await updatePermissions(permissions);
+      // Save only the user's exceptions (see userOverrides). Saving every row
+      // pinned the whole list on the user, so later changes to the role no
+      // longer reached them.
+      await updatePermissions(
+        userOverrides(permissions, rolePermissions, userPermissions),
+      );
       toast.success("User permissions saved successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to update permissions");

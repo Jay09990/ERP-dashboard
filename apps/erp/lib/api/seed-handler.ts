@@ -181,8 +181,23 @@ function findProjectResponse(path: string[]): unknown | undefined {
   return undefined;
 }
 
+/** /api/master/dropdown/:master -> the seed collection it lists. */
+const dropdownSources: Record<string, string> = {
+  "item-types": "/api/items/item-types",
+  "item-categories": "/api/items/item-category",
+  "lead-sources": "/api/crm/lead_sources",
+  industries: "/api/crm/industries",
+  "labour-trades": "/api/manpower/trades",
+};
+
 function findReadResponse(request: NextRequest, path: string[]) {
   const apiPath = `/api/${path.join("/")}`;
+
+  const dropdown = apiPath.match(/^\/api\/master\/dropdown\/([a-z-]+)$/);
+  if (dropdown) {
+    const master = dropdown[1];
+    return collections[dropdownSources[master] ?? `/api/master/${master}`];
+  }
 
   if (apiPath === "/api/auth/profile") return erpSeed.companyProfile;
   if (apiPath === "/api/hrms/settings") return erpSeed.hrms.settings;
@@ -227,7 +242,6 @@ function findReadResponse(request: NextRequest, path: string[]) {
     const detail = erpSeed.projects.detail as SeedRecord;
     return detail.equipmentLogs ?? [];
   }
-
 
   if (
     apiPath === "/api/auth/roles/1/permissions" ||

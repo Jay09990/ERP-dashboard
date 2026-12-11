@@ -773,3 +773,32 @@ tr.altrex-row-tone.is-selected > td {
 .altrex-bento-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 10px; }
 @media (max-width: 1100px) { .altrex-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .altrex-bento { grid-template-columns: minmax(0, 1fr); } .altrex-bento-wide, .altrex-bento-lg { grid-column: auto; } .altrex-bento-tall, .altrex-bento-lg { grid-row: auto; } }
+
+/* Sortable table headers: the label is a button; the arrow shows the order. */
+.altrex-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.altrex-sort-button svg {
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+.altrex-sort-button:hover {
+  color: var(--altrex-text);
+}
+.altrex-sort-button:hover svg,
+.altrex-sort-button.is-active svg {
+  opacity: 1;
+}
+.altrex-sort-button.is-active {
+  color: var(--altrex-primary);
+}

@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { sortByName } from "@/lib/sort-options";
 import { useQuery } from "@tanstack/react-query";
 
 export type ReferenceOption = {
@@ -104,29 +105,29 @@ const listDefinitions = {
     labelKeys: ["item_name", "item_code", "name"],
   },
   units: {
-    queryKey: ["uom", "list", undefined],
-    endpoint: endpoints.masters.uom,
+    queryKey: ["uom", "dropdown"],
+    endpoint: endpoints.masterDropdown("units"),
     listKeys: ["units", "uom", "uoms"],
     idKeys: ["unit_id", "uom_id", "id"],
     labelKeys: ["unit_name", "unit_code", "name"],
   },
   cities: {
-    queryKey: ["cities", "list", undefined],
-    endpoint: endpoints.masters.city,
+    queryKey: ["cities", "dropdown"],
+    endpoint: endpoints.masterDropdown("city"),
     listKeys: ["cities", "city"],
     idKeys: ["city_id", "id"],
     labelKeys: ["city_name", "name"],
   },
   states: {
-    queryKey: ["states", "list", undefined],
-    endpoint: endpoints.masters.state,
+    queryKey: ["states", "dropdown"],
+    endpoint: endpoints.masterDropdown("state"),
     listKeys: ["states", "state"],
     idKeys: ["state_id", "id"],
     labelKeys: ["state_name", "name"],
   },
   countries: {
-    queryKey: ["countries", "list", undefined],
-    endpoint: endpoints.masters.country,
+    queryKey: ["countries", "dropdown"],
+    endpoint: endpoints.masterDropdown("country"),
     listKeys: ["countries", "country"],
     idKeys: ["country_id", "id"],
     labelKeys: ["country_name", "name"],
@@ -168,8 +169,8 @@ const listDefinitions = {
     labelKeys: ["party_name", "vendor_name", "name"],
   },
   trades: {
-    queryKey: ["manpower", "trades"],
-    endpoint: endpoints.manpower.trades,
+    queryKey: ["manpower", "trades", "dropdown"],
+    endpoint: endpoints.masterDropdown("labour-trades"),
     listKeys: ["trades", "trade", "data"],
     idKeys: ["trade_id", "id"],
     labelKeys: ["trade_name", "name"],
@@ -321,7 +322,7 @@ function optionsFromResponse(
       `Reference-data records are missing expected ID fields (${definition.idKeys.join(", ")}).`,
     );
   }
-  return options;
+  return sortByName(options);
 }
 
 function useReferenceList(

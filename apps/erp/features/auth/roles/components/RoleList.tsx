@@ -384,6 +384,7 @@ export function RoleList() {
         </div>
       ) : (
         <DataTable
+          defaultSort={{ key: "role_name", dir: "asc" }}
           columns={columns.map((c) => ({
             key: c.key,
             label: c.label,

@@ -99,6 +99,7 @@ export function VendorList() {
       </FilterBar>
 
       <DataTable
+        defaultSort={{ key: "party_name", dir: "asc" }}
         columns={[
           { key: "party_name", label: "Vendor Name" },
           { key: "email", label: "Email" },

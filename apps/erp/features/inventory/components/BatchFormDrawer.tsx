@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByName } from "@/lib/sort-options";
 import { useItems } from "@/features/items";
 import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
 import { Button } from "@altrex/ui";
@@ -148,7 +149,7 @@ export function BatchFormDrawer({
                 }}
               >
                 <option value="">-- Choose Item --</option>
-                {itemsList.map((item: any) => {
+                {sortByName(itemsList).map((item: any) => {
                   const id = item.item_id ?? item.id;
                   const name = item.item_name ?? item.name ?? `Item #${id}`;
                   const code =
