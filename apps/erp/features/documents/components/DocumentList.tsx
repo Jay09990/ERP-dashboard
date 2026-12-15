@@ -1058,12 +1058,28 @@ async function printDocument(
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
-  @page { size: ${pageSpec.pageSize}; margin: 8mm 5mm 12mm; }
+  /* No page margin, so the browser has nowhere to print its own header and
+     footer (the page address, date and title). The page's spacing comes
+     from .print-page below instead. */
+  @page { size: ${pageSpec.pageSize}; margin: 0; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; background: #ffffff; }
+  /* Its head and foot rows repeat on every printed page: the top and bottom
+     margins of each page. The cell's padding is the side margin. */
+  table.print-page { width: 100%; border-collapse: collapse; }
+  table.print-page > thead > tr > td,
+  table.print-page > tfoot > tr > td,
+  table.print-page > tbody > tr > td { padding: 0; border: 0; }
+  table.print-page > thead .print-space { height: 8mm; }
+  table.print-page > tfoot .print-space { height: 12mm; }
+  table.print-page > tbody > tr > td { padding: 0 5mm; vertical-align: top; }
   ${DOCUMENT_SHEET_CSS}
   .doc-sheet { font-size: ${pageSpec.printFontPx}px; min-height: ${pageSpec.pageMm[1] - 21}mm; }
 </style></head><body>
+<table class="print-page" role="presentation">
+<thead><tr><td><div class="print-space"></div></td></tr></thead>
+<tfoot><tr><td><div class="print-space"></div></td></tr></tfoot>
+<tbody><tr><td>
 <section class="doc-sheet fmt-${format}">
   ${
     hasBrandRightHeader(docType)
@@ -1174,6 +1190,8 @@ async function printDocument(
     }
   </div>
 </section>
+</td></tr></tbody>
+</table>
 </body></html>`;
 
   // One page per chosen copy, each named (Original Copy, Duplicate...).

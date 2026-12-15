@@ -104,7 +104,9 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .empty { padding: 1.8em 0.5em; text-align: center; color: var(--sheet-muted); }
 
 /* Amount in words and bank details beside the totals. */
-.doc-sheet .sheet-summary { display: grid; grid-template-columns: 1fr 26.4em; gap: 3.6em; align-items: start; }
+/* It sits at the foot of the (last) page with the terms and signature under
+   it, however much room the items leave. */
+.doc-sheet .sheet-summary { display: grid; grid-template-columns: 1fr 26.4em; gap: 3.6em; align-items: start; margin-top: auto; }
 .doc-sheet .sheet-summary-left { display: flex; flex-direction: column; gap: 1.45em; }
 .doc-sheet .sheet-words { margin-top: 0.3em; font-size: 1.27em; font-weight: 600; }
 .doc-sheet .sheet-bank { margin-top: 0.3em; font-size: 1.18em; line-height: 1.5; }
@@ -118,6 +120,7 @@ export const DOCUMENT_SHEET_CSS = `
 /* Terms and signature, at the foot of the page. The terms start level with
    the "For company" line; with no terms the signature still sits right. */
 .doc-sheet .sheet-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 3.6em; margin-top: auto; padding-top: 1.1em; border-top: 1px solid var(--sheet-navy); }
+.doc-sheet .sheet-summary ~ .sheet-bottom { margin-top: 0; }
 .doc-sheet .terms p { margin-top: 0.3em; color: var(--sheet-text); font-size: 1.09em; line-height: 1.5; }
 .doc-sheet .sig { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }
 .doc-sheet .sig-for { font-size: 1.18em; font-weight: 600; }
