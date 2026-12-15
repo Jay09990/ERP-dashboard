@@ -1057,11 +1057,11 @@ async function printDocument(
 <html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
-  @page { size: ${pageSpec.pageSize}; margin: 6mm 5mm; }
+  @page { size: ${pageSpec.pageSize}; margin: 8mm 5mm 12mm; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; background: #ffffff; }
   ${DOCUMENT_SHEET_CSS}
-  .doc-sheet { font-size: ${pageSpec.printFontPx}px; min-height: ${pageSpec.pageMm[1] - 13}mm; }
+  .doc-sheet { font-size: ${pageSpec.printFontPx}px; min-height: ${pageSpec.pageMm[1] - 21}mm; }
 </style></head><body>
 <section class="doc-sheet fmt-${format}">
   ${
