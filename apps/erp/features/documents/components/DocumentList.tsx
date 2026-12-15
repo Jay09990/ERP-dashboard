@@ -30,6 +30,7 @@ import {
   sheetFacts,
   sheetTitle,
   taxRowLabel,
+  lineColGroupHtml,
 } from "@/features/documents/sheet-content";
 import {
   canResendForStatus,
@@ -1102,12 +1103,13 @@ async function printDocument(
     isDeliveryChallan
       ? `
   <table class="sheet-lines">
+    ${lineColGroupHtml(0, true)}
     <thead>
       <tr>
-        <th class="left" style="width:5%">#</th>
+        <th class="left">#</th>
         <th class="left">Item &amp; description</th>
-        <th class="left" style="width:14%">HSN/SAC</th>
-        <th style="width:16%">Qty</th>
+        <th class="left">HSN/SAC</th>
+        <th>Qty</th>
       </tr>
     </thead>
     <tbody>
@@ -1117,6 +1119,7 @@ async function printDocument(
   `
       : `
   <table class="sheet-lines">
+    ${lineColGroupHtml(3 + (hasDiscountInItems ? 1 : 0) + taxCols.length)}
     <thead>
       <tr>
         <th class="left">#</th>

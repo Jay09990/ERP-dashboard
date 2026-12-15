@@ -86,7 +86,7 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet.fmt-a5 .sheet-parties:has(.same-as-billing) { grid-template-columns: 1fr; }
 
 /* Line items */
-.doc-sheet table.sheet-lines { width: 100%; border-collapse: collapse; font-size: 1.18em; }
+.doc-sheet table.sheet-lines { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 1.18em; }
 .doc-sheet table.sheet-lines th { padding: 0.65em 0.35em; color: var(--sheet-navy); background: transparent; font-size: 0.846em; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2; text-align: right; text-transform: uppercase; vertical-align: bottom; border: 0; border-top: 2px solid var(--sheet-navy); border-bottom: 2px solid var(--sheet-navy); }
 .doc-sheet table.sheet-lines th.left { text-align: left; }
 .doc-sheet table.sheet-lines td { padding: 0.75em 0.35em; color: inherit; background: transparent; vertical-align: top; border: 0; border-bottom: 1px solid var(--sheet-navy); }
@@ -94,6 +94,11 @@ export const DOCUMENT_SHEET_CSS = `
 .doc-sheet .item-name { font-weight: 600; }
 .doc-sheet .item-desc { margin-top: 0.15em; color: var(--sheet-muted); font-size: 0.92em; line-height: 1.3; white-space: pre-line; }
 .doc-sheet .num { text-align: right; white-space: nowrap; }
+/* Columns keep fixed widths (see lineColumnWidths): whatever doesn't fit
+   wraps onto more lines, so rows grow down the page, never across it. */
+.doc-sheet table.sheet-lines th,
+.doc-sheet table.sheet-lines td { overflow-wrap: anywhere; word-break: normal; }
+.doc-sheet table.sheet-lines td.num { white-space: normal; }
 .doc-sheet td.amount { font-weight: 600; }
 .doc-sheet .sub { color: var(--sheet-muted); font-size: 0.85em; }
 .doc-sheet .empty { padding: 1.8em 0.5em; text-align: center; color: var(--sheet-muted); }

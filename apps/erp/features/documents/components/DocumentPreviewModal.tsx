@@ -20,6 +20,7 @@ import {
   sheetFacts,
   sheetTitle,
   taxRowLabel,
+  lineColumnWidths,
 } from "@/features/documents/sheet-content";
 import { pickPartyAddresses } from "@/features/documents/party-addresses";
 import { useItems } from "@/features/items/api";
@@ -929,6 +930,10 @@ export function DocumentPreviewModal({
           </div>
 
           <table className="sheet-lines">
+            <LineColGroup
+              challan={isDeliveryChallan}
+              moneyColumns={3 + (hasDiscountInItems ? 1 : 0) + taxCols.length}
+            />
             <thead>
               <tr>
                 <th className="left">#</th>
@@ -1540,5 +1545,28 @@ export function DocumentPreviewModal({
       {inlinePane}
       {fullView && dialog}
     </>
+  );
+}
+
+/** Fixed column widths for the item table (see lineColumnWidths). */
+function LineColGroup({
+  moneyColumns,
+  challan,
+}: {
+  moneyColumns: number;
+  challan: boolean;
+}) {
+  const w = lineColumnWidths(moneyColumns, challan);
+  const money = challan ? 0 : moneyColumns;
+  return (
+    <colgroup>
+      <col style={{ width: `${w.sno}%` }} />
+      <col style={{ width: `${w.item}%` }} />
+      <col style={{ width: `${w.hsn}%` }} />
+      <col style={{ width: `${w.qty}%` }} />
+      {Array.from({ length: money }, (_, i) => (
+        <col key={i} style={{ width: `${w.money}%` }} />
+      ))}
+    </colgroup>
   );
 }

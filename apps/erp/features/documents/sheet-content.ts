@@ -151,3 +151,42 @@ export function taxRowLabel(lines: LineTaxes[], column: TaxColumn): string {
   const [rate] = [...rates];
   return rate > 0 ? `${label} @ ${Number(rate.toFixed(2))}%` : label;
 }
+
+/**
+ * Widths (in %) of the item table's columns, so the table keeps its shape
+ * whatever is typed in a line: a long description wraps onto more lines
+ * instead of widening its column and squeezing or pushing out the others.
+ * The item column takes what the fixed columns leave, never less than a
+ * quarter of the table; money columns shrink first to keep it so.
+ */
+export function lineColumnWidths(
+  moneyColumns: number,
+  challan = false,
+): { sno: number; item: number; hsn: number; qty: number; money: number } {
+  if (challan) return { sno: 5, item: 65, hsn: 14, qty: 16, money: 0 };
+  const sno = 4;
+  const hsn = 8;
+  const qty = 10;
+  const minItem = 25;
+  let money = 10.5;
+  const left = 100 - sno - hsn - qty;
+  if (moneyColumns > 0 && left - money * moneyColumns < minItem) {
+    money = Math.max(7, (left - minItem) / moneyColumns);
+  }
+  const round = (n: number) => Math.round(n * 100) / 100;
+  money = round(money);
+  return {
+    sno,
+    item: round(left - money * moneyColumns),
+    hsn,
+    qty,
+    money,
+  };
+}
+
+/** A <colgroup> for the item table, as HTML. */
+export function lineColGroupHtml(moneyColumns: number, challan = false) {
+  const w = lineColumnWidths(moneyColumns, challan);
+  const col = (pct: number) => `<col style="width:${pct}%">`;
+  return `<colgroup>${col(w.sno)}${col(w.item)}${col(w.hsn)}${col(w.qty)}${Array.from({ length: challan ? 0 : moneyColumns }, () => col(w.money)).join("")}</colgroup>`;
+}
