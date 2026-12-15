@@ -135,4 +135,13 @@ export const DOCUMENT_SHEET_CSS = `
 
 /* Each copy (Original Copy, Duplicate...) prints on a page of its own. */
 .doc-sheet + .doc-sheet { break-before: page; page-break-before: always; }
+/* Printing: rows, totals and signatures never split across pages, and the
+   item table's headings repeat on each page it runs onto. */
+.doc-sheet .sheet-lines thead { display: table-header-group; }
+.doc-sheet .sheet-lines tr,
+.doc-sheet .sheet-head,
+.doc-sheet .sheet-parties,
+.doc-sheet .sheet-summary,
+.doc-sheet .sig,
+.doc-sheet .sigs { break-inside: avoid; page-break-inside: avoid; }
 `;
