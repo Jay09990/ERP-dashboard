@@ -121,6 +121,75 @@ function spansOf(sheet: HTMLElement, selector: string): Span[] {
     .map((r) => ({ top: r.top - origin, bottom: r.bottom - origin }));
 }
 
+/**
+ * The closing section (totals, amount in words, terms, signature): from the
+ * summary, or the terms if there is none, to the last of them.
+ */
+function tailOf(sheet: HTMLElement): Span | undefined {
+  const first =
+    sheet.querySelector<HTMLElement>(".sheet-summary") ??
+    sheet.querySelector<HTMLElement>(".sheet-bottom");
+  if (!first) return undefined;
+  const origin = sheet.getBoundingClientRect().top;
+  const parts = Array.from(
+    sheet.querySelectorAll<HTMLElement>(".sheet-summary, .sheet-bottom"),
+  ).map((el) => el.getBoundingClientRect());
+  return {
+    top: first.getBoundingClientRect().top - origin,
+    bottom: Math.max(...parts.map((r) => r.bottom)) - origin,
+  };
+}
+
+/** A pixel row of the drawn sheet: empty, with some ink, or a rule across. */
+export const ROW_BLANK = 0;
+export const ROW_INK = 1;
+export const ROW_RULE = 2;
+
+/**
+ * What each pixel row of the image holds: blank (white across), a rule (a
+ * line across most of the width, like a table row's border) or other ink.
+ */
+export function classifyRows(canvas: HTMLCanvasElement): Uint8Array {
+  const rows = new Uint8Array(canvas.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return rows;
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const stride = canvas.width * 4;
+  const samples = Math.ceil(canvas.width / 2);
+  for (let y = 0; y < canvas.height; y++) {
+    let inked = 0;
+    for (let x = 0; x < canvas.width; x += 2) {
+      const i = y * stride + x * 4;
+      if (data[i] < 235 || data[i + 1] < 235 || data[i + 2] < 235) inked++;
+    }
+    rows[y] =
+      inked === 0 ? ROW_BLANK : inked > samples * 0.8 ? ROW_RULE : ROW_INK;
+  }
+  return rows;
+}
+
+/**
+ * Where to end a page planned to end at `target`. If the image is blank
+ * there, the plan stands. If not (the drawn layout came out a little off
+ * the measured one), the page ends just below the nearest rule above it,
+ * such as the border under the previous table row, never above `floor`;
+ * failing that, at `target`.
+ */
+export function snapBreak(
+  rows: Uint8Array,
+  target: number,
+  floor: number,
+): number {
+  if (target >= rows.length) return target;
+  if (rows[target] === ROW_BLANK && rows[target - 1] !== ROW_INK) {
+    return target;
+  }
+  for (let y = target - 1; y > floor; y--) {
+    if (rows[y] === ROW_RULE) return y + 1;
+  }
+  return target;
+}
+
 function itemTableOf(
   sheet: HTMLElement,
 ): { header: Span; body: Span } | undefined {
@@ -193,6 +262,11 @@ export async function downloadDocumentPdf(
     doc.open();
     doc.write(html);
     doc.close();
+    // The PDF sets its own page margins; drop the print-only page spacing.
+    const flat = doc.createElement("style");
+    flat.textContent =
+      "table.print-page > thead, table.print-page > tfoot { display: none !important; } table.print-page > tbody > tr > td { padding: 0 !important; }";
+    doc.head.appendChild(flat);
     await whenLoaded(doc);
 
     const pdf = new jsPDF({
@@ -221,6 +295,7 @@ export async function downloadDocumentPdf(
             keep: Span[];
             fine: Span[];
             table?: { header: Span; body: Span };
+            tail?: Span;
           }
         | undefined;
       const canvas = await html2canvas(sheet, {
@@ -237,6 +312,7 @@ export async function downloadDocumentPdf(
             keep: spansOf(copy, KEEP_SELECTOR),
             fine: spansOf(copy, FINE_SELECTOR),
             table: itemTableOf(copy),
+            tail: tailOf(copy),
           };
         },
       });
@@ -246,13 +322,14 @@ export async function downloadDocumentPdf(
         keep: spansOf(sheet, KEEP_SELECTOR),
         fine: spansOf(sheet, FINE_SELECTOR),
         table: itemTableOf(sheet),
+        tail: tailOf(sheet),
       };
       const table = measured.table;
       const pxPerCss = canvas.width / (measured.width || sheetWidthCss);
       const plan = planPages(
         canvas.height / pxPerCss,
         (contentHmm / contentWmm) * (measured.width || sheetWidthCss),
-        measured.keep,
+        measured.tail ? [...measured.keep, measured.tail] : measured.keep,
         measured.fine,
         table,
       );
@@ -260,43 +337,82 @@ export async function downloadDocumentPdf(
       const toPx = (css: number) => Math.round(css * pxPerCss);
       const headerTop = table ? toPx(table.header.top) : 0;
       const headerH = table ? toPx(table.header.bottom) - headerTop : 0;
+      const bodyTop = table ? toPx(table.body.top) : 0;
+      const bodyBottom = table ? toPx(table.body.bottom) : 0;
+      const pageHpx = Math.floor(
+        pxPerCss *
+          (contentHmm / contentWmm) *
+          (measured.width || sheetWidthCss),
+      );
+      // The totals, terms and signature: kept together and drawn at the
+      // foot of the last page.
+      const tailTop = measured.tail ? toPx(measured.tail.top) : canvas.height;
+      const contentEnd = measured.tail
+        ? Math.min(canvas.height, toPx(measured.tail.bottom))
+        : canvas.height;
+      const breaks = plan.map((p) => toPx(p.end));
+      const rowKinds = classifyRows(canvas);
 
-      plan.forEach((part, index) => {
-        const top = toPx(part.start);
-        const h = Math.min(toPx(part.end), canvas.height) - top;
-        if (h <= 0) return;
-        const lead = part.repeatHeader ? headerH : 0;
+      // Walk the drawn image page by page. Each break is the planned one,
+      // moved up to a blank strip between rows, so no text is ever cut even
+      // if the measured layout is a few pixels off what was drawn.
+      const pages: { top: number; bottom: number; lead: number }[] = [];
+      let pos = 0;
+      while (pos < contentEnd - 1) {
+        const lead =
+          pages.length > 0 && pos > bodyTop && pos < bodyBottom ? headerH : 0;
+        const limit = pos + pageHpx - lead;
+        if (limit >= contentEnd) {
+          pages.push({ top: pos, bottom: contentEnd, lead });
+          break;
+        }
+        const planned = breaks.filter((y) => y > pos && y <= limit);
+        const target = planned.length ? Math.max(...planned) : limit;
+        const floor = pos + Math.floor((pageHpx - lead) * 0.25);
+        const cut = snapBreak(rowKinds, target, floor);
+        pages.push({ top: pos, bottom: cut, lead });
+        pos = cut;
+      }
+
+      pages.forEach((part, index) => {
+        const isLast = index === pages.length - 1;
+        // On the last page the tail is drawn against the bottom edge.
+        const pinTail =
+          isLast &&
+          pages.length > 1 &&
+          tailTop >= part.top &&
+          tailTop < part.bottom;
+        const sliceH = pinTail ? pageHpx : part.lead + (part.bottom - part.top);
         const slice = document.createElement("canvas");
         slice.width = canvas.width;
-        slice.height = lead + h;
+        slice.height = sliceH;
         const ctx = slice.getContext("2d");
         if (!ctx) throw new Error("Could not prepare the PDF.");
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, slice.width, slice.height);
-        if (lead) {
-          ctx.drawImage(
-            canvas,
-            0,
-            headerTop,
-            canvas.width,
-            lead,
-            0,
-            0,
-            canvas.width,
-            lead,
-          );
+        const copy = (from: number, height: number, to: number) => {
+          if (height > 0) {
+            ctx.drawImage(
+              canvas,
+              0,
+              from,
+              canvas.width,
+              height,
+              0,
+              to,
+              canvas.width,
+              height,
+            );
+          }
+        };
+        if (part.lead) copy(headerTop, part.lead, 0);
+        if (pinTail) {
+          copy(part.top, tailTop - part.top, part.lead);
+          const tailH = part.bottom - tailTop;
+          copy(tailTop, tailH, sliceH - tailH);
+        } else {
+          copy(part.top, part.bottom - part.top, part.lead);
         }
-        ctx.drawImage(
-          canvas,
-          0,
-          top,
-          canvas.width,
-          h,
-          0,
-          lead,
-          canvas.width,
-          h,
-        );
         if (page > 0) pdf.addPage([pageW, pageH], orientation);
         pdf.addImage(
           slice.toDataURL("image/jpeg", 0.92),
@@ -306,12 +422,12 @@ export async function downloadDocumentPdf(
           contentWmm,
           slice.height * mmPerPx,
         );
-        if (plan.length > 1) {
+        if (pages.length > 1) {
           pdf.setFont("helvetica", "normal");
           pdf.setFontSize(7.5);
           pdf.setTextColor(120);
           pdf.text(
-            `Page ${index + 1} of ${plan.length}`,
+            `Page ${index + 1} of ${pages.length}`,
             pageW - PDF_MARGIN_MM.x,
             pageH - PDF_MARGIN_MM.bottom / 2,
             { align: "right", baseline: "middle" },
