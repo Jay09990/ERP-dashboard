@@ -15,6 +15,8 @@ import {
 } from "react-hook-form";
 import type { PartyFormValues } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 interface AddressRepeaterProps {
   control: Control<PartyFormValues>;
   register: UseFormRegister<PartyFormValues>;
@@ -180,14 +182,14 @@ const AddressItem = React.memo(function AddressItem({
 
         <label className="altrex-field">
           <span>Address Type</span>
-          <select
+          <Select
             className="altrex-input altrex-select"
             {...register(`addresses.${index}.address_type`)}
           >
             <option value="billing">Billing Address</option>
             <option value="shipping">Shipping Address</option>
             <option value="both">Both (Billing & Shipping)</option>
-          </select>
+          </Select>
         </label>
 
         <label className="altrex-field">

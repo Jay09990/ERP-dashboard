@@ -15,6 +15,8 @@ import {
   recordId,
 } from "./ProjectUi";
 
+import { Select } from "@/components/shared/Select";
+
 const equipmentFields: FieldDefinition[] = [
   { name: "equipment_name", label: "Equipment name", required: true },
   {
@@ -175,7 +177,7 @@ export function EquipmentList() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <Select
           className="altrex-select"
           style={{ width: "100%", minWidth: 0 }}
           value={statusFilter}
@@ -185,8 +187,8 @@ export function EquipmentList() {
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="maintenance">Maintenance</option>
-        </select>
-        <select
+        </Select>
+        <Select
           className="altrex-select"
           style={{ width: "100%", minWidth: 0 }}
           value={typeFilter}
@@ -197,7 +199,7 @@ export function EquipmentList() {
           <option value="forklift">Forklift</option>
           <option value="generator">Generator</option>
           <option value="excavator">Excavator</option>
-        </select>
+        </Select>
       </div>
 
       {equipmentQuery.isLoading ? (

@@ -5,6 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { PartyFormValues } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 export function AddressRepeater() {
   const { control } = useFormContext<PartyFormValues>();
   const { fields, append, remove } = useFieldArray({
@@ -48,14 +50,14 @@ export function AddressRepeater() {
             <div className="grid grid-cols-2 gap-4">
               <div className="altrex-field">
                 <label>Address Type</label>
-                <select
+                <Select
                   {...control.register(`addresses.${index}.address_type`)}
                   className="altrex-input altrex-select"
                 >
                   <option value="billing">Billing</option>
                   <option value="shipping">Shipping</option>
                   <option value="both">Both</option>
-                </select>
+                </Select>
               </div>
 
               <div className="altrex-field">

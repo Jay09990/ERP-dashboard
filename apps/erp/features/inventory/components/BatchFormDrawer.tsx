@@ -8,6 +8,8 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Batch, BatchFormValues } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -134,7 +136,7 @@ export function BatchFormDrawer({
               >
                 Select Item *
               </span>
-              <select
+              <Select
                 className="altrex-input"
                 value={itemId}
                 onChange={(e) => setItemId(e.target.value)}
@@ -163,7 +165,7 @@ export function BatchFormDrawer({
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
 
             <label className="altrex-field">
@@ -267,7 +269,7 @@ export function BatchFormDrawer({
               >
                 Status
               </span>
-              <select
+              <Select
                 className="altrex-input"
                 value={status}
                 onChange={(e) =>
@@ -284,7 +286,7 @@ export function BatchFormDrawer({
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-              </select>
+              </Select>
             </label>
           </div>
 

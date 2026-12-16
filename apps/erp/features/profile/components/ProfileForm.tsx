@@ -29,6 +29,8 @@ import { useCompanyProfile, useUpdateCompanyProfile } from "../api";
 import { PROFILE_FIELD_TAB, toProfileFormValues } from "../form-values";
 import { type ProfileValues, profileSchema } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 type Tab = "identity" | "contact" | "banking" | "branding";
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
@@ -718,7 +720,7 @@ export function ProfileForm({
                   name="bank_id"
                   render={({ field }) => (
                     <div style={{ position: "relative" }}>
-                      <select
+                      <Select
                         className="altrex-input"
                         style={{
                           appearance: "none",
@@ -766,7 +768,7 @@ export function ProfileForm({
                             </option>
                           );
                         })}
-                      </select>
+                      </Select>
                       {/* Chevron icon */}
                       <svg
                         style={{
@@ -926,7 +928,7 @@ export function ProfileForm({
                   control={form.control}
                   name="currency_id"
                   render={({ field }) => (
-                    <select
+                    <Select
                       id="profile-currency_id"
                       className="altrex-input altrex-select"
                       value={field.value != null ? String(field.value) : ""}
@@ -938,7 +940,7 @@ export function ProfileForm({
                           {o.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 />
               </div>
@@ -950,7 +952,7 @@ export function ProfileForm({
                   control={form.control}
                   name="financial_year_id"
                   render={({ field }) => (
-                    <select
+                    <Select
                       id="profile-financial_year_id"
                       className="altrex-input altrex-select"
                       value={field.value != null ? String(field.value) : ""}
@@ -962,7 +964,7 @@ export function ProfileForm({
                           {o.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 />
               </div>

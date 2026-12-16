@@ -30,6 +30,8 @@ import {
   recordId,
 } from "./ProjectUi";
 
+import { Select } from "@/components/shared/Select";
+
 const statuses: ProjectStatus[] = [
   "planning",
   "approved",
@@ -523,7 +525,7 @@ export function ProjectList() {
         >
           <label className="altrex-field" style={{ maxWidth: "17.5rem" }}>
             <span>Filter by status</span>
-            <select
+            <Select
               className="altrex-input"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -534,7 +536,7 @@ export function ProjectList() {
                   {value.replaceAll("_", " ")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="altrex-field" style={{ maxWidth: "20rem" }}>
             <label htmlFor="project-customer-filter">Filter by customer</label>
@@ -656,7 +658,7 @@ export function ProjectList() {
                     <td>{money(project.contract_value)}</td>
                     <td>{Number(project.progress_percent ?? 0)}%</td>
                     <td>
-                      <select
+                      <Select
                         className="altrex-input"
                         aria-label={`Change ${project.project_name} status`}
                         value=""
@@ -678,7 +680,7 @@ export function ProjectList() {
                             {statusLabel(value)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td>
                       <div

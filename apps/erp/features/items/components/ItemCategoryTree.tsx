@@ -11,6 +11,8 @@ import {
 } from "../api";
 import type { ItemCategory } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -390,7 +392,7 @@ export function ItemCategoryTree() {
                 </label>
                 <label className="altrex-field">
                   <span>Parent Category</span>
-                  <select
+                  <Select
                     className="altrex-input altrex-select"
                     value={parentId}
                     onChange={(e) => setParentId(e.target.value)}
@@ -404,7 +406,7 @@ export function ItemCategoryTree() {
                         {extractCategoryName(c)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               <div className="altrex-dialog-footer">

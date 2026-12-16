@@ -31,6 +31,8 @@ import type { Item } from "../schema";
 import { ItemFormDrawer } from "./ItemFormDrawer";
 import { ItemImportDialog } from "./ItemImportDialog";
 
+import { Select } from "@/components/shared/Select";
+
 // Hoisted static helper to maintain reference identity and avoid recreation on every render
 const getItemId = (i: Item) => i.item_id ?? (i as any).id;
 
@@ -537,7 +539,7 @@ export function ItemList() {
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: "min(100%, 20rem)" }}
           />
-          <select
+          <Select
             className="altrex-input altrex-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -546,7 +548,7 @@ export function ItemList() {
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
             <option value="inactive">Inactive Only</option>
-          </select>
+          </Select>
         </div>
       </FilterBar>
 

@@ -14,6 +14,8 @@ import type { PartyRecord, PartyType } from "../types";
 import { AddressRepeater } from "./AddressRepeater";
 import { ContactPersonRepeater } from "./ContactPersonRepeater";
 
+import { Select } from "@/components/shared/Select";
+
 interface PartyFormDrawerProps {
   partyType: PartyType;
   party?: PartyRecord | null;
@@ -402,7 +404,7 @@ export function PartyFormDrawer({
             >
               <label className="altrex-field">
                 <span>Currency</span>
-                <select
+                <Select
                   className="altrex-input altrex-select"
                   {...register("currency_id")}
                 >
@@ -418,7 +420,7 @@ export function PartyFormDrawer({
                   {currencies.length === 0 && (
                     <option value={1}>INR (Indian Rupee)</option>
                   )}
-                </select>
+                </Select>
               </label>
 
               <label className="altrex-field">

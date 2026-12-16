@@ -18,6 +18,8 @@ import {
   userUpdateSchema,
 } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 interface Props {
   user: User | null;
   onClose: () => void;
@@ -242,20 +244,20 @@ export function UserFormDrawer({ user, onClose }: Props) {
 
                 <div className="altrex-field">
                   <label htmlFor="user-edit-status">Account Status</label>
-                  <select
+                  <Select
                     id="user-edit-status"
                     className="altrex-input altrex-select"
                     {...editForm.register("status")}
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               <div className="altrex-field">
                 <label htmlFor="user-edit-role">Enterprise Role</label>
-                <select
+                <Select
                   id="user-edit-role"
                   className="altrex-input altrex-select"
                   {...editForm.register("roleId")}
@@ -270,7 +272,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                       {r.role_name ?? r.name}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {editForm.formState.errors.roleId && (
                   <span className="altrex-form-error">
                     {editForm.formState.errors.roleId.message}
@@ -369,7 +371,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
 
                 <div className="altrex-field">
                   <label htmlFor="user-create-role">Enterprise Role *</label>
-                  <select
+                  <Select
                     id="user-create-role"
                     className="altrex-input altrex-select"
                     {...createForm.register("roleId")}
@@ -384,7 +386,7 @@ export function UserFormDrawer({ user, onClose }: Props) {
                         {r.role_name ?? r.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {createForm.formState.errors.roleId && (
                     <span className="altrex-form-error">
                       {createForm.formState.errors.roleId.message}

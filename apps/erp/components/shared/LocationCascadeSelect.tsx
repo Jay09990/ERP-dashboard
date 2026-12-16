@@ -4,6 +4,8 @@ import { sortByName } from "@/lib/sort-options";
 import { cityApi, countryApi, stateApi } from "@/features/masters/api";
 import React, { useMemo } from "react";
 
+import { Select } from "@/components/shared/Select";
+
 type LocationSelectProps = {
   countryId?: string | number | null;
   stateId?: string | number | null;
@@ -79,7 +81,7 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
     <>
       <label className="altrex-field">
         <span>Country</span>
-        <select
+        <Select
           className="altrex-input altrex-select"
           value={currentCountry}
           onChange={(event) => {
@@ -102,11 +104,11 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
               )}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="altrex-field">
         <span>State</span>
-        <select
+        <Select
           className="altrex-input altrex-select"
           value={currentState}
           onChange={(event) => {
@@ -130,11 +132,11 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
               {String(state.state_name ?? state.name ?? "Unnamed state")}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="altrex-field">
         <span>City</span>
-        <select
+        <Select
           className="altrex-input altrex-select"
           value={currentCity}
           onChange={(event) => onCityChange(event.target.value)}
@@ -155,7 +157,7 @@ export const LocationCascadeSelect = React.memo(function LocationCascadeSelect({
               {String(city.city_name ?? city.name ?? "Unnamed city")}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );

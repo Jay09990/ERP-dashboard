@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Warehouse, WarehouseFormValues } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 interface WarehouseFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -162,7 +164,7 @@ export function WarehouseFormDrawer({
               >
                 Status
               </span>
-              <select
+              <Select
                 className="altrex-input"
                 value={status}
                 onChange={(e) =>
@@ -179,7 +181,7 @@ export function WarehouseFormDrawer({
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-              </select>
+              </Select>
             </label>
           </div>
 

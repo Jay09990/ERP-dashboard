@@ -17,6 +17,8 @@ import type { User } from "../schema";
 import { ChangePasswordModal } from "./ChangePasswordModal";
 import { UserFormDrawer } from "./UserFormDrawer";
 
+import { Select } from "@/components/shared/Select";
+
 const getFirstName = (u: User) => u.firstName ?? u.first_name ?? "";
 const getLastName = (u: User) => u.lastName ?? u.last_name ?? "";
 const getRoleId = (u: User) => u.roleId ?? u.role_id;
@@ -542,7 +544,7 @@ export function UserList() {
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: "min(100%, 20rem)" }}
           />
-          <select
+          <Select
             className="altrex-input altrex-select"
             aria-label="Filter users by account status"
             value={statusFilter}
@@ -552,7 +554,7 @@ export function UserList() {
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
             <option value="inactive">Inactive Only</option>
-          </select>
+          </Select>
         </div>
       </FilterBar>
 

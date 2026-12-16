@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { MaterialJourney } from "./MaterialJourney";
 import { extractRecord, extractRecords } from "./ProjectUi";
 
+import { Select } from "@/components/shared/Select";
+
 type Row = Record<string, unknown>;
 
 const BOQ_KEYS = ["boqItems", "boq_items", "project_boq_items"];
@@ -43,7 +45,7 @@ export function MaterialsOverview() {
         </div>
         <label className="materials-project-select">
           <span>Project</span>
-          <select
+          <Select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             disabled={projects.length === 0}
@@ -57,7 +59,7 @@ export function MaterialsOverview() {
                 {String(p.project_name ?? `Project #${p.project_id}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <section className="altrex-card">

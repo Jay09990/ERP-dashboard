@@ -26,6 +26,8 @@ import { transferApi } from "../api";
 import type { StockTransfer } from "../schema";
 import { TransferFormDrawer } from "./TransferFormDrawer";
 
+import { Select } from "@/components/shared/Select";
+
 function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -552,7 +554,7 @@ export function TransferList() {
           />
         </div>
 
-        <select
+        <Select
           className="altrex-input"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -568,7 +570,7 @@ export function TransferList() {
           <option value="in_transit">In Transit</option>
           <option value="completed">Completed</option>
           <option value="cancelled">Cancelled</option>
-        </select>
+        </Select>
       </div>
 
       {isLoading ? (

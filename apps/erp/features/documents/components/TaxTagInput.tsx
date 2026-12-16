@@ -3,6 +3,8 @@
 import { sortByName } from "@/lib/sort-options";
 import { X } from "lucide-react";
 
+import { Select } from "@/components/shared/Select";
+
 export type TaxOption = { id: number; label: string };
 
 type TaxTagInputProps = {
@@ -47,7 +49,7 @@ export function TaxTagInput({
         </span>
       ))}
       {rest.length > 0 && (
-        <select
+        <Select
           className="doc-tax-add"
           aria-label={ariaLabel}
           value=""
@@ -61,7 +63,7 @@ export function TaxTagInput({
               {tax.label}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </div>
   );

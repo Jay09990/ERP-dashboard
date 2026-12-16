@@ -8,6 +8,8 @@ import { batchApi } from "../api";
 import type { Batch } from "../schema";
 import { BatchFormDrawer } from "./BatchFormDrawer";
 
+import { Select } from "@/components/shared/Select";
+
 function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -351,7 +353,7 @@ export function BatchList() {
           />
         </div>
 
-        <select
+        <Select
           className="altrex-input"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -365,7 +367,7 @@ export function BatchList() {
           <option value="">All Statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </Select>
       </div>
 
       {isLoading ? (

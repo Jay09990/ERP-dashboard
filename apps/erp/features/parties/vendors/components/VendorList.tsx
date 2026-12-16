@@ -14,10 +14,13 @@ import {
   Trash2,
   UserCheck,
   Users,
+  Download,
 } from "lucide-react";
 import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
-import { SortableTh, useTableSort } from "@altrex/ui";
+import { SortableTh, toast, useTableSort } from "@altrex/ui";
+import { apiErrorMessage, downloadFromApi } from "@/lib/api/files";
+import { partyFileEndpoints } from "@/features/parties/shared/import";
 import { useEffect, useMemo, useState } from "react";
 import {
   PartyFormDrawer,
@@ -50,6 +53,22 @@ export function VendorList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  /** The backend builds the Excel file of all vendors. */
+  const exportParties = async () => {
+    setExporting(true);
+    try {
+      await downloadFromApi(
+        partyFileEndpoints("vendor").exportUrl,
+        `vendors_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      );
+    } catch (error) {
+      toast.error(await apiErrorMessage(error, "Could not export vendors."));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [selectedVendor, setSelectedVendor] = useState<PartyRecord | null>(
     null,
   );
@@ -148,6 +167,15 @@ export function VendorList() {
           <h1>Vendors</h1>
         </div>
         <div className="party-header-actions">
+          <button
+            type="button"
+            onClick={exportParties}
+            disabled={exporting}
+            className="altrex-button altrex-button-secondary"
+          >
+            <Download size={16} />
+            <span>{exporting ? "Exporting…" : "Export"}</span>
+          </button>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -681,12 +709,7 @@ export function VendorList() {
       </div>
 
       {importOpen && (
-        <PartyImportDialog
-          type="vendor"
-          existing={vendors}
-          create={createVendor}
-          onClose={() => setImportOpen(false)}
-        />
+        <PartyImportDialog type="vendor" onClose={() => setImportOpen(false)} />
       )}
       {drawerOpen && (
         <PartyFormDrawer

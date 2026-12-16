@@ -33,6 +33,8 @@ import {
 } from "../schema";
 import { toItemPayload } from "../payload";
 
+import { Select } from "@/components/shared/Select";
+
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -312,7 +314,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
 
             <label className="altrex-field">
               <span>Item Type</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("item_type")}
               >
@@ -331,12 +333,12 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
 
             <label className="altrex-field">
               <span>Parent Category</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("item_parent_category")}
               >
@@ -358,12 +360,12 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
 
             <label className="altrex-field">
               <span>Category</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("item_category")}
               >
@@ -385,7 +387,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
           </div>
         </div>
@@ -422,7 +424,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
           >
             <label className="altrex-field">
               <span>Primary Base Unit (UOM)</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("unit_id")}
               >
@@ -446,12 +448,12 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
 
             <label className="altrex-field">
               <span>Conversion Secondary Unit</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("conv_unit_id")}
               >
@@ -475,7 +477,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
           </div>
         </div>
@@ -554,7 +556,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               </label>
               <label className="altrex-field">
                 <span>Sales Currency</span>
-                <select
+                <Select
                   className="altrex-input altrex-select"
                   {...form.register("sales_currency_id")}
                 >
@@ -573,7 +575,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                       </option>
                     );
                   })}
-                </select>
+                </Select>
               </label>
             </div>
           </div>
@@ -644,7 +646,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
               </label>
               <label className="altrex-field">
                 <span>Purchase Currency</span>
-                <select
+                <Select
                   className="altrex-input altrex-select"
                   {...form.register("purchase_currency_id")}
                 >
@@ -663,7 +665,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                       </option>
                     );
                   })}
-                </select>
+                </Select>
               </label>
             </div>
           </div>
@@ -687,7 +689,7 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
           >
             <label className="altrex-field">
               <span>Applicable Tax Type</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("tax_id")}
               >
@@ -703,18 +705,18 @@ export function ItemFormDrawer({ item, onClose, onCreated, stacked }: Props) {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
 
             <label className="altrex-field">
               <span>Item Status</span>
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 {...form.register("status")}
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-              </select>
+              </Select>
             </label>
           </div>
         </div>

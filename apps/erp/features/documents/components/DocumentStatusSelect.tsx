@@ -8,6 +8,8 @@ import {
   isDocumentStatus,
 } from "../status-update";
 
+import { Select } from "@/components/shared/Select";
+
 /**
  * The status pill as a dropdown: picking a status saves it straight from
  * the list. Keeps the pill's colour for the current status.
@@ -32,7 +34,8 @@ export function DocumentStatusSelect({
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <select
+      <Select
+        hideChevron
         value={current}
         disabled={busy}
         aria-label={docNo ? `Status of ${docNo}` : "Status"}
@@ -47,7 +50,7 @@ export function DocumentStatusSelect({
             {statusLabel(s)}
           </option>
         ))}
-      </select>
+      </Select>
       {busy ? (
         <Loader2 size={12} className="doc-status-select-icon is-spinning" />
       ) : (

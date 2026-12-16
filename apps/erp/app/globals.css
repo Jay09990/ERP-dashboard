@@ -1459,8 +1459,8 @@ html:not([data-theme="dark"]) { --dashboard-grid: rgba(100, 116, 139, .17); }
 .status-card.is-dragging { opacity: .45; }
 .status-card.is-moving { opacity: .6; }
 .status-card-grip { position: absolute; top: 12px; right: 8px; color: var(--altrex-muted); opacity: .6; }
-.status-card-move select { width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--altrex-border); border-radius: 7px; background: var(--altrex-bg-subtle); color: var(--altrex-text); font: inherit; font-size: 13px; cursor: pointer; }
-.status-card-move select:focus-visible { outline: 2px solid var(--altrex-primary); outline-offset: 1px; }
+.status-card-move select, .status-card-move .altrex-select-trigger { width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--altrex-border); border-radius: 7px; background: var(--altrex-bg-subtle); color: var(--altrex-text); font: inherit; font-size: 13px; cursor: pointer; }
+.status-card-move select:focus-visible, .status-card-move .altrex-select-trigger:focus-visible { outline: 2px solid var(--altrex-primary); outline-offset: 1px; }
 /* Column dot colours follow the shared status tones. */
 .tone-planning, .tone-new, .tone-draft { background: #64748b; }
 .tone-approved, .tone-qualified, .tone-completed { background: #16a34a; }
@@ -2507,6 +2507,7 @@ input.altrex-input::-webkit-calendar-picker-indicator {
 }
 .altrex-field > .altrex-input,
 .altrex-field > select,
+.altrex-field > .altrex-select-trigger,
 .altrex-field > textarea {
   width: 100%;
 }
@@ -2861,7 +2862,8 @@ input.altrex-input::-webkit-calendar-picker-indicator {
   padding-right: 0.45rem;
   cursor: pointer;
 }
-.doc-status-select select {
+.doc-status-select select,
+.doc-status-select .altrex-select-trigger {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -2874,7 +2876,8 @@ input.altrex-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   outline: none;
 }
-.doc-status-select select:disabled {
+.doc-status-select select:disabled,
+.doc-status-select .altrex-select-trigger:disabled {
   cursor: progress;
 }
 .doc-status-select select option {
@@ -3034,4 +3037,55 @@ input.altrex-input::-webkit-calendar-picker-indicator {
 }
 .doc-copies-footer button {
   min-width: 7.5rem;
+}
+
+/* Themed dropdown (components/shared/Select.tsx): a button in place of the
+   browser's select box, with the real select hidden beside it. */
+/* Text and arrow on one row, even where a cell rule makes inputs block. */
+.altrex-select-trigger {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  font: inherit;
+  cursor: pointer;
+}
+.altrex-select-trigger.altrex-input {
+  font-size: var(--ctl-fs);
+}
+.altrex-select-trigger.altrex-select {
+  background-image: none;
+  padding-right: var(--ctl-px, 12px);
+}
+.altrex-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.altrex-select-trigger[aria-expanded="true"] {
+  border-color: var(--altrex-primary);
+}
+.altrex-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.altrex-select-chevron {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.altrex-select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: inset(50%);
 }

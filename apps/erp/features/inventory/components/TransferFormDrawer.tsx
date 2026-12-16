@@ -14,6 +14,8 @@ import { Plus, Trash2, X, PackagePlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { StockTransferFormValues } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 function extractList<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -300,7 +302,7 @@ export function TransferFormDrawer({
                   >
                     From Warehouse (Source) *
                   </span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={fromWarehouseId}
                     onChange={(e) => setFromWarehouseId(e.target.value)}
@@ -325,7 +327,7 @@ export function TransferFormDrawer({
                         </option>
                       );
                     })}
-                  </select>
+                  </Select>
                 </label>
 
                 <label className="altrex-field">
@@ -339,7 +341,7 @@ export function TransferFormDrawer({
                   >
                     To Warehouse (Destination) *
                   </span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={toWarehouseId}
                     onChange={(e) => setToWarehouseId(e.target.value)}
@@ -364,7 +366,7 @@ export function TransferFormDrawer({
                         </option>
                       );
                     })}
-                  </select>
+                  </Select>
                 </label>
               </div>
 
@@ -503,7 +505,7 @@ export function TransferFormDrawer({
                           }}
                         >
                           <td data-label="Item" style={{ padding: "0.375rem" }}>
-                            <select
+                            <Select
                               className="altrex-input"
                               value={row.item_id}
                               onChange={(e) =>
@@ -534,13 +536,13 @@ export function TransferFormDrawer({
                                   </option>
                                 );
                               })}
-                            </select>
+                            </Select>
                           </td>
                           <td
                             data-label="Batch (Optional)"
                             style={{ padding: "0.375rem" }}
                           >
-                            <select
+                            <Select
                               className="altrex-input"
                               value={row.batch_id || ""}
                               onChange={(e) =>
@@ -567,7 +569,7 @@ export function TransferFormDrawer({
                                   </option>
                                 );
                               })}
-                            </select>
+                            </Select>
                           </td>
                           <td
                             data-label="Quantity"
@@ -597,7 +599,7 @@ export function TransferFormDrawer({
                             />
                           </td>
                           <td data-label="Unit" style={{ padding: "0.375rem" }}>
-                            <select
+                            <Select
                               className="altrex-input"
                               value={row.unit_id || ""}
                               onChange={(e) =>
@@ -626,7 +628,7 @@ export function TransferFormDrawer({
                                   </option>
                                 );
                               })}
-                            </select>
+                            </Select>
                           </td>
                           <td
                             data-label="Remove"

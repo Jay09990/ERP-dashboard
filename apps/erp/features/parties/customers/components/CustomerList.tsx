@@ -15,10 +15,13 @@ import {
   Trash2,
   UserCheck,
   Users,
+  Download,
 } from "lucide-react";
 import { PartyImportDialog } from "@/features/parties/shared/components/PartyImportDialog";
 import Link from "next/link";
-import { SortableTh, useTableSort } from "@altrex/ui";
+import { SortableTh, toast, useTableSort } from "@altrex/ui";
+import { apiErrorMessage, downloadFromApi } from "@/lib/api/files";
+import { partyFileEndpoints } from "@/features/parties/shared/import";
 import { useEffect, useMemo, useState } from "react";
 import {
   PartyFormDrawer,
@@ -51,6 +54,22 @@ export function CustomerList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  /** The backend builds the Excel file of all customers. */
+  const exportParties = async () => {
+    setExporting(true);
+    try {
+      await downloadFromApi(
+        partyFileEndpoints("customer").exportUrl,
+        `customers_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      );
+    } catch (error) {
+      toast.error(await apiErrorMessage(error, "Could not export customers."));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [selectedCustomer, setSelectedCustomer] = useState<PartyRecord | null>(
     null,
   );
@@ -165,6 +184,15 @@ export function CustomerList() {
         </div>
 
         <div className="party-header-actions">
+          <button
+            type="button"
+            onClick={exportParties}
+            disabled={exporting}
+            className="altrex-button altrex-button-secondary"
+          >
+            <Download size={16} />
+            <span>{exporting ? "Exporting…" : "Export"}</span>
+          </button>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -707,8 +735,6 @@ export function CustomerList() {
       {importOpen && (
         <PartyImportDialog
           type="customer"
-          existing={customers}
-          create={createCustomer}
           onClose={() => setImportOpen(false)}
         />
       )}

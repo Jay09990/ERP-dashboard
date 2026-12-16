@@ -2,8 +2,10 @@
 
 import { Button } from "@altrex/ui";
 import { X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useState } from "react";
+import { Combobox } from "@/components/shared/Combobox";
 import type { ReferenceOption } from "../lookups";
+import { Select } from "@/components/shared/Select";
 
 export type FieldDefinition = {
   name: string;
@@ -197,40 +199,17 @@ export function SearchableReferencePicker({
   required?: boolean;
   onChange: (value: string) => void;
 }) {
-  const listId = useId();
-  const [query, setQuery] = useState("");
-  const selected = options.find((option) => option.value === value);
-
-  useEffect(() => {
-    if (!value) return;
-    setQuery(selected?.label ?? (value ? `Unknown reference (#${value})` : ""));
-  }, [selected?.label, value]);
-
   return (
     <>
-      <input
+      <Combobox
         id={id}
-        className="altrex-input"
-        type="search"
-        list={listId}
-        aria-label={label}
-        autoComplete="off"
+        value={value}
+        options={options}
         required={required}
-        value={query}
         placeholder={`Search ${label.toLowerCase()}...`}
-        onChange={(event) => {
-          const nextQuery = event.target.value;
-          setQuery(nextQuery);
-          onChange(
-            options.find((option) => option.label === nextQuery)?.value ?? "",
-          );
-        }}
+        searchPlaceholder={`Search ${label.toLowerCase()}...`}
+        onChange={onChange}
       />
-      <datalist id={listId}>
-        {options.map((option) => (
-          <option key={option.value} value={option.label} />
-        ))}
-      </datalist>
       {options.length === 0 && (
         <small style={{ color: "var(--altrex-muted)" }}>
           No reference records available.
@@ -542,7 +521,7 @@ export function EntityFormDialog({
                               >
                                 <span>{itemField.label}</span>
                                 {itemField.type === "select" ? (
-                                  <select
+                                  <Select
                                     id={`${field.name}-${rowIndex}-${itemField.name}`}
                                     className="altrex-input altrex-select"
                                     required={itemField.required}
@@ -575,7 +554,7 @@ export function EntityFormDialog({
                                         {option.label}
                                       </option>
                                     ))}
-                                  </select>
+                                  </Select>
                                 ) : itemField.type === "reference" ? (
                                   <SearchableReferencePicker
                                     id={`${field.name}-${rowIndex}-${itemField.name}`}
@@ -697,7 +676,7 @@ export function EntityFormDialog({
                       }
                     />
                   ) : field.type === "select" ? (
-                    <select
+                    <Select
                       id={field.name}
                       className="altrex-input altrex-select"
                       value={values[field.name] ?? ""}
@@ -717,7 +696,7 @@ export function EntityFormDialog({
                           </option>
                         ),
                       )}
-                    </select>
+                    </Select>
                   ) : field.type === "reference" ? (
                     <SearchableReferencePicker
                       id={field.name}
