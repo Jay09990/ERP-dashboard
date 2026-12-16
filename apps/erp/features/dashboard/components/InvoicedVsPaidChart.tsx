@@ -17,6 +17,8 @@ import {
   useDashboardAnalytics,
 } from "../hooks/use-dashboard-analytics";
 
+import { Select } from "@/components/shared/Select";
+
 const TIMEFRAME_LABELS: Record<TimeframeOption, string> = {
   "30d": "30 DAYS",
   "90d": "90 DAYS",
@@ -262,7 +264,7 @@ export function InvoicedVsPaidChart() {
               border: "1px solid var(--altrex-line)",
             }}
           >
-            <select
+            <Select
               value={metricType}
               onChange={(e) =>
                 setMetricType(e.target.value as MetricTypeOption)
@@ -281,7 +283,7 @@ export function InvoicedVsPaidChart() {
               <option value="sales">Sales Invoices</option>
               <option value="purchases">Purchase Bills</option>
               <option value="combined">Combined Total</option>
-            </select>
+            </Select>
 
             <div
               style={{ width: 1, height: 16, background: "var(--altrex-line)" }}

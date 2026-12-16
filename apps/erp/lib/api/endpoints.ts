@@ -52,6 +52,12 @@ export const endpoints = {
     customer: (id: string | number) => `/api/party/customers/${id}`,
     vendors: "/api/party/vendors",
     vendor: (id: string | number) => `/api/party/vendors/${id}`,
+    customersImport: "/api/party/customers/import",
+    customersImportTemplate: "/api/party/customers/import/template",
+    customersExport: "/api/party/customers/export",
+    vendorsImport: "/api/party/vendors/import",
+    vendorsImportTemplate: "/api/party/vendors/import/template",
+    vendorsExport: "/api/party/vendors/export",
   },
   items: {
     items: "/api/items/items",

@@ -31,6 +31,8 @@ import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 import { pickPartyAddresses } from "../party-addresses";
 import { TaxTagInput } from "./TaxTagInput";
 
+import { Select } from "@/components/shared/Select";
+
 export type DocumentType =
   | "quotation"
   | "sales_order"
@@ -1342,7 +1344,7 @@ export function DocumentForm({
                 <span>
                   {isVendorDoc ? "Vendor / Supplier *" : "Customer / Party *"}
                 </span>
-                <select
+                <Select
                   className="altrex-input altrex-select"
                   value={partyId}
                   onChange={(e) => setPartyId(e.target.value)}
@@ -1357,7 +1359,7 @@ export function DocumentForm({
                       {p.company_name ?? p.party_name ?? p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="altrex-field">
@@ -1409,7 +1411,7 @@ export function DocumentForm({
                 <div className="altrex-field doc-top-due">
                   <label htmlFor="doc-due-days">Valid Until / Due Date</label>
                   <div className="doc-due-row">
-                    <select
+                    <Select
                       id="doc-due-days"
                       className="altrex-input altrex-select"
                       aria-label="Due in"
@@ -1422,7 +1424,7 @@ export function DocumentForm({
                         </option>
                       ))}
                       <option value="custom">Custom date</option>
-                    </select>
+                    </Select>
                     <input
                       type="date"
                       className="altrex-input"
@@ -1459,7 +1461,7 @@ export function DocumentForm({
               ) : (
                 <label className="altrex-field">
                   <span>Status</span>
-                  <select
+                  <Select
                     className="altrex-input altrex-select"
                     value={status}
                     onChange={(e) =>
@@ -1476,7 +1478,7 @@ export function DocumentForm({
                     <option value="approved">Approved</option>
                     <option value="sent">Sent</option>
                     <option value="cancelled">Cancelled</option>
-                  </select>
+                  </Select>
                 </label>
               )}
 
@@ -1529,7 +1531,7 @@ export function DocumentForm({
               {docType === "credit_note" && (
                 <label className="altrex-field">
                   <span>Against Sales Invoice *</span>
-                  <select
+                  <Select
                     className="altrex-input altrex-select"
                     value={selectedInvoiceId}
                     onChange={(e) =>
@@ -1558,14 +1560,14 @@ export function DocumentForm({
                           </option>
                         );
                       })}
-                  </select>
+                  </Select>
                 </label>
               )}
 
               {docType === "debit_note" && (
                 <label className="altrex-field">
                   <span>Against Purchase Invoice *</span>
-                  <select
+                  <Select
                     className="altrex-input altrex-select"
                     value={selectedInvoiceId}
                     onChange={(e) =>
@@ -1598,14 +1600,14 @@ export function DocumentForm({
                           </option>
                         );
                       })}
-                  </select>
+                  </Select>
                 </label>
               )}
 
               {(docType === "credit_note" || docType === "debit_note") && (
                 <label className="altrex-field">
                   <span>Reason *</span>
-                  <select
+                  <Select
                     className="altrex-input altrex-select"
                     value={reasonId}
                     onChange={(e) => {
@@ -1633,7 +1635,7 @@ export function DocumentForm({
                         {r.reason_name ?? r.reason ?? r.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
             </div>
@@ -1738,7 +1740,7 @@ export function DocumentForm({
                           data-label="Item / Product"
                           className="doc-line-item"
                         >
-                          <select
+                          <Select
                             className="altrex-input altrex-select"
                             value={line.item_id}
                             onChange={(e) =>
@@ -1765,7 +1767,7 @@ export function DocumentForm({
                                   {i.item_name ?? i.name ?? i.product_name}
                                 </option>
                               ))}
-                          </select>
+                          </Select>
                           <textarea
                             className="altrex-input doc-line-description"
                             aria-label={`Line ${idx + 1} description`}
@@ -1854,7 +1856,7 @@ export function DocumentForm({
                           />
                         </td>
                         <td data-label="Discount">
-                          <select
+                          <Select
                             className="altrex-input altrex-select"
                             value={line.discount_type}
                             aria-label="Discount type"
@@ -1876,7 +1878,7 @@ export function DocumentForm({
                           >
                             <option value="percent">Percent (%)</option>
                             <option value="flat">Flat (₹)</option>
-                          </select>
+                          </Select>
                           <input
                             type="number"
                             min="0"

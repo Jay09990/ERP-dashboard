@@ -4,6 +4,8 @@ import { Button, statusLabel } from "@altrex/ui";
 import { GripVertical } from "lucide-react";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
+import { Select } from "@/components/shared/Select";
+
 export type BoardColumn = {
   /** Status value this column represents. */
   id: string;
@@ -223,7 +225,7 @@ export function StatusBoard<T>({
                 {allowed.length > 0 && (
                   <label className="status-card-move">
                     <span className="sr-only">Move {getTitle(item)} to</span>
-                    <select
+                    <Select
                       value=""
                       disabled={isMoving}
                       onChange={(e) => {
@@ -238,7 +240,7 @@ export function StatusBoard<T>({
                           {statusLabel(to)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
               </article>

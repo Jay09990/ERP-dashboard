@@ -20,6 +20,10 @@ import {
 } from "@/features/documents/copies";
 import { lineText } from "@/features/documents/line-text";
 import {
+  documentTaxDetails,
+  taxesForLine,
+} from "@/features/documents/line-taxes-lookup";
+import {
   fetchMissingLineItems,
   itemDisplayName,
   lineItemId,
@@ -105,6 +109,7 @@ import {
 } from "./DocumentForm";
 import { DocumentCopiesDialog } from "./DocumentCopiesDialog";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
+import { Select } from "@/components/shared/Select";
 
 function extractList(value: any, keys: string[]): any[] {
   if (Array.isArray(value)) return value;
@@ -724,14 +729,13 @@ async function printDocument(
             : grossRate - discAmt;
 
     const unit = lookup(units, item.unit_id);
-    const allTaxDetails = Array.isArray(quotation.taxDetails)
-      ? quotation.taxDetails
-      : [];
-    const lineId = item[config.itemIdKey];
-    const itemTaxes = allTaxDetails.filter((tax: any) => {
-      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
-      return String(ref) === String(lineId ?? index);
-    });
+    const allTaxDetails = documentTaxDetails(quotation, detail, document);
+    const itemTaxes = taxesForLine(
+      allTaxDetails,
+      item,
+      index,
+      config.itemIdKey,
+    );
     const taxName = (tax: any) =>
       tax.tax_name ??
       tax.tax?.tax_name ??
@@ -816,9 +820,6 @@ async function printDocument(
     )
     .join("");
 
-  const allTaxDetails = Array.isArray(quotation.taxDetails)
-    ? quotation.taxDetails
-    : [];
   const subtotalAmount =
     quotation.subtotal_amount != null
       ? Number(quotation.subtotal_amount)
@@ -1964,7 +1965,7 @@ export function DocumentList({
                 gap: "0.5rem",
               }}
             >
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 value={statusFilter}
                 onChange={(e) => {
@@ -1987,7 +1988,7 @@ export function DocumentList({
                 {docType === "proforma" && (
                   <option value="converted">Converted</option>
                 )}
-              </select>
+              </Select>
 
               <button
                 type="button"
@@ -2336,7 +2337,7 @@ export function DocumentList({
               }}
             >
               {/* Status Filter Dropdown */}
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 value={statusFilter}
                 onChange={(e) => {
@@ -2359,7 +2360,7 @@ export function DocumentList({
                 {docType === "proforma" && (
                   <option value="converted">Converted</option>
                 )}
-              </select>
+              </Select>
 
               {/* Search Box */}
               <div style={{ position: "relative", width: "min(100%, 15rem)" }}>
@@ -3148,7 +3149,7 @@ export function DocumentList({
             <div
               style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
-              <select
+              <Select
                 className="altrex-input altrex-select"
                 value={pageSize}
                 onChange={(e) => {
@@ -3168,7 +3169,7 @@ export function DocumentList({
                 <option value={25}>25 per page</option>
                 <option value={50}>50 per page</option>
                 <option value={100}>100 per page</option>
-              </select>
+              </Select>
             </div>
           </div>
         </>

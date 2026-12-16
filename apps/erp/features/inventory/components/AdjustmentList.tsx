@@ -16,6 +16,8 @@ import { adjustmentApi } from "../api";
 import type { StockAdjustment } from "../schema";
 import { AdjustmentFormDrawer } from "./AdjustmentFormDrawer";
 
+import { Select } from "@/components/shared/Select";
+
 function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -404,7 +406,7 @@ export function AdjustmentList() {
           />
         </div>
 
-        <select
+        <Select
           className="altrex-input"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -419,7 +421,7 @@ export function AdjustmentList() {
           <option value="draft">Draft</option>
           <option value="approved">Approved</option>
           <option value="cancelled">Cancelled</option>
-        </select>
+        </Select>
       </div>
 
       {isLoading ? (

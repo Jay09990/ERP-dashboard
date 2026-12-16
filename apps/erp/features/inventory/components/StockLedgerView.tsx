@@ -20,6 +20,8 @@ import { useMemo, useState } from "react";
 import { stockApi } from "../api";
 import type { StockLedgerEntry } from "../schema";
 
+import { Select } from "@/components/shared/Select";
+
 function extractRecords<T>(value: unknown, visited = new Set<unknown>()): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!value || typeof value !== "object" || visited.has(value)) return [];
@@ -439,7 +441,7 @@ export function StockLedgerView() {
           />
         </div>
 
-        <select
+        <Select
           className="altrex-input"
           value={selectedItemId}
           onChange={(e) => setSelectedItemId(e.target.value)}
@@ -460,9 +462,9 @@ export function StockLedgerView() {
               </option>
             );
           })}
-        </select>
+        </Select>
 
-        <select
+        <Select
           className="altrex-input"
           value={selectedWarehouseId}
           onChange={(e) => setSelectedWarehouseId(e.target.value)}
@@ -483,7 +485,7 @@ export function StockLedgerView() {
               </option>
             );
           })}
-        </select>
+        </Select>
       </div>
 
       {isLoading ? (

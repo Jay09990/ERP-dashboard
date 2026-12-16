@@ -45,6 +45,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { AttendanceHeatmap, WhoIsInToday } from "./AttendanceHeatmap";
 
+import { Select } from "@/components/shared/Select";
+
 export type HrmsTab =
   | "overview"
   | "employees"
@@ -970,7 +972,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   }}
                 />
               </div>
-              <select
+              <Select
                 className="altrex-input"
                 style={{ width: "min(100%, 11.25rem)" }}
                 value={employeeStatusFilter}
@@ -981,7 +983,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 <option value="inactive">Inactive</option>
                 <option value="terminated">Terminated</option>
                 <option value="resigned">Resigned</option>
-              </select>
+              </Select>
             </div>
           </FilterBar>
 
@@ -1678,7 +1680,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 </label>
                 <label className="altrex-field">
                   <span>Category</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={empForm.employee_category ?? "staff"}
                     onChange={(e) =>
@@ -1690,11 +1692,11 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   >
                     <option value="staff">Staff</option>
                     <option value="worker">Worker / Labour</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Employment Type</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={
                       empForm.employment_type ??
@@ -1712,7 +1714,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <option value="probation">Probation</option>
                     <option value="contract">Contract</option>
                     <option value="internship">Internship</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Joining Date</span>
@@ -1727,7 +1729,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 </label>
                 <label className="altrex-field">
                   <span>Status</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={empForm.status ?? "active"}
                     onChange={(e) =>
@@ -1738,7 +1740,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <option value="inactive">Inactive</option>
                     <option value="terminated">Terminated</option>
                     <option value="resigned">Resigned</option>
-                  </select>
+                  </Select>
                 </label>
                 {(
                   [
@@ -1797,7 +1799,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                   return (
                     <label key={ref.field} className="altrex-field">
                       <span>{ref.label}</span>
-                      <select
+                      <Select
                         className="altrex-input"
                         value={current == null ? "" : String(current)}
                         onChange={(e) =>
@@ -1832,7 +1834,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                             </option>
                           );
                         })}
-                      </select>
+                      </Select>
                     </label>
                   );
                 })}
@@ -1905,7 +1907,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               >
                 <label className="altrex-field">
                   <span>Employee</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     required
                     value={attForm.employee_id}
@@ -1927,7 +1929,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         {e.last_name ?? e.lastName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Date</span>
@@ -1942,7 +1944,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 </label>
                 <label className="altrex-field">
                   <span>Status</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={attForm.status}
                     onChange={(e) =>
@@ -1953,7 +1955,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <option value="absent">Absent</option>
                     <option value="half_day">Half Day</option>
                     <option value="leave">On Leave</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Worked Hours</span>
@@ -2053,7 +2055,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
               >
                 <label className="altrex-field">
                   <span>Leave Type</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     required
                     value={leaveForm.leave_type_id}
@@ -2080,7 +2082,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         </option>
                       );
                     })}
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Start Date</span>
@@ -2198,7 +2200,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 </label>
                 <label className="altrex-field">
                   <span>Month</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={payrollForm.month}
                     onChange={(e) =>
@@ -2213,7 +2215,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                         {monthName(m)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               <div
@@ -2292,7 +2294,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                 </label>
                 <label className="altrex-field">
                   <span>Location Type</span>
-                  <select
+                  <Select
                     className="altrex-input"
                     value={locForm.location_type ?? "office"}
                     onChange={(e) =>
@@ -2303,7 +2305,7 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                     <option value="site">Project Site</option>
                     <option value="warehouse">Warehouse</option>
                     <option value="other">Other</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="altrex-field">
                   <span>Address</span>

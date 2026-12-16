@@ -12,6 +12,8 @@ import {
 import { Edit, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { Select } from "@/components/shared/Select";
+
 export type FieldConfig = {
   name: string;
   label: string;
@@ -488,7 +490,7 @@ export function MasterListModal<T extends Record<string, any>>({
                           {f.required && "*"}
                         </span>
                         {f.type === "select" || f.type === "status" ? (
-                          <select
+                          <Select
                             className="altrex-input altrex-select"
                             value={formData[f.name] ?? ""}
                             onChange={(e) => set(e.target.value)}
@@ -502,7 +504,7 @@ export function MasterListModal<T extends Record<string, any>>({
                                 {opt.label}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         ) : (
                           <input
                             type={

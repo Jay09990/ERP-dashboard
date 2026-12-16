@@ -15,6 +15,10 @@ import {
 } from "@/features/documents/line-items-lookup";
 import { lineText } from "@/features/documents/line-text";
 import {
+  documentTaxDetails,
+  taxesForLine,
+} from "@/features/documents/line-taxes-lookup";
+import {
   companyIdParts,
   hasBrandRightHeader,
   sheetFacts,
@@ -42,6 +46,7 @@ import {
   numberToWordsIndian,
   toSafeImageUrl,
 } from "./DocumentList";
+import { Select } from "@/components/shared/Select";
 
 function extractList(value: any, keys: string[]): any[] {
   if (Array.isArray(value)) return value;
@@ -404,11 +409,7 @@ export function DocumentPreviewModal({
     };
   }, [missingItemIds, itemsLoading, itemById]);
 
-  const allTaxDetails = Array.isArray(detail.taxDetails)
-    ? detail.taxDetails
-    : Array.isArray(docSummary.taxDetails)
-      ? docSummary.taxDetails
-      : [];
+  const allTaxDetails = documentTaxDetails(detail, docSummary);
 
   const customerName =
     customerData.party_name ??
@@ -549,11 +550,7 @@ export function DocumentPreviewModal({
             ? Number(item.total_amount) - Number(item.tax_amount)
             : grossRate - discAmt;
     const unit = lookup(units, item.unit_id);
-    const lineId = item[config.itemIdKey];
-    const itemTaxes = allTaxDetails.filter((tax: any) => {
-      const ref = tax[config.taxRefKey] ?? tax[`${docType}_item_index`];
-      return String(ref) === String(lineId ?? idx);
-    });
+    const itemTaxes = taxesForLine(allTaxDetails, item, idx, config.itemIdKey);
     const taxName = (tax: any) =>
       tax.tax_name ??
       tax.tax?.tax_name ??
@@ -1164,7 +1161,7 @@ export function DocumentPreviewModal({
               >
                 Convert:
               </span>
-              <select
+              <Select
                 value={documentMode}
                 onChange={(e) => {
                   const val = e.target.value as "proforma" | "tax_invoice";
@@ -1184,7 +1181,7 @@ export function DocumentPreviewModal({
               >
                 <option value="proforma">PROFORMA</option>
                 <option value="tax_invoice">TAX INVOICE</option>
-              </select>
+              </Select>
             </div>
           )}
           <button
@@ -1380,7 +1377,7 @@ export function DocumentPreviewModal({
               >
                 Convert:
               </span>
-              <select
+              <Select
                 value={documentMode}
                 onChange={(e) => {
                   const val = e.target.value as "proforma" | "tax_invoice";
@@ -1400,7 +1397,7 @@ export function DocumentPreviewModal({
               >
                 <option value="proforma">PROFORMA</option>
                 <option value="tax_invoice">TAX INVOICE</option>
-              </select>
+              </Select>
             </div>
           )}
           <button

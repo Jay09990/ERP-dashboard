@@ -11,6 +11,7 @@ import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, confirmDialog } from "@altrex/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Select } from "@/components/shared/Select";
 
 type FormField = {
   name: string;
@@ -299,7 +300,7 @@ function FormDialog({
                     }
                   />
                 ) : field.type === "select" ? (
-                  <select
+                  <Select
                     id={`crm-${field.name}`}
                     className="altrex-input"
                     required={field.required}
@@ -319,7 +320,7 @@ function FormDialog({
                         {option.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <input
                     id={`crm-${field.name}`}
@@ -806,7 +807,7 @@ export function LeadWorkspace() {
           style={{ maxWidth: "16.25rem", marginBottom: "0.875rem" }}
         >
           <span>Show follow-ups</span>
-          <select
+          <Select
             className="altrex-input"
             value={followUpScope}
             onChange={(event) => setFollowUpScope(event.target.value)}
@@ -815,7 +816,7 @@ export function LeadWorkspace() {
             <option value="overdue">Overdue</option>
             <option value="today">Due today</option>
             <option value="upcoming">Coming up</option>
-          </select>
+          </Select>
         </label>
       )}
       {tab === "leads" && leadView === "pipeline" ? (
@@ -1091,7 +1092,7 @@ export function LeadWorkspace() {
                             </Button>
                           )}
                           {hasPermission(permissions.leadsStatusUpdate) && (
-                            <select
+                            <Select
                               aria-label={`Change ${lead.company_name} status`}
                               className="altrex-input"
                               value=""
@@ -1121,7 +1122,7 @@ export function LeadWorkspace() {
                                   {titleCase(status)}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
                           {lead.status === "qualified" &&
                             hasPermission(permissions.leadsConvert) && (
