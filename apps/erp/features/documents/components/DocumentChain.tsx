@@ -4,6 +4,8 @@ import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import type { DocumentType } from "./DocumentForm";
 
+import { isReadyForNext } from "../status-flows";
+
 type Stage = {
   key: DocumentType | "grn" | "payment";
   label: string;
@@ -89,7 +91,7 @@ export function DocumentChain({
   const chain = chainFor(docType);
   const index = chain.findIndex((stage) => stage.key === docType);
   const status = String(doc.status ?? "draft").toLowerCase();
-  const ready = status === "approved" || status === "sent";
+  const ready = isReadyForNext(status);
   const next = index >= 0 ? chain[index + 1] : undefined;
   const reference = sourceReference(doc);
 
@@ -129,10 +131,10 @@ export function DocumentChain({
             title={
               ready
                 ? undefined
-                : "Approve this document first, then continue to the next step"
+                : "Move this document out of Draft first, then continue to the next step"
             }
           >
-            {ready ? "Next:" : "After approval:"} {next.label}
+            {ready ? "Next:" : "After draft:"} {next.label}
             <ArrowRight size={13} aria-hidden="true" />
           </Link>
         )}

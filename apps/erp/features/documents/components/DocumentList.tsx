@@ -19,6 +19,7 @@ import {
   withCopies,
 } from "@/features/documents/copies";
 import { lineText } from "@/features/documents/line-text";
+import { canMoveTo, documentStatuses } from "@/features/documents/status-flows";
 import {
   documentTaxDetails,
   taxesForLine,
@@ -37,10 +38,9 @@ import {
   lineColGroupHtml,
 } from "@/features/documents/sheet-content";
 import {
-  canResendForStatus,
   type DocumentStatus,
   documentRecord,
-  statusUpdatePayload,
+  statusChangeUrl,
 } from "@/features/documents/status-update";
 import {
   type ApiErrorInfo,
@@ -71,7 +71,7 @@ import {
   confirmDialog,
   toast,
 } from "@altrex/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpDown,
   CheckCircle,
@@ -1222,6 +1222,19 @@ async function printDocument(
   }
 }
 
+/** The cache key each document type's list is kept under (features/documents/api.ts). */
+const STATUS_CACHE_KEY: Record<DocumentType, string> = {
+  quotation: "quotations",
+  sales_order: "sales-orders",
+  purchase_order: "purchase-orders",
+  proforma: "proformas",
+  delivery_challan: "delivery-challans",
+  sales_invoice: "invoices",
+  purchase_invoice: "purchase-invoices",
+  credit_note: "credit-notes",
+  debit_note: "debit-notes",
+};
+
 interface DocumentListProps {
   docType: DocumentType;
   title: string;
@@ -1253,6 +1266,7 @@ export function DocumentList({
   useDelete,
 }: DocumentListProps) {
   const session = useSessionStore((state) => state.session);
+  const queryClient = useQueryClient();
   const draftScope = `${session?.company?.id ?? "default"}:${session?.user?.id ?? "anonymous"}`;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -1657,7 +1671,7 @@ export function DocumentList({
     const idStr = String(getDocId(doc));
     const docNo = getDocNo(doc);
     const previous = rowStatus(doc);
-    if (next === previous) return;
+    if (next === previous || !canMoveTo(docType, previous, next)) return;
     setStatusOverrides((m) => ({ ...m, [idStr]: next }));
     setStatusSaving((s) => new Set(s).add(idStr));
     const done = () =>
@@ -1674,30 +1688,17 @@ export function DocumentList({
       done();
     };
     try {
-      // Send the whole document back with only the status changed, as the
-      // edit form does, so the update can't drop its lines or details.
+      // Only the status changes; the backend checks the move is allowed.
       const config = DOCUMENT_PRINT_CONFIG[docType];
-      const res = await apiClient.get<any>(config.endpoint(getDocId(doc)));
-      const detail = documentRecord(res, config.keys);
-      if (!detail || !canResendForStatus(detail)) {
-        throw new Error(
-          "The full document could not be loaded. Open it with Edit and change the status there.",
-        );
-      }
-      const body = statusUpdatePayload(docType, detail, next, {
-        userId: Number(session?.user?.id || 1),
-        companyId: Number(session?.company?.id || 1),
-      });
-      updateDoc(
-        { id: idStr, body },
-        {
-          onSuccess: () => {
-            toast.success(`${docNo} marked ${statusLabel(next)}`);
-            done();
-          },
-          onError: revert,
-        },
+      await apiClient.post(
+        statusChangeUrl(config.endpoint(getDocId(doc)), next),
+        {},
       );
+      toast.success(`${docNo} marked ${statusLabel(next)}`);
+      done();
+      await queryClient.invalidateQueries({
+        queryKey: [STATUS_CACHE_KEY[docType]],
+      });
     } catch (error) {
       revert(error);
     }
@@ -1981,13 +1982,11 @@ export function DocumentList({
                 }}
               >
                 <option value="">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="approved">Approved</option>
-                <option value="sent">Sent</option>
-                <option value="cancelled">Cancelled</option>
-                {docType === "proforma" && (
-                  <option value="converted">Converted</option>
-                )}
+                {documentStatuses(docType).map((s) => (
+                  <option key={s} value={s}>
+                    {statusLabel(s)}
+                  </option>
+                ))}
               </Select>
 
               <button
@@ -2353,13 +2352,11 @@ export function DocumentList({
                 }}
               >
                 <option value="">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="approved">Approved</option>
-                <option value="sent">Sent</option>
-                <option value="cancelled">Cancelled</option>
-                {docType === "proforma" && (
-                  <option value="converted">Converted</option>
-                )}
+                {documentStatuses(docType).map((s) => (
+                  <option key={s} value={s}>
+                    {statusLabel(s)}
+                  </option>
+                ))}
               </Select>
 
               {/* Search Box */}
@@ -2718,6 +2715,7 @@ export function DocumentList({
                             <StatusPill status="converted" />
                           ) : (
                             <DocumentStatusSelect
+                              docType={docType}
                               status={rowStatus(doc)}
                               busy={statusSaving.has(idStr)}
                               docNo={docNo}

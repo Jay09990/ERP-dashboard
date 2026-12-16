@@ -82,9 +82,7 @@ function isSavedDocumentDraft(value: unknown): value is SavedDocumentDraft {
     typeof data.poDate === "string" &&
     typeof data.notes === "string" &&
     typeof data.terms === "string" &&
-    ["draft", "approved", "sent", "cancelled"].includes(
-      data.status as string,
-    ) &&
+    typeof data.status === "string" &&
     Array.isArray(data.lineItems) &&
     data.lineItems.every(isDocumentFormLineItem)
   );
