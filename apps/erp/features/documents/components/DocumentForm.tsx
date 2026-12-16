@@ -15,7 +15,8 @@ import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiErrorInfo } from "@/lib/api/error-message";
 import { useSessionStore } from "@/stores/session-store";
-import { Button, StatusPill, toast } from "@altrex/ui";
+import { Button, StatusPill, statusLabel, toast } from "@altrex/ui";
+import { nextStatuses } from "@/features/documents/status-flows";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -79,7 +80,7 @@ export type DocumentFormDraft = {
   poDate: string;
   notes: string;
   terms: string;
-  status: "draft" | "approved" | "sent" | "cancelled";
+  status: string;
   lineItems: DocumentFormLineItemDraft[];
 };
 
@@ -439,9 +440,12 @@ export function DocumentForm({
   const [terms, setTerms] = useState<string>(
     draftData?.terms ?? initialData?.terms_conditions ?? "",
   );
-  const [status, setStatus] = useState<
-    "draft" | "approved" | "sent" | "cancelled"
-  >(initialData ? (initialData.status ?? "draft") : "draft");
+  const [status, setStatus] = useState<string>(
+    initialData ? String(initialData.status ?? "draft").toLowerCase() : "draft",
+  );
+  // The saved status and the moves this document type allows from it.
+  const savedStatus = String(initialData?.status ?? "draft").toLowerCase();
+  const statusChoices = [savedStatus, ...nextStatuses(docType, savedStatus)];
   const [draftError, setDraftError] = useState("");
 
   // Anything typed, picked or added since the form opened. Closing then asks
@@ -1453,8 +1457,8 @@ export function DocumentForm({
                   >
                     <StatusPill status="draft" />
                     <small style={{ color: "var(--altrex-muted)" }}>
-                      New documents start as Draft. Approve it from the list
-                      when final.
+                      New documents start as Draft. Change it from the list when
+                      final.
                     </small>
                   </div>
                 </div>
@@ -1464,20 +1468,14 @@ export function DocumentForm({
                   <Select
                     className="altrex-input altrex-select"
                     value={status}
-                    onChange={(e) =>
-                      setStatus(
-                        e.target.value as
-                          | "draft"
-                          | "approved"
-                          | "sent"
-                          | "cancelled",
-                      )
-                    }
+                    disabled={statusChoices.length === 1}
+                    onChange={(e) => setStatus(e.target.value)}
                   >
-                    <option value="draft">Draft</option>
-                    <option value="approved">Approved</option>
-                    <option value="sent">Sent</option>
-                    <option value="cancelled">Cancelled</option>
+                    {statusChoices.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabel(s)}
+                      </option>
+                    ))}
                   </Select>
                 </label>
               )}

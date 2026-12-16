@@ -1,3 +1,6 @@
+import { statusLabel } from "@altrex/ui";
+import type { DocumentType } from "@/features/documents/components/DocumentForm";
+import { documentStatuses } from "@/features/documents/status-flows";
 import type { GuideLink } from "./content";
 
 /** What must exist before a record can be created on a given screen. */
@@ -58,10 +61,11 @@ const purchaseDocNeeds = [L.vendors, L.items, L.taxes, L.series, L.fy];
 const docSteps = [
   "Click New and pick the party, dates and currency.",
   "Add line items: item, quantity, rate, discount and the taxes for each line.",
-  "Click Save Document — it starts as Draft. Approve it when final.",
+  "Click Save Document — it starts as Draft. Change its status from the list.",
 ];
-const docNotes = [
-  "Statuses: Draft → Approved → Sent, or Cancelled.",
+/** The document type's own statuses, from status-flows.ts. */
+const docNotes = (type: DocumentType) => [
+  `Statuses: ${documentStatuses(type).map(statusLabel).join(", ")}. The status menu in the list offers only the moves allowed next.`,
   "Tax amounts are calculated by the server on save; on-screen totals are a preview.",
 ];
 
@@ -105,7 +109,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     creates: "a quotation",
     needs: salesDocNeeds,
     steps: docSteps,
-    notes: docNotes,
+    notes: docNotes("quotation"),
     guide: "sales",
   },
   "/sales/orders": {
@@ -117,7 +121,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     ],
     notes: [
       "Can reference an existing quotation; add customer PO no. and delivery date.",
-      ...docNotes,
+      ...docNotes("sales_order"),
     ],
     guide: "sales",
   },
@@ -127,7 +131,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     steps: docSteps,
     notes: [
       "Use Convert on a proforma to issue its tax invoice. The proforma stays, marked Converted; a tax invoice cannot be turned back into a proforma.",
-      ...docNotes,
+      ...docNotes("proforma"),
     ],
     guide: "sales",
   },
@@ -137,7 +141,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     steps: docSteps,
     notes: [
       "Usually raised against a sales order when goods are dispatched.",
-      ...docNotes,
+      ...docNotes("delivery_challan"),
     ],
     guide: "sales",
   },
@@ -148,7 +152,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     notes: [
       "Create a tax invoice here directly, or convert one from Proforma Invoices.",
       "Add PO no., PO date and due date.",
-      ...docNotes,
+      ...docNotes("sales_invoice"),
     ],
     guide: "sales",
   },
@@ -170,7 +174,10 @@ export const pageRequirements: Record<string, PageRequirement> = {
       "Choose the credit reason and add the returned / adjusted lines.",
       "Save, then approve.",
     ],
-    notes: ["Only reasons of type Credit appear here.", ...docNotes],
+    notes: [
+      "Only reasons of type Credit appear here.",
+      ...docNotes("credit_note"),
+    ],
     guide: "sales",
   },
 
@@ -179,7 +186,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     creates: "a purchase order",
     needs: [...purchaseDocNeeds, L.paymentTerms],
     steps: [...docSteps, "Approve it so goods can be received with a GRN."],
-    notes: docNotes,
+    notes: docNotes("purchase_order"),
     guide: "purchase",
   },
   "/purchase/invoices": {
@@ -188,7 +195,7 @@ export const pageRequirements: Record<string, PageRequirement> = {
     steps: docSteps,
     notes: [
       "Editing a saved purchase invoice may fail until the backend confirms its update format.",
-      ...docNotes,
+      ...docNotes("purchase_invoice"),
     ],
     guide: "purchase",
   },
@@ -210,7 +217,10 @@ export const pageRequirements: Record<string, PageRequirement> = {
       "Choose the debit reason and add the returned / overcharged lines.",
       "Save, then approve.",
     ],
-    notes: ["Only reasons of type Debit appear here.", ...docNotes],
+    notes: [
+      "Only reasons of type Debit appear here.",
+      ...docNotes("debit_note"),
+    ],
     guide: "purchase",
   },
 

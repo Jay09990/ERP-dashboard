@@ -287,7 +287,7 @@ export const guideSections: GuideSection[] = [
       },
     ],
     notes: [
-      "Statuses: Draft → Approved → Sent, or Cancelled.",
+      "Each document has its own statuses (e.g. a quotation goes Sent → Viewed → Accepted, an invoice Approved → Sent → Paid); the status menu in the list offers only the moves allowed next.",
       "Tax amounts are calculated by the server on save; the on-screen totals are a preview.",
       "Credit notes need a Cr/Dr Reason of type Credit.",
     ],
