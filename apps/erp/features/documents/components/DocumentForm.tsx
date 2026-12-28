@@ -20,6 +20,8 @@ import { nextStatuses } from "@/features/documents/status-flows";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Eye,
+  EyeOff,
   FileText,
   PackagePlus,
   Plus,
@@ -30,6 +32,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 import { pickPartyAddresses } from "../party-addresses";
+import { DocumentLivePreview } from "./DocumentLivePreview";
 import { TaxTagInput } from "./TaxTagInput";
 
 import { Select } from "@/components/shared/Select";
@@ -446,6 +449,7 @@ export function DocumentForm({
   // The saved status and the moves this document type allows from it.
   const savedStatus = String(initialData?.status ?? "draft").toLowerCase();
   const statusChoices = [savedStatus, ...nextStatuses(docType, savedStatus)];
+  const [showLivePreview, setShowLivePreview] = useState(true);
   const [draftError, setDraftError] = useState("");
 
   // Anything typed, picked or added since the form opened. Closing then asks
@@ -1281,13 +1285,36 @@ export function DocumentForm({
     onSubmit(payload);
   };
 
+  const selectedInvoice = useMemo(() => {
+    if (!selectedInvoiceId) return undefined;
+    const list =
+      docType === "debit_note"
+        ? purchaseInvoicesRes
+        : docType === "credit_note"
+          ? salesInvoicesRes
+          : [];
+    return list.find(
+      (inv: any) =>
+        String(
+          inv.invoice_id ??
+            inv.purchase_invoice_id ??
+            inv.pi_id ??
+            inv.id,
+        ) === String(selectedInvoiceId),
+    );
+  }, [docType, purchaseInvoicesRes, salesInvoicesRes, selectedInvoiceId]);
+
   return (
     <div className="altrex-dialog-backdrop" onClick={requestClose}>
       <div
-        className="altrex-dialog altrex-dialog-lg altrex-document-dialog altrex-document-fullscreen"
+        className={`altrex-dialog altrex-dialog-lg altrex-document-dialog altrex-document-fullscreen${showLivePreview ? "" : " altrex-document-no-preview"}`}
         onClick={(e) => e.stopPropagation()}
-        onInputCapture={() => setDirty(true)}
-        onChangeCapture={() => setDirty(true)}
+        onInputCapture={(e) => {
+          if ((e.target as HTMLElement).closest("#doc-form")) setDirty(true);
+        }}
+        onChangeCapture={(e) => {
+          if ((e.target as HTMLElement).closest("#doc-form")) setDirty(true);
+        }}
         onClickCapture={markDirtyFromClick}
         style={{
           maxHeight: "94vh",
@@ -1326,20 +1353,39 @@ export function DocumentForm({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            className="altrex-icon-button"
-            aria-label="Close document dialog"
-            onClick={requestClose}
-          >
-            <X size={18} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowLivePreview((prev) => !prev)}
+              aria-pressed={showLivePreview}
+              style={{ minHeight: "2rem", padding: "0 0.75rem", fontSize: "0.8125rem" }}
+            >
+              {showLivePreview ? (
+                <>
+                  <EyeOff size={14} /> Hide Preview
+                </>
+              ) : (
+                <>
+                  <Eye size={14} /> Live Preview
+                </>
+              )}
+            </Button>
+            <button
+              type="button"
+              className="altrex-icon-button"
+              aria-label="Close document dialog"
+              onClick={requestClose}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
         <div
-          className="altrex-dialog-body altrex-document-body doc-editor-body"
-          style={{ flex: 1, overflowY: "auto", minWidth: 0 }}
+          className={`altrex-dialog-body altrex-document-body doc-editor-body${showLivePreview ? " has-preview" : ""}`}
+          style={{ flex: 1, minHeight: 0, minWidth: 0 }}
         >
           <form id="doc-form" className="doc-form" onSubmit={handleSubmit}>
             {/* Top Details */}
@@ -2035,6 +2081,35 @@ export function DocumentForm({
               </div>
             </div>
           </form>
+
+          {showLivePreview && (
+            <DocumentLivePreview
+              docType={docType}
+              initialData={initialData}
+              partyId={partyId}
+              listedParty={listedParty}
+              partyDetail={partyDetail}
+              isVendorDoc={isVendorDoc}
+              docDate={docDate}
+              validUntil={validUntil}
+              customerPoNo={customerPoNo}
+              poNo={poNo}
+              selectedInvoiceId={selectedInvoiceId}
+              selectedInvoice={selectedInvoice}
+              reasonText={reasonText}
+              notes={notes}
+              terms={terms}
+              status={status}
+              lineItems={lineItems}
+              itemsMap={itemsMap}
+              taxTypesMap={taxTypesMap}
+              unitCodeById={unitCodeById}
+              profileData={profileData}
+              companyGstNo={session?.company?.gstNo}
+              stateNames={stateNames}
+              gst={gst}
+            />
+          )}
         </div>
 
         {submitError && (

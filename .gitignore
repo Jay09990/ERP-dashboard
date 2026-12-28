@@ -77,4 +77,6 @@ repomix-output.json
 
 # ── Local tooling and personal files ──────────────────────────────────────────
 .claude/
-/*.docx
+*.pdf
+*.xlsx
+*.docx
