@@ -28,6 +28,7 @@ import {
   purchaseInvoiceApi,
   purchaseOrderApi,
 } from "@/features/documents/api";
+import { documentLabelOf } from "@/features/documents/document-ref";
 import { useVendors } from "@/features/parties/vendors/api";
 import {
   extractRecords,
@@ -230,8 +231,7 @@ export function PurchaseOverview() {
       .map(([status, count]) => ({
         status,
         label:
-          status.charAt(0).toUpperCase() +
-          status.slice(1).replace(/_/g, " "),
+          status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " "),
         count,
         color: STATUS_COLORS[status] ?? "#8b5cf6",
       }))
@@ -246,14 +246,7 @@ export function PurchaseOverview() {
           po.created_at ??
           getDocumentDate(po);
         const timestamp = rawDate ? new Date(String(rawDate)).getTime() : 0;
-        const poNumber = String(
-          po.po_number ??
-            po.document_number ??
-            po.order_number ??
-            po.purchase_order_id ??
-            po.id ??
-            "PO",
-        );
+        const poNumber = documentLabelOf(po, "purchase_order");
         const vendorName = String(
           po.vendor_name ??
             po.party_name ??
@@ -307,7 +300,10 @@ export function PurchaseOverview() {
             PROCUREMENT &amp; PURCHASING · {nameDate.toUpperCase()}
           </span>
           <h1>Purchase Overview</h1>
-          <p>Live summary of purchase orders, invoices, debit notes, and payables.</p>
+          <p>
+            Live summary of purchase orders, invoices, debit notes, and
+            payables.
+          </p>
         </div>
         <nav aria-label="Quick actions" className="dashboard-actions">
           <Link
@@ -330,7 +326,8 @@ export function PurchaseOverview() {
       {hasError && (
         <div className="dashboard-notice">
           <AlertTriangle size={16} />
-          Some purchase data could not be loaded; available figures are still shown.
+          Some purchase data could not be loaded; available figures are still
+          shown.
         </div>
       )}
       {isLoading && (

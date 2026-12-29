@@ -2,6 +2,11 @@
 
 import { fetchDocumentParty } from "@/features/documents/document-party";
 import {
+  documentIdOf,
+  documentLabelOf,
+  documentNumberOf,
+} from "@/features/documents/document-ref";
+import {
   type GstRegime,
   gstRegime,
   partyPlace,
@@ -229,19 +234,10 @@ export function DocumentLivePreview({
   };
 
   const docRefNo =
-    str(
-      initialData?.quotation_no ??
-        initialData?.sales_order_no ??
-        initialData?.proforma_no ??
-        initialData?.delivery_challan_no ??
-        initialData?.invoice_no ??
-        initialData?.purchase_order_no ??
-        initialData?.purchase_invoice_no ??
-        initialData?.pi_no ??
-        initialData?.credit_note_no ??
-        initialData?.debit_note_no ??
-        initialData?.doc_no,
-    ) || (initialData?.id ? `#${str(initialData.id)}` : "DRAFT");
+    documentNumberOf(initialData, docType) ??
+    (documentIdOf(initialData, docType)
+      ? documentLabelOf(initialData, docType)
+      : "DRAFT");
 
   const customerName = partyId
     ? str(

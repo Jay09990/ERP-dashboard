@@ -1,5 +1,6 @@
 "use client";
 
+import { toDateInput } from "@/lib/date-input";
 import { Button } from "@altrex/ui";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -250,7 +251,12 @@ export function EntityFormDialog({
     Object.fromEntries(
       fields.map((field) => {
         const value = initialValues?.[field.name];
-        const displayValue = value == null ? "" : String(value);
+        const displayValue =
+          field.type === "date"
+            ? toDateInput(value)
+            : value == null
+              ? ""
+              : String(value);
         return [field.name, displayValue];
       }),
     ),

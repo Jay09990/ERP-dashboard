@@ -1,5 +1,6 @@
 "use client";
 
+import { toDateInput } from "@/lib/date-input";
 import { sortByName } from "@/lib/sort-options";
 import { useItems } from "@/features/items";
 import { FORM_GAP, fluidColumns } from "@/lib/ui/fluid-grid";
@@ -53,8 +54,8 @@ export function BatchFormDrawer({
     if (initialData) {
       setItemId(initialData.item_id || "");
       setBatchNo(initialData.batch_no || "");
-      setMfgDate(initialData.mfg_date || "");
-      setExpiryDate(initialData.expiry_date || "");
+      setMfgDate(toDateInput(initialData.mfg_date));
+      setExpiryDate(toDateInput(initialData.expiry_date));
       setStatus(initialData.status || "active");
     } else {
       setItemId("");

@@ -17,6 +17,8 @@ type ListDefinition = {
   listKeys: string[];
   idKeys: string[];
   labelKeys: string[];
+  /** Labels are unique document numbers, so the id is not added to them. */
+  numbered?: boolean;
   recordKeyFragments?: string[];
   includeStatuses?: string[];
 };
@@ -44,6 +46,7 @@ const listDefinitions = {
     ],
     idKeys: ["quotation_id", "id"],
     labelKeys: ["quotation_no", "quotation_number", "document_no"],
+    numbered: true,
   },
   salesOrders: {
     queryKey: ["sales-orders", "list", undefined],
@@ -80,6 +83,7 @@ const listDefinitions = {
       "order_number",
       "document_no",
     ],
+    numbered: true,
     recordKeyFragments: ["salesorder", "orderlist", "orders"],
     includeStatuses: ["approved", "confirmed"],
   },
@@ -160,6 +164,7 @@ const listDefinitions = {
     listKeys: ["purchase_orders", "purchaseOrders", "orders"],
     idKeys: ["purchase_order_id", "id"],
     labelKeys: ["purchase_order_no", "purchase_order_number", "po_no"],
+    numbered: true,
   },
   vendors: {
     queryKey: ["vendors", "list", undefined],
@@ -313,7 +318,9 @@ function optionsFromResponse(
         label:
           label == null || String(label).trim() === ""
             ? suffix
-            : `${String(label)} (${suffix})`,
+            : definition.numbered
+              ? String(label)
+              : `${String(label)} (${suffix})`,
       },
     ];
   });
@@ -339,6 +346,17 @@ function useReferenceList(
     select: (response: unknown) =>
       optionsFromResponse(response, definition, eligibleSalesOrdersOnly),
   });
+}
+
+/** A linked document's number, for showing instead of its id. */
+export function useLinkedDocumentNumber(
+  kind: "salesOrders" | "purchaseOrders",
+  id: unknown,
+): string | null {
+  const linked = id != null && id !== "";
+  const list = useReferenceList(listDefinitions[kind], linked);
+  if (!linked) return null;
+  return list.data?.find((o) => o.value === String(id))?.label ?? `#${id}`;
 }
 
 export function useProjectHeaderLookups(

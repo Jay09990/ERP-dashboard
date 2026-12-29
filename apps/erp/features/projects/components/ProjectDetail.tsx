@@ -3,6 +3,7 @@
 import { projectApi } from "@/features/projects/api";
 import {
   type ReferenceOption,
+  useLinkedDocumentNumber,
   useProjectChildLookups,
 } from "@/features/projects/lookups";
 import type {
@@ -483,6 +484,10 @@ export function ProjectDetail({ id }: { id: string }) {
     () => extractRecord<Project & Record<string, unknown>>(detailQuery.data),
     [detailQuery.data],
   );
+  const salesOrderNo = useLinkedDocumentNumber(
+    "salesOrders",
+    project?.sales_order_id,
+  );
   const financials = useMemo(
     () => extractRecord<ProjectFinancials>(financialsQuery.data),
     [financialsQuery.data],
@@ -820,7 +825,7 @@ export function ProjectDetail({ id }: { id: string }) {
               </div>
               <div>
                 <dt>Sales order</dt>
-                <dd>{project.sales_order_id ?? "—"}</dd>
+                <dd>{salesOrderNo ?? "—"}</dd>
               </div>
             </dl>
             {project.description && <p>{project.description}</p>}

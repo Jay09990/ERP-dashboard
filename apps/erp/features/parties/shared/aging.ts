@@ -1,3 +1,5 @@
+import type { DocumentType } from "@/features/documents/components/DocumentForm";
+import { documentNumberOf } from "@/features/documents/document-ref";
 import {
   getDocumentAmount,
   getDocumentDate,
@@ -10,28 +12,10 @@ export const CLOSED = new Set(["cancelled", "canceled", "void", "rejected"]);
 export const PAID = new Set(["paid", "fully paid", "settled"]);
 export const status = (row: Row) => String(row.status ?? "draft").toLowerCase();
 
-const NUMBER_KEYS = [
-  "quotation_no",
-  "sales_order_no",
-  "so_no",
-  "challan_no",
-  "delivery_challan_no",
-  "invoice_no",
-  "credit_note_no",
-  "purchase_order_no",
-  "po_number",
-  "purchase_invoice_no",
-  "pi_no",
-  "debit_note_no",
-  "project_code",
-  "document_no",
-];
-
-export function docNumber(row: Row) {
-  for (const key of NUMBER_KEYS) {
-    if (row[key]) return String(row[key]);
-  }
-  return null;
+/** The number of a record on a party's timeline; projects use their code. */
+export function docNumber(row: Row, docType?: DocumentType): string | null {
+  if (docType) return documentNumberOf(row, docType);
+  return row.project_code ? String(row.project_code) : null;
 }
 
 export const outstandingOf = (row: Row) =>

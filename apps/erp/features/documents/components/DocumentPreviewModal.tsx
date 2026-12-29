@@ -2,6 +2,11 @@
 
 import { fetchDocumentParty } from "@/features/documents/document-party";
 import {
+  documentIdOf,
+  documentLabelOf,
+  documentNumberOf,
+} from "@/features/documents/document-ref";
+import {
   PAGE_FORMATS,
   pageEmsAcross,
   pageFormatSpec,
@@ -154,27 +159,16 @@ export function DocumentPreviewModal({
 
   useEffect(() => {
     let isMounted = true;
-    const documentId =
-      docSummary.quotation_id ??
-      docSummary.sales_order_id ??
-      docSummary.proforma_id ??
-      docSummary.delivery_challan_id ??
-      docSummary.invoice_id ??
-      docSummary.purchase_order_id ??
-      docSummary.purchase_invoice_id ??
-      docSummary.credit_note_id ??
-      docSummary.debit_note_id ??
-      docSummary.id;
+    const documentId = documentIdOf(docSummary, docType);
 
     async function loadData() {
       setIsLoading(true);
       try {
-        const detRes =
-          documentId != null
-            ? await apiClient
-                .get<any>(config.endpoint(documentId))
-                .catch(() => docSummary)
-            : docSummary;
+        const detRes = documentId
+          ? await apiClient
+              .get<any>(config.endpoint(documentId))
+              .catch(() => docSummary)
+          : docSummary;
 
         const docDetail =
           extractList(
@@ -316,38 +310,8 @@ export function DocumentPreviewModal({
     }
   };
 
-  const documentId =
-    detail.quotation_id ??
-    detail.sales_order_id ??
-    detail.proforma_id ??
-    detail.delivery_challan_id ??
-    detail.invoice_id ??
-    detail.purchase_order_id ??
-    detail.purchase_invoice_id ??
-    detail.credit_note_id ??
-    detail.debit_note_id ??
-    detail.id ??
-    docSummary.quotation_id ??
-    docSummary.invoice_id ??
-    docSummary.id;
-
   const docRefNo =
-    detail.quotation_no ??
-    detail.sales_order_no ??
-    detail.proforma_no ??
-    detail.invoice_no ??
-    detail.purchase_order_no ??
-    detail.purchase_invoice_no ??
-    detail.pi_no ??
-    detail.credit_note_no ??
-    detail.debit_note_no ??
-    detail.doc_no ??
-    docSummary.quotation_no ??
-    docSummary.invoice_no ??
-    docSummary.pi_no ??
-    docSummary.credit_note_no ??
-    docSummary.debit_note_no ??
-    `#${documentId}`;
+    documentNumberOf(detail, docType) ?? documentLabelOf(docSummary, docType);
 
   const date =
     detail[config.dateKey] ??

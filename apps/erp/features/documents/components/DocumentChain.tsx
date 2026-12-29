@@ -4,6 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import type { DocumentType } from "./DocumentForm";
 
+import { documentNumberOf } from "../document-ref";
 import { isReadyForNext } from "../status-flows";
 
 type Stage = {
@@ -56,9 +57,16 @@ function chainFor(docType: DocumentType): Stage[] {
 }
 
 /** The document this one was created from, when the record says so. */
-function sourceReference(doc: Record<string, unknown>): string | null {
+function sourceReference(
+  doc: Record<string, unknown>,
+  docType: DocumentType,
+): string | null {
+  // Its own number is not where it came from.
+  const own = documentNumberOf(doc, docType);
   const pick = (...keys: string[]) =>
-    keys.map((k) => doc[k]).find((v) => v != null && v !== "");
+    keys
+      .map((k) => doc[k])
+      .find((v) => v != null && v !== "" && String(v) !== own);
   const quotation = pick("quotation_no");
   if (quotation) return `From quotation ${quotation}`;
   const order = pick("sales_order_no", "so_no");
@@ -93,7 +101,7 @@ export function DocumentChain({
   const status = String(doc.status ?? "draft").toLowerCase();
   const ready = isReadyForNext(status);
   const next = index >= 0 ? chain[index + 1] : undefined;
-  const reference = sourceReference(doc);
+  const reference = sourceReference(doc, docType);
 
   return (
     <nav className="doc-chain" aria-label="Document flow">

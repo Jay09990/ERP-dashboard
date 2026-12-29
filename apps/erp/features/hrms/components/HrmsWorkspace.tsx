@@ -1,5 +1,6 @@
 "use client";
 
+import { toDateInput } from "@/lib/date-input";
 import { sortByName } from "@/lib/sort-options";
 import { hrmsApi } from "@/features/hrms/api";
 import type {
@@ -1044,7 +1045,13 @@ export function HrmsWorkspace({ initialTab = "overview" }: HrmsWorkspaceProps) {
                             variant="outline"
                             onClick={() => {
                               setSelectedEmployee(emp);
-                              setEmpForm({ ...emp });
+                              setEmpForm({
+                                ...emp,
+                                joining_date:
+                                  toDateInput(
+                                    emp.joining_date ?? emp.joiningDate,
+                                  ) || undefined,
+                              });
                               setIsEmployeeDialogOpen(true);
                             }}
                           >

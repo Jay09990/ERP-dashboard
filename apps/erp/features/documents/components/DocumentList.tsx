@@ -5,6 +5,11 @@ import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
+import {
+  documentIdOf,
+  documentLabelOf,
+  documentNumberOf,
+} from "@/features/documents/document-ref";
 import { gstRegime, partyPlace } from "@/features/documents/gst";
 import { fetchDocumentParty } from "@/features/documents/document-party";
 import {
@@ -147,38 +152,6 @@ const inrCurrencyOneDecimalFormatter = new Intl.NumberFormat("en-IN", {
 });
 
 // Data extractor helpers defined at module scope to avoid re-creating closures on every component render
-function getDocId(doc: any) {
-  return (
-    doc?.quotation_id ??
-    doc?.sales_order_id ??
-    doc?.proforma_id ??
-    doc?.delivery_challan_id ??
-    doc?.invoice_id ??
-    doc?.purchase_order_id ??
-    doc?.purchase_invoice_id ??
-    doc?.credit_note_id ??
-    doc?.debit_note_id ??
-    doc?.id ??
-    ""
-  );
-}
-
-function getDocNo(doc: any): string {
-  return String(
-    doc?.invoice_no ??
-      doc?.purchase_invoice_no ??
-      doc?.pi_no ??
-      doc?.quotation_no ??
-      doc?.sales_order_no ??
-      doc?.proforma_no ??
-      doc?.delivery_challan_no ??
-      doc?.credit_note_no ??
-      doc?.debit_note_no ??
-      doc?.doc_no ??
-      `#${getDocId(doc)}`,
-  );
-}
-
 function getDocDate(doc: any): string {
   return String(
     doc?.invoice_date ??
@@ -508,18 +481,7 @@ async function printDocument(
       : `Preparing ${config.label} for printing...`,
   );
 
-  const documentId =
-    document.quotation_id ??
-    document.sales_order_id ??
-    document.proforma_id ??
-    document.delivery_challan_id ??
-    document.invoice_id ??
-    document.purchase_order_id ??
-    document.purchase_invoice_id ??
-    document.credit_note_id ??
-    document.debit_note_id ??
-    document.id ??
-    "document";
+  const documentId = documentIdOf(document, docType) || "document";
   const partyId =
     document.party_id ?? document.customer_id ?? document.vendor_id;
   // Purchase documents are addressed to a vendor, sales ones to a customer.
@@ -636,17 +598,7 @@ async function printDocument(
     quotation.expected_delivery_date ??
     "";
   const docRefNo =
-    quotation.quotation_no ??
-    quotation.sales_order_no ??
-    quotation.proforma_no ??
-    quotation.invoice_no ??
-    quotation.purchase_order_no ??
-    quotation.purchase_invoice_no ??
-    quotation.pi_no ??
-    quotation.credit_note_no ??
-    quotation.debit_note_no ??
-    quotation.doc_no ??
-    `#${documentId}`;
+    documentNumberOf(quotation, docType) ?? documentLabelOf(document, docType);
 
   const customerName =
     customerData.party_name ??
@@ -1056,7 +1008,7 @@ async function printDocument(
     .join("");
 
   const sheetHtml = `<!doctype html>
-<html><head><title>${escapeHtml(config.label)} #${escapeHtml(String(docRefNo))}</title>
+<html><head><title>${escapeHtml(config.label)} ${escapeHtml(String(docRefNo))}</title>
 <style>
   ${documentSheetFonts(window.location.origin)}
   /* No page margin, so the browser has nowhere to print its own header and
@@ -1384,8 +1336,8 @@ export function DocumentList({
     invoiceApi.useCreate();
 
   const startConvert = async (doc: any) => {
-    const proformaId = String(getDocId(doc));
-    const proformaNo = String(getDocNo(doc));
+    const proformaId = String(documentIdOf(doc, docType));
+    const proformaNo = String(documentLabelOf(doc, docType));
     const ok = await confirmDialog({
       title: `Convert ${proformaNo} to a tax invoice?`,
       description:
@@ -1464,9 +1416,12 @@ export function DocumentList({
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter((d) =>
-        [getDocNo(d), getDocPartyName(d, partyNames), d.notes, d.status].some(
-          (val) => val && String(val).toLowerCase().includes(q),
-        ),
+        [
+          documentLabelOf(d, docType),
+          getDocPartyName(d, partyNames),
+          d.notes,
+          d.status,
+        ].some((val) => val && String(val).toLowerCase().includes(q)),
       );
     }
     return result;
@@ -1483,8 +1438,8 @@ export function DocumentList({
         valA = getDocDate(a);
         valB = getDocDate(b);
       } else if (sortField === "docNo") {
-        valA = getDocNo(a);
-        valB = getDocNo(b);
+        valA = documentLabelOf(a, docType);
+        valB = documentLabelOf(b, docType);
       } else if (sortField === "party") {
         valA = getDocPartyName(a, partyNames);
         valB = getDocPartyName(b, partyNames);
@@ -1501,14 +1456,17 @@ export function DocumentList({
         valA = getDocBalanceDue(a);
         valB = getDocBalanceDue(b);
       } else {
-        valA = getDocId(a);
-        valB = getDocId(b);
+        valA = documentIdOf(a, docType);
+        valB = documentIdOf(b, docType);
       }
 
       // Case-insensitive, numbers by size; same value → newest record first.
       const order = compareSortValues(valA, valB);
       if (order !== 0) return sortAsc ? order : -order;
-      return compareSortValues(getDocId(b), getDocId(a));
+      return compareSortValues(
+        documentIdOf(b, docType),
+        documentIdOf(a, docType),
+      );
     });
     return list;
   }, [filtered, sortField, sortAsc, partyNames]);
@@ -1567,7 +1525,9 @@ export function DocumentList({
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      setSelectedIds(new Set(paginatedDocs.map((d) => String(getDocId(d)))));
+      setSelectedIds(
+        new Set(paginatedDocs.map((d) => String(documentIdOf(d, docType)))),
+      );
     } else {
       setSelectedIds(new Set());
     }
@@ -1610,7 +1570,7 @@ export function DocumentList({
       {
         key: "doc_no",
         label: "Doc No",
-        transform: (_: unknown, d: any) => getDocNo(d),
+        transform: (_: unknown, d: any) => documentLabelOf(d, docType),
       },
       {
         key: "status",
@@ -1665,11 +1625,13 @@ export function DocumentList({
   >({});
   const [statusSaving, setStatusSaving] = useState<Set<string>>(new Set());
   const rowStatus = (doc: any): string =>
-    statusOverrides[String(getDocId(doc))] ?? doc.status ?? "draft";
+    statusOverrides[String(documentIdOf(doc, docType))] ??
+    doc.status ??
+    "draft";
 
   const handleStatusChange = async (doc: any, next: DocumentStatus) => {
-    const idStr = String(getDocId(doc));
-    const docNo = getDocNo(doc);
+    const idStr = String(documentIdOf(doc, docType));
+    const docNo = documentLabelOf(doc, docType);
     const previous = rowStatus(doc);
     if (next === previous || !canMoveTo(docType, previous, next)) return;
     setStatusOverrides((m) => ({ ...m, [idStr]: next }));
@@ -1691,7 +1653,7 @@ export function DocumentList({
       // Only the status changes; the backend checks the move is allowed.
       const config = DOCUMENT_PRINT_CONFIG[docType];
       await apiClient.post(
-        statusChangeUrl(config.endpoint(getDocId(doc)), next),
+        statusChangeUrl(config.endpoint(documentIdOf(doc, docType)), next),
         {},
       );
       toast.success(`${docNo} marked ${statusLabel(next)}`);
@@ -1706,7 +1668,7 @@ export function DocumentList({
 
   const handleFormSubmit = (payload: any) => {
     if (activeDoc) {
-      const id = getDocId(activeDoc).toString();
+      const id = documentIdOf(activeDoc, docType).toString();
       setSubmitError(null);
       updateDoc(
         { id, body: payload },
@@ -1714,7 +1676,9 @@ export function DocumentList({
           onSuccess: () => {
             setIsOpenForm(false);
             setActiveDoc(null);
-            toast.success(`${singular} ${getDocNo(activeDoc)} saved`);
+            toast.success(
+              `${singular} ${documentLabelOf(activeDoc, docType)} saved`,
+            );
           },
           onError: (error: unknown) =>
             reportSaveError(
@@ -2071,9 +2035,10 @@ export function DocumentList({
                 </div>
               ) : (
                 paginatedDocs.map((d) => {
-                  const idStr = String(getDocId(d));
-                  const isSelected = String(getDocId(previewDoc)) === idStr;
-                  const docNo = getDocNo(d);
+                  const idStr = String(documentIdOf(d, docType));
+                  const isSelected =
+                    String(documentIdOf(previewDoc, docType)) === idStr;
+                  const docNo = documentLabelOf(d, docType);
                   const amount = getDocGrandTotal(d);
                   const dateStr = fmtTableDate(getDocDate(d));
                   const partyName = getDocPartyName(d, partyNames);
@@ -2268,8 +2233,8 @@ export function DocumentList({
                 setIsOpenForm(true);
               }}
               onDelete={async () => {
-                const idStr = String(getDocId(previewDoc));
-                const docNo = getDocNo(previewDoc);
+                const idStr = String(documentIdOf(previewDoc, docType));
+                const docNo = documentLabelOf(previewDoc, docType);
                 if (
                   await confirmDialog({
                     title: `Delete document ${docNo}?`,
@@ -2451,7 +2416,7 @@ export function DocumentList({
                       checked={
                         paginatedDocs.length > 0 &&
                         paginatedDocs.every((d) =>
-                          selectedIds.has(String(getDocId(d))),
+                          selectedIds.has(String(documentIdOf(d, docType))),
                         )
                       }
                       style={{ cursor: "pointer" }}
@@ -2638,9 +2603,9 @@ export function DocumentList({
                   </tr>
                 ) : (
                   paginatedDocs.map((doc) => {
-                    const idStr = String(getDocId(doc));
+                    const idStr = String(documentIdOf(doc, docType));
                     const isSelected = selectedIds.has(idStr);
-                    const docNo = getDocNo(doc);
+                    const docNo = documentLabelOf(doc, docType);
                     const stats = getDocStats(doc);
 
                     return (
