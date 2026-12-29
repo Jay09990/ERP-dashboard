@@ -15,11 +15,12 @@ import { normalizeProfile } from "@/features/profile/form-values";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiErrorInfo } from "@/lib/api/error-message";
+import { useCanOpen } from "@/lib/auth/use-can-open";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, statusLabel, toast } from "@altrex/ui";
 import { documentLabelOf } from "@/features/documents/document-ref";
 import { nextStatuses } from "@/features/documents/status-flows";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Eye,
@@ -34,7 +35,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 import { pickPartyAddresses } from "../party-addresses";
+import { newPartyId } from "../new-party";
 import { DocumentLivePreview } from "./DocumentLivePreview";
+import { NewPartyDrawer } from "./NewPartyDrawer";
 import { TaxTagInput } from "./TaxTagInput";
 
 import { Select } from "@/components/shared/Select";
@@ -181,13 +184,15 @@ export function DocumentForm({
     : endpoints.party.customers;
 
   // Fetch Parties
-  const { data: partiesData = [] } = useQuery({
+  const queryClient = useQueryClient();
+  const partiesQuery = {
     queryKey: [isVendorDoc ? "vendors-list" : "customers-list"],
     queryFn: async () => {
       const res = await apiClient.get<any>(partyEndpoint);
       return extractList(res, ["customers", "vendors", "data"]);
     },
-  });
+  };
+  const { data: partiesData = [] } = useQuery(partiesQuery);
 
   // Use the same catalog query as the Items page so the dropdown shares its
   // cache and response handling with the item management screen.
@@ -563,7 +568,7 @@ export function DocumentForm({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || creatingItem) return;
+      if (e.key !== "Escape" || creatingItem || creatingParty) return;
       e.preventDefault();
       if (confirmClose) setConfirmClose(false);
       else requestClose();
@@ -612,6 +617,30 @@ export function DocumentForm({
   // A new item created from this form goes onto the first empty line (or a
   // new line); the document and everything typed in it stay open.
   const [creatingItem, setCreatingItem] = useState(false);
+
+  // A new customer / vendor added from the party dropdown is picked here
+  // once saved; the document and everything typed in it stay open.
+  const partyType = isVendorDoc ? "vendor" : "customer";
+  const canOpen = useCanOpen();
+  const canAddParty = canOpen(
+    isVendorDoc ? "/parties/vendors" : "/parties/customers",
+  );
+  const [creatingParty, setCreatingParty] = useState(false);
+  const handlePartyCreated = async (response: unknown, name: string) => {
+    const before = partiesData;
+    // The party is saved by now, so a failed refresh is not a failed save.
+    const after = await queryClient
+      .fetchQuery({ ...partiesQuery, staleTime: 0 })
+      .catch(() => before);
+    const id = newPartyId(response, before, after, name);
+    if (id) {
+      setPartyId(id);
+      setDirty(true);
+      toast.success(`${name} added and selected`);
+    } else {
+      toast.success(`${name} added. Pick it from the ${partyType} list.`);
+    }
+  };
   const handleItemCreated = (created: Record<string, any>) => {
     const id = String(created.item_id ?? created.id ?? "");
     if (!id) return;
@@ -1406,6 +1435,15 @@ export function DocumentForm({
                   value={partyId}
                   onChange={(e) => setPartyId(e.target.value)}
                   required
+                  action={
+                    canAddParty
+                      ? {
+                          label: `Add new ${partyType}`,
+                          icon: <Plus size={15} aria-hidden />,
+                          onSelect: () => setCreatingParty(true),
+                        }
+                      : undefined
+                  }
                 >
                   <option value="">Select Party...</option>
                   {sortByName(partiesData).map((p: any) => (
@@ -2253,6 +2291,13 @@ export function DocumentForm({
             </div>
           </div>
         </div>
+      )}
+      {creatingParty && (
+        <NewPartyDrawer
+          partyType={partyType}
+          onClose={() => setCreatingParty(false)}
+          onCreated={handlePartyCreated}
+        />
       )}
       {creatingItem && (
         <ItemFormDrawer

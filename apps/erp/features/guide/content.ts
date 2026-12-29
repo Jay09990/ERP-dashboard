@@ -261,7 +261,7 @@ export const guideSections: GuideSection[] = [
         href: "/sales/quotations",
       },
       {
-        text: "Pick the customer, dates and currency, then add line items: item, quantity, rate, discount and the taxes that apply to that line.",
+        text: "Pick the customer (or choose Add new customer at the bottom of the list), dates and currency, then add line items: item, quantity, rate, discount and the taxes that apply to that line.",
       },
       {
         text: "Check the preview totals and click Save Document. It starts as Draft; approve it once agreed.",
@@ -307,7 +307,7 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "Open Purchase Orders and click New.", href: "/purchase/orders" },
       {
-        text: "Pick the vendor and add item lines with quantity, rate and taxes.",
+        text: "Pick the vendor (or choose Add new vendor at the bottom of the list) and add item lines with quantity, rate and taxes.",
       },
       { text: "Save and approve the PO." },
       {

@@ -60,6 +60,8 @@ export function optionsOf(children: ReactNode, group?: string): PickerOption[] {
 export type SelectProps = ComponentPropsWithoutRef<"select"> & {
   /** For pills that draw their own arrow. */
   hideChevron?: boolean;
+  /** A row fixed under the list that does something else, e.g. "Add new". */
+  action?: { label: string; icon?: ReactNode; onSelect: () => void };
 };
 
 /**
@@ -75,6 +77,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       style,
       disabled,
       hideChevron,
+      action,
       children,
       title,
       "aria-label": ariaLabel,
@@ -226,6 +229,21 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             value={current}
             searchable={options.length > 8}
             onPick={pick}
+            footer={
+              action && (
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 border-t border-border px-3 py-2.5 text-left text-sm font-semibold text-primary outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                  onClick={() => {
+                    setOpen(false);
+                    action.onSelect();
+                  }}
+                >
+                  {action.icon}
+                  {action.label}
+                </button>
+              )
+            }
           />
         </PopoverContent>
       </Popover>
