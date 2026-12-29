@@ -3213,6 +3213,7 @@ input.altrex-input::-webkit-calendar-picker-indicator {
 .altrex-select-native {
   position: absolute;
   width: 1px;
+  max-width: 1px; /* field rules set selects to full width */
   height: 1px;
   margin: 0;
   padding: 0;
