@@ -17,6 +17,7 @@ import {
   quotationApi,
   salesOrderApi,
 } from "@/features/documents/api";
+import type { DocumentType } from "@/features/documents/components/DocumentForm";
 import { projectApi } from "@/features/projects/api";
 import { shortInr } from "@/features/projects/components/ProjectCockpit";
 import { BentoGrid, BentoTile, StatusPill } from "@altrex/ui";
@@ -34,7 +35,13 @@ import {
 } from "../aging";
 type Kind = "customer" | "vendor";
 
-type Source = { label: string; href: string; rows: Row[] };
+type Source = {
+  label: string;
+  /** Left out for projects, which are not documents. */
+  docType?: DocumentType;
+  href: string;
+  rows: Row[];
+};
 
 const mine = (data: unknown, partyId: string) =>
   extractRecords(data).filter(
@@ -65,26 +72,31 @@ function CustomerInsights({ partyId }: { partyId: string }) {
       sources={[
         {
           label: "Quotation",
+          docType: "quotation",
           href: "/sales/quotations",
           rows: mine(quotations.data, partyId),
         },
         {
           label: "Sales order",
+          docType: "sales_order",
           href: "/sales/orders",
           rows: mine(orders.data, partyId),
         },
         {
           label: "Delivery challan",
+          docType: "delivery_challan",
           href: "/sales/challans",
           rows: mine(challans.data, partyId),
         },
         {
           label: "Invoice",
+          docType: "sales_invoice",
           href: "/sales/invoices",
           rows: mine(invoices.data, partyId),
         },
         {
           label: "Credit note",
+          docType: "credit_note",
           href: "/sales/credit-notes",
           rows: mine(credits.data, partyId),
         },
@@ -110,16 +122,19 @@ function VendorInsights({ partyId }: { partyId: string }) {
       sources={[
         {
           label: "Purchase order",
+          docType: "purchase_order",
           href: "/purchase/orders",
           rows: mine(pos.data, partyId),
         },
         {
           label: "Purchase invoice",
+          docType: "purchase_invoice",
           href: "/purchase/invoices",
           rows: mine(bills.data, partyId),
         },
         {
           label: "Debit note",
+          docType: "debit_note",
           href: "/purchase/debit-notes",
           rows: mine(debits.data, partyId),
         },
@@ -184,11 +199,13 @@ function InsightsView({
           (row.start_date as string | undefined) ??
           null;
         return {
-          key: `${source.label}-${docNumber(row) ?? JSON.stringify(row).length}-${date}`,
+          key: `${source.label}-${docNumber(row, source.docType) ?? JSON.stringify(row).length}-${date}`,
           label: source.label,
           href: source.href,
           number:
-            docNumber(row) ?? (row.project_name as string | undefined) ?? null,
+            docNumber(row, source.docType) ??
+            (row.project_name as string | undefined) ??
+            null,
           status: String(row.status ?? ""),
           amount: getDocumentAmount(row) || toNumber(row.contract_value),
           date,

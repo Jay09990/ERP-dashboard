@@ -1,5 +1,6 @@
 "use client";
 
+import { toDateInput } from "@/lib/date-input";
 import { sortByName } from "@/lib/sort-options";
 import {
   DUE_DAY_PRESETS,
@@ -16,6 +17,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import type { ApiErrorInfo } from "@/lib/api/error-message";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, statusLabel, toast } from "@altrex/ui";
+import { documentLabelOf } from "@/features/documents/document-ref";
 import { nextStatuses } from "@/features/documents/status-flows";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -385,28 +387,32 @@ export function DocumentForm({
       (initialData?.reason || initialData?.reason_text || ""),
   );
   const [docDate, setDocDate] = useState<string>(
-    draftData?.docDate ??
-      (initialData?.debit_date ||
-        initialData?.debit_note_date ||
-        initialData?.credit_date ||
-        initialData?.credit_note_date ||
-        initialData?.quotation_date ||
-        initialData?.sales_order_date ||
-        initialData?.proforma_date ||
-        initialData?.delivery_date ||
-        initialData?.invoice_date ||
-        initialData?.purchase_order_date ||
-        initialData?.pi_date ||
-        initialData?.document_date ||
-        initialData?.date ||
-        new Date().toISOString().split("T")[0]),
+    toDateInput(
+      draftData?.docDate ??
+        (initialData?.debit_date ||
+          initialData?.debit_note_date ||
+          initialData?.credit_date ||
+          initialData?.credit_note_date ||
+          initialData?.quotation_date ||
+          initialData?.sales_order_date ||
+          initialData?.proforma_date ||
+          initialData?.delivery_date ||
+          initialData?.invoice_date ||
+          initialData?.purchase_order_date ||
+          initialData?.pi_date ||
+          initialData?.document_date ||
+          initialData?.date ||
+          new Date().toISOString().split("T")[0]),
+    ),
   );
   const [validUntil, setValidUntil] = useState<string>(
-    draftData?.validUntil ??
-      (initialData?.valid_until ||
-        initialData?.due_date ||
-        initialData?.expected_delivery_date ||
-        ""),
+    toDateInput(
+      draftData?.validUntil ??
+        (initialData?.valid_until ||
+          initialData?.due_date ||
+          initialData?.expected_delivery_date ||
+          ""),
+    ),
   );
   // Due date = document date + the chosen number of days (7 by default).
   // Picking a date by hand switches the preset to "Custom".
@@ -429,13 +435,13 @@ export function DocumentForm({
     draftData?.customerPoNo ?? initialData?.customer_po_no ?? "",
   );
   const [customerPoDate, setCustomerPoDate] = useState<string>(
-    draftData?.customerPoDate ?? initialData?.customer_po_date ?? "",
+    toDateInput(draftData?.customerPoDate ?? initialData?.customer_po_date),
   );
   const [poNo, setPoNo] = useState<string>(
     draftData?.poNo ?? initialData?.po_no ?? "",
   );
   const [poDate, setPoDate] = useState<string>(
-    draftData?.poDate ?? initialData?.po_date ?? "",
+    toDateInput(draftData?.poDate ?? initialData?.po_date),
   );
   const [notes, setNotes] = useState<string>(
     draftData?.notes ?? initialData?.notes ?? "",
@@ -1296,10 +1302,7 @@ export function DocumentForm({
     return list.find(
       (inv: any) =>
         String(
-          inv.invoice_id ??
-            inv.purchase_invoice_id ??
-            inv.pi_id ??
-            inv.id,
+          inv.invoice_id ?? inv.purchase_invoice_id ?? inv.pi_id ?? inv.id,
         ) === String(selectedInvoiceId),
     );
   }, [docType, purchaseInvoicesRes, salesInvoicesRes, selectedInvoiceId]);
@@ -1359,7 +1362,11 @@ export function DocumentForm({
               variant="outline"
               onClick={() => setShowLivePreview((prev) => !prev)}
               aria-pressed={showLivePreview}
-              style={{ minHeight: "2rem", padding: "0 0.75rem", fontSize: "0.8125rem" }}
+              style={{
+                minHeight: "2rem",
+                padding: "0 0.75rem",
+                fontSize: "0.8125rem",
+              }}
             >
               {showLivePreview ? (
                 <>
@@ -1595,8 +1602,7 @@ export function DocumentForm({
                       )
                       .map((inv: any) => {
                         const invId = inv.invoice_id ?? inv.id;
-                        const invNo =
-                          inv.invoice_no ?? inv.doc_no ?? `#${invId}`;
+                        const invNo = documentLabelOf(inv, "sales_invoice");
                         return (
                           <option key={invId} value={invId.toString()}>
                             {invNo}{" "}
@@ -1632,11 +1638,7 @@ export function DocumentForm({
                       .map((inv: any) => {
                         const invId =
                           inv.purchase_invoice_id ?? inv.pi_id ?? inv.id;
-                        const invNo =
-                          inv.purchase_invoice_no ??
-                          inv.pi_no ??
-                          inv.doc_no ??
-                          `#${invId}`;
+                        const invNo = documentLabelOf(inv, "purchase_invoice");
                         return (
                           <option key={invId} value={invId.toString()}>
                             {invNo}{" "}

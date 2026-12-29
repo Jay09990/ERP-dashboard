@@ -3,6 +3,7 @@
 import { procurementApi, projectApi } from "@/features/projects/api";
 import {
   type ReferenceOption,
+  useLinkedDocumentNumber,
   useProcurementLookups,
 } from "@/features/projects/lookups";
 import type {
@@ -208,7 +209,7 @@ const detailLabels: Record<string, string> = {
   project_id: "Project reference",
   site_id: "Project site reference",
   warehouse_id: "Warehouse reference",
-  purchase_order_id: "Purchase order reference",
+  purchase_order_id: "Purchase order",
   requisition_date: "Request date",
   required_by: "Needed by",
   grn_date: "Receipt date",
@@ -375,7 +376,11 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
       : kind === "grn"
         ? grnDetail
         : siteIssueDetail;
-  const detail = extractRecord(detailQuery.data);
+  const detail = extractRecord<Record<string, unknown>>(detailQuery.data);
+  const purchaseOrderNo = useLinkedDocumentNumber(
+    "purchaseOrders",
+    detail?.purchase_order_id,
+  );
   const createPending =
     createRequisition.isPending ||
     createGrn.isPending ||
@@ -667,7 +672,9 @@ export function ProcurementList({ kind }: { kind: ProcurementKind }) {
                                   fontWeight: 600,
                                 }}
                               >
-                                {displayValue(key, value)}
+                                {key === "purchase_order_id" && purchaseOrderNo
+                                  ? purchaseOrderNo
+                                  : displayValue(key, value)}
                               </dd>
                             </div>
                           ))}

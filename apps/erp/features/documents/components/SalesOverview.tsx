@@ -36,6 +36,7 @@ import {
   quotationApi,
   salesOrderApi,
 } from "@/features/documents/api";
+import { documentLabelOf } from "@/features/documents/document-ref";
 import { useCustomers } from "@/features/parties/customers/api";
 import {
   extractRecords,
@@ -342,16 +343,8 @@ export function SalesOverview() {
               >
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor="#22c55e"
-                      stopOpacity={0.25}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="#22c55e"
-                      stopOpacity={0}
-                    />
+                    <stop offset="0%" stopColor="#22c55e" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -424,9 +417,7 @@ export function SalesOverview() {
               </PieChart>
             </ResponsiveContainer>
             <div className="dashboard-donut-center">
-              <strong>
-                {invoiceStatus.reduce((s, i) => s + i.value, 0)}
-              </strong>
+              <strong>{invoiceStatus.reduce((s, i) => s + i.value, 0)}</strong>
               <span>invoices</span>
             </div>
           </div>
@@ -457,12 +448,8 @@ export function SalesOverview() {
           <div className="dashboard-activity">
             {recentQuotations.length ? (
               recentQuotations.map((doc, idx) => {
-                const docId = String(
-                  doc.quotation_id ?? doc.id ?? idx,
-                );
-                const num = String(
-                  doc.quotation_number || doc.series_number || "—",
-                );
+                const docId = String(doc.quotation_id ?? doc.id ?? idx);
+                const num = documentLabelOf(doc, "quotation");
                 const status = String(doc.status || "draft");
                 const dateStr = getDocumentDate(doc);
                 const date = dateStr
