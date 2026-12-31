@@ -76,3 +76,18 @@ export function documentNumberOf(
 export function documentLabelOf(doc: Doc, docType: DocumentType): string {
   return documentNumberOf(doc, docType) ?? `#${documentIdOf(doc, docType)}`;
 }
+
+/**
+ * The list's current row for a document picked earlier, so a preview or edit
+ * opened from it has the last saved values. The picked row itself when the
+ * list no longer has it.
+ */
+export function currentRow<T extends Doc>(
+  picked: T | null,
+  rows: T[],
+  docType: DocumentType,
+): T | null {
+  const id = documentIdOf(picked, docType);
+  if (!picked || !id) return picked;
+  return rows.find((row) => documentIdOf(row, docType) === id) ?? picked;
+}

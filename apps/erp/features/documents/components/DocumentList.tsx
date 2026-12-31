@@ -6,6 +6,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { exportToSpreadsheet } from "@/lib/spreadsheet";
 import { useSessionStore } from "@/stores/session-store";
 import {
+  currentRow,
   documentIdOf,
   documentLabelOf,
   documentNumberOf,
@@ -1204,7 +1205,12 @@ interface DocumentListProps {
   title: string;
   subtitle: string;
   eyebrow?: string;
-  useList: () => { data?: any; isLoading: boolean; error: any };
+  useList: () => {
+    data?: any;
+    dataUpdatedAt?: number;
+    isLoading: boolean;
+    error: any;
+  };
   useCreate: () => {
     mutate: (body: any, opts?: any) => void;
     isPending: boolean;
@@ -1247,7 +1253,7 @@ export function DocumentList({
   const [savedDrafts, setSavedDrafts] = useState<SavedDocumentDraft[]>([]);
   const [showDrafts, setShowDrafts] = useState(false);
   const [draftError, setDraftError] = useState("");
-  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+  const [pickedDoc, setPreviewDoc] = useState<any | null>(null);
   // A PDF or print waiting for the copies (Original, Duplicate...) to use.
   const [copiesRequest, setCopiesRequest] = useState<{
     document: any;
@@ -1295,7 +1301,7 @@ export function DocumentList({
     }
   }, [draftScope, docType]);
 
-  const { data: responseData, isLoading, error } = useList();
+  const { data: responseData, dataUpdatedAt, isLoading, error } = useList();
   const singular = SINGULAR_LABEL[docType] ?? title;
   const isPurchaseSide = PURCHASE_SIDE.has(docType);
   // Documents often carry only party_id; resolve it to the party's name.
@@ -1339,6 +1345,10 @@ export function DocumentList({
         "list",
       ]),
     [responseData],
+  );
+  const previewDoc = useMemo(
+    () => currentRow(pickedDoc, docs, docType),
+    [pickedDoc, docs, docType],
   );
 
   const { mutate: createDoc, isPending: isCreating } = useCreate();
@@ -2238,6 +2248,7 @@ export function DocumentList({
             <DocumentPreviewModal
               inline
               doc={previewDoc}
+              version={dataUpdatedAt}
               docType={docType}
               onClose={() => setPreviewDoc(null)}
               onEdit={() => {
