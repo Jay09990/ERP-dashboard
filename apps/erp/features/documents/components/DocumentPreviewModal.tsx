@@ -45,7 +45,7 @@ import { useItems } from "@/features/items/api";
 import { apiClient } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { Edit, Eye, FileText, Printer, Trash2, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { DOCUMENT_SHEET_CSS, documentSheetFonts } from "../document-sheet-css";
 import {
   TAX_COLUMN_LABEL,
@@ -95,6 +95,8 @@ interface DocumentPreviewModalProps {
   doc?: any;
   document?: any;
   docType: DocumentType;
+  /** Changes when documents were saved; the preview then loads again. */
+  version?: number;
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -107,6 +109,7 @@ export function DocumentPreviewModal({
   doc,
   document: propDoc,
   docType,
+  version,
   onClose,
   onEdit,
   onDelete,
@@ -165,12 +168,15 @@ export function DocumentPreviewModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showDialog, closeDialog]);
 
+  const loadedId = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version reloads the document after a save
   useEffect(() => {
     let isMounted = true;
     const documentId = documentIdOf(docSummary, docType);
 
     async function loadData() {
-      setIsLoading(true);
+      // A reload of the document on screen keeps showing it meanwhile.
+      if (loadedId.current !== documentId) setIsLoading(true);
       try {
         const detRes = documentId
           ? await apiClient
@@ -236,6 +242,7 @@ export function DocumentPreviewModal({
         if (!isMounted) return;
 
         setDetail(docDetail);
+        loadedId.current = documentId;
 
         const profileObj =
           (profRes as any)?.data ??
@@ -287,7 +294,7 @@ export function DocumentPreviewModal({
     return () => {
       isMounted = false;
     };
-  }, [docSummary, docType]);
+  }, [docSummary, docType, version]);
 
   const lookup = (list: any[], id: any) =>
     list.find(
