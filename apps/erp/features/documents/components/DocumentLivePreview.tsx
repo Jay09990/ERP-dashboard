@@ -20,6 +20,7 @@ import {
   usePageFormat,
 } from "@/features/documents/page-format";
 import {
+  addressGstNo,
   addressHeading,
   pickPartyAddresses,
 } from "@/features/documents/party-addresses";
@@ -615,7 +616,7 @@ export function DocumentLivePreview({
       addr.phone ?? customerData.phone ?? primaryContact?.phone,
     );
     const contactLine = [attention, phone].filter(Boolean).join(" · ");
-    const gstNo = str(customerData.gst_no);
+    const gstNo = addressGstNo(addr, customerData.gst_no);
     return (
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{blockTitle}</div>

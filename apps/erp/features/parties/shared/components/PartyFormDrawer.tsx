@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 
 import { currencyApi } from "@/features/masters/api";
 import { useDefaultInr } from "@/features/masters/currency";
+import { addressesForForm, addressesToSave, blankAddress } from "../addresses";
 import { type PartyFormValues, partySchema } from "../schema";
 import type { PartyRecord, PartyType } from "../types";
 import { AddressRepeater } from "./AddressRepeater";
@@ -96,19 +97,7 @@ export function PartyFormDrawer({
           notes: party.notes || "",
           opening_balance: party.opening_balance?.toString() || "0",
           currency_id: party.currency_id || 1,
-          addresses: addresses.map((a: any) => ({
-            address_id: a.address_id || a.id,
-            address_type: (a.address_type as any) || "billing",
-            address_label: a.address_label || "Office",
-            attention_to: a.attention_to || "",
-            phone: a.phone || "",
-            address_line1: a.address_line1 || "",
-            address_line2: a.address_line2 || "",
-            country_id: a.country_id || null,
-            state_id: a.state_id || null,
-            city_id: a.city_id || null,
-            pincode: a.pincode || "",
-          })),
+          addresses: addressesForForm(addresses),
           contactPersons: contactPersons.map((c: any) => ({
             person_id: c.person_id || c.id,
             name: c.name || "",
@@ -133,20 +122,7 @@ export function PartyFormDrawer({
           notes: "",
           opening_balance: "0",
           currency_id: "",
-          addresses: [
-            {
-              address_type: "billing",
-              address_label: "Head Office",
-              attention_to: "",
-              phone: "",
-              address_line1: "",
-              address_line2: "",
-              country_id: null,
-              state_id: null,
-              city_id: null,
-              pincode: "",
-            },
-          ],
+          addresses: [blankAddress("billing")],
           contactPersons: [],
         });
       }
@@ -169,7 +145,10 @@ export function PartyFormDrawer({
         ? String(data.opening_balance)
         : "0",
       authorized_signature: data.authorized_signature || "",
-      addresses: (data.addresses || []).map((addr) => ({
+      addresses: addressesToSave(
+        data.addresses || [],
+        party?.addresses || party?.tbl_party_addresses,
+      ).map((addr) => ({
         ...addr,
         country_id: parseFk(addr.country_id),
         state_id: parseFk(addr.state_id),

@@ -64,6 +64,7 @@ import {
   printDocumentHtml,
 } from "@/features/documents/pdf-export";
 import {
+  addressGstNo,
   addressHeading,
   pickPartyAddresses,
 } from "@/features/documents/party-addresses";
@@ -915,12 +916,13 @@ async function printDocument(
     const addrPhone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
     const addrStr = addressText(addr);
+    const gstNo = addressGstNo(addr, customerData.gst_no);
     const contactLine = [attention, addrPhone].filter(Boolean).join(" · ");
     return `<div class="sheet-party${className ? ` ${className}` : ""}">
       <div class="sheet-label">${escapeHtml(title)}</div>
       <div class="sheet-party-name">${escapeHtml(addressHeading(addr, customerName))}</div>
       ${addrStr ? `<p>${escapeHtml(addrStr)}</p>` : ""}
-      ${customerData.gst_no ? `<p class="strong">GSTIN ${escapeHtml(customerData.gst_no)}</p>` : ""}
+      ${gstNo ? `<p class="strong">GSTIN ${escapeHtml(gstNo)}</p>` : ""}
       ${contactLine ? `<p class="strong">Contact: ${escapeHtml(contactLine)}</p>` : ""}
     </div>`;
   };

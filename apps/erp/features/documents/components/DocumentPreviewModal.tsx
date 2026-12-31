@@ -37,6 +37,7 @@ import {
   lineColumnWidths,
 } from "@/features/documents/sheet-content";
 import {
+  addressGstNo,
   addressHeading,
   pickPartyAddresses,
 } from "@/features/documents/party-addresses";
@@ -704,6 +705,7 @@ export function DocumentPreviewModal({
     const phone =
       addr.phone ?? customerData.phone ?? primaryContact?.phone ?? "";
     const contactLine = [attention, phone].filter(Boolean).join(" · ");
+    const gstNo = addressGstNo(addr, customerData.gst_no);
     return (
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{title}</div>
@@ -711,9 +713,7 @@ export function DocumentPreviewModal({
           {addressHeading(addr, customerName)}
         </div>
         {addressText(addr) && <p>{addressText(addr)}</p>}
-        {customerData.gst_no && (
-          <p className="strong">GSTIN {customerData.gst_no}</p>
-        )}
+        {gstNo && <p className="strong">GSTIN {gstNo}</p>}
         {contactLine && <p className="strong">Contact: {contactLine}</p>}
       </div>
     );
