@@ -59,6 +59,14 @@ export const stateKey = (name: string) =>
     .replace(/&/g, "and")
     .replace(/[^a-z]/g, "");
 
+/** A state's GST code ("Maharashtra" → "27"), or undefined. */
+export function gstCodeOfState(name: unknown): string | undefined {
+  const key = stateKey(text(name));
+  return key
+    ? Object.entries(GST_STATE_CODES).find(([, n]) => stateKey(n) === key)?.[0]
+    : undefined;
+}
+
 export function stateFromGstin(gstin: unknown): string | null {
   const code = /^\s*(\d{2})/.exec(text(gstin))?.[1];
   return code ? (GST_STATE_CODES[code] ?? null) : null;
@@ -71,8 +79,14 @@ export type Place = {
   gstin?: string;
 };
 
-/** Where a party is: its billing address, else its first address or itself. */
-export function partyPlace(party: Rec | null | undefined): Place {
+/**
+ * Where a party is: the document's billing address when given, else the
+ * party's own billing address, its first address or itself.
+ */
+export function partyPlace(
+  party: Rec | null | undefined,
+  documentBilling?: Rec,
+): Place {
   if (!party) return {};
   const list = [party.addresses, party.tbl_party_addresses, party.address]
     .flatMap((v) =>
@@ -80,6 +94,9 @@ export function partyPlace(party: Rec | null | undefined): Place {
     )
     .filter((v): v is Rec => Boolean(v) && typeof v === "object");
   const billing =
+    (documentBilling && Object.keys(documentBilling).length > 0
+      ? documentBilling
+      : undefined) ??
     list.find((a) => ["billing", "both"].includes(text(a.address_type))) ??
     list[0] ??
     party;

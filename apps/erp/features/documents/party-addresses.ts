@@ -24,34 +24,72 @@ const typeOf = (a: Rec) =>
 const isBillingType = (a: Rec) => /bill/.test(typeOf(a));
 const isShippingType = (a: Rec) => /ship|deliver/.test(typeOf(a));
 const isBoth = (a: Rec) => /both|all/.test(typeOf(a));
-const idOf = (a: Rec) => String(a.address_id ?? a.id ?? "");
+const isPrimary = (a: Rec) =>
+  [a.is_primary, a.is_default].some((v) => v === true || v === 1 || v === "1");
+
+/** An address's id as text, "" when it has none. */
+export const addressIdOf = (a: Rec) => String(a.address_id ?? a.id ?? "");
+
+export type AddressKind = "billing" | "shipping";
+
+const fits = (a: Rec, kind: AddressKind) =>
+  isBoth(a) || !(kind === "billing" ? isShippingType(a) : isBillingType(a));
+
+/**
+ * The addresses a document can use for billing or shipping: those of that
+ * type, "both" or no type; every address when the party has none of them.
+ */
+export function addressChoices(
+  party: Rec | null | undefined,
+  kind: AddressKind,
+): Rec[] {
+  const list = partyAddresses(party);
+  const fitting = list.filter((a) => fits(a, kind));
+  return fitting.length > 0 ? fitting : list;
+}
+
+/** One line for a dropdown: "Head Office – 12 GIDC Estate, 382445". */
+export function addressLabel(a: Rec): string {
+  const text = (v: unknown) => String(v ?? "").trim();
+  const where = [a.address_line1, a.address_line2, a.pincode]
+    .map(text)
+    .filter(Boolean)
+    .join(", ");
+  return (
+    [text(a.address_label), where].filter(Boolean).join(" – ") ||
+    `Address ${addressIdOf(a)}`.trim()
+  );
+}
 
 /**
  * Billing and shipping addresses. A document's own address ids win when
- * they are this party's and of a fitting type. Otherwise: billing is the
- * billing address (else "both", else the first); shipping is the shipping
- * address (else "both", else another address with no billing type, else
- * the billing address).
+ * they are among the choices for that kind. Otherwise the one marked
+ * primary, else: billing is the first billing address (else "both", else
+ * the first); shipping is the first shipping address (else "both", else
+ * another address with no billing type, else the billing address).
  */
 export function pickPartyAddresses(
   party: Rec | null | undefined,
   doc?: Rec | null,
 ): { billing: Rec; shipping: Rec } {
   const list = partyAddresses(party);
-  const byId = (id: unknown, fits: (a: Rec) => boolean) =>
+  const forBilling = addressChoices(party, "billing");
+  const forShipping = addressChoices(party, "shipping");
+  const byId = (id: unknown, choices: Rec[]) =>
     id == null || id === ""
       ? undefined
-      : list.find((a) => idOf(a) === String(id) && fits(a));
+      : choices.find((a) => addressIdOf(a) === String(id));
 
   const billing =
-    byId(doc?.billing_address_id, (a) => !isShippingType(a) || isBoth(a)) ??
+    byId(doc?.billing_address_id, forBilling) ??
+    forBilling.find((a) => isPrimary(a) && fits(a, "billing")) ??
     list.find(isBillingType) ??
     list.find(isBoth) ??
-    list.find((a) => !isShippingType(a)) ??
-    list[0] ??
+    forBilling[0] ??
     {};
   const shipping =
-    byId(doc?.shipping_address_id, (a) => isShippingType(a) || isBoth(a)) ??
+    byId(doc?.shipping_address_id, forShipping) ??
+    forShipping.find((a) => isPrimary(a) && fits(a, "shipping")) ??
     list.find(isShippingType) ??
     list.find(isBoth) ??
     list.find((a) => a !== billing && !isBillingType(a)) ??
