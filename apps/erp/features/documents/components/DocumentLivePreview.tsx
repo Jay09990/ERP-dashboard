@@ -19,7 +19,10 @@ import {
   pageFormatSpec,
   usePageFormat,
 } from "@/features/documents/page-format";
-import { pickPartyAddresses } from "@/features/documents/party-addresses";
+import {
+  addressHeading,
+  pickPartyAddresses,
+} from "@/features/documents/party-addresses";
 import {
   companyIdParts,
   hasBrandRightHeader,
@@ -616,7 +619,9 @@ export function DocumentLivePreview({
     return (
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{blockTitle}</div>
-        <div className="sheet-party-name">{customerName}</div>
+        <div className="sheet-party-name">
+          {addressHeading(addr, customerName)}
+        </div>
         {addressText(addr) && <p>{addressText(addr)}</p>}
         {gstNo && <p className="strong">GSTIN {gstNo}</p>}
         {contactLine && <p className="strong">Contact: {contactLine}</p>}

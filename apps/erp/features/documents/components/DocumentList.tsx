@@ -62,7 +62,10 @@ import {
   pdfFileName,
   printDocumentHtml,
 } from "@/features/documents/pdf-export";
-import { pickPartyAddresses } from "@/features/documents/party-addresses";
+import {
+  addressHeading,
+  pickPartyAddresses,
+} from "@/features/documents/party-addresses";
 import {
   TAX_COLUMN_LABEL,
   lineTaxes,
@@ -914,7 +917,7 @@ async function printDocument(
     const contactLine = [attention, addrPhone].filter(Boolean).join(" · ");
     return `<div class="sheet-party${className ? ` ${className}` : ""}">
       <div class="sheet-label">${escapeHtml(title)}</div>
-      <div class="sheet-party-name">${escapeHtml(customerName)}</div>
+      <div class="sheet-party-name">${escapeHtml(addressHeading(addr, customerName))}</div>
       ${addrStr ? `<p>${escapeHtml(addrStr)}</p>` : ""}
       ${customerData.gst_no ? `<p class="strong">GSTIN ${escapeHtml(customerData.gst_no)}</p>` : ""}
       ${contactLine ? `<p class="strong">Contact: ${escapeHtml(contactLine)}</p>` : ""}
