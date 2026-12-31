@@ -499,6 +499,18 @@ export function CustomerDetail({ id }: CustomerDetailProps) {
                         .filter(Boolean)
                         .join(", ")}
                     </p>
+                    {addr.gst_no && (
+                      <p
+                        style={{
+                          margin: "2px 0 0",
+                          fontSize: "0.8125rem",
+                          fontWeight: 600,
+                          color: "var(--altrex-text)",
+                        }}
+                      >
+                        GSTIN {addr.gst_no}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

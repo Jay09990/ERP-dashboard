@@ -81,7 +81,7 @@ const partyReq = (kind: "customer" | "vendor"): PageRequirement => ({
   needs: [L.currencies, L.countries, L.states, L.cities],
   steps: [
     `Click Add ${kind === "customer" ? "Customer" : "Vendor"}; fill name, phone, email and currency.`,
-    "Add an address: Billing, Shipping or Both, then Country → State → City.",
+    "Fill the billing address (Country → State → City), then add shipping addresses if there are any.",
     "Optionally add contact persons, then create.",
   ],
   notes:

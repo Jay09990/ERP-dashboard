@@ -68,6 +68,10 @@ export function addressLabel(a: Rec): string {
 export const addressHeading = (a: Rec, partyName: string) =>
   String(a.address_label ?? "").trim() || partyName;
 
+/** The GST number a block prints: the address's own, else the party's. */
+export const addressGstNo = (a: Rec, partyGstNo: unknown) =>
+  String(a.gst_no ?? "").trim() || String(partyGstNo ?? "").trim();
+
 /**
  * Billing and shipping addresses. A document's own address ids win when
  * they are among the choices for that kind. Otherwise the one marked

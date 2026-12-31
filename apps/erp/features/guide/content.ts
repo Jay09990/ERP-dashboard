@@ -170,7 +170,7 @@ export const guideSections: GuideSection[] = [
         text: "Fill name, phone, email and currency. GSTIN and PAN are optional but print on documents.",
       },
       {
-        text: "Add at least one address: choose Billing, Shipping or Both, then Country → State → City in that order.",
+        text: "Fill the billing address: Country → State → City in that order. For other delivery locations, click Add Shipping Address below it; each can have its own GST number, printed under Shipped To.",
       },
       { text: "Optionally add contact persons with Add Contact." },
       { text: "Click Create Customer / Create Vendor." },

@@ -5,6 +5,8 @@ export const partyAddressSchema = z.object({
   address_type: z.enum(["billing", "shipping", "both"]).default("billing"),
   address_label: z.string().min(1, "Address label is required"),
   attention_to: z.string().optional(),
+  /** The location's own GST number, when it differs from the party's. */
+  gst_no: z.string().optional(),
   phone: z.string().optional(),
   address_line1: z.string().min(1, "Address line 1 is required"),
   address_line2: z.string().optional(),
