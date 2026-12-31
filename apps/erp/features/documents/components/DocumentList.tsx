@@ -920,7 +920,7 @@ async function printDocument(
     const contactLine = [attention, addrPhone].filter(Boolean).join(" · ");
     return `<div class="sheet-party${className ? ` ${className}` : ""}">
       <div class="sheet-label">${escapeHtml(title)}</div>
-      <div class="sheet-party-name">${escapeHtml(addressHeading(addr, customerName))}</div>
+      <div class="sheet-party-name">${escapeHtml(addressHeading(addr, billingAddress, customerName))}</div>
       ${addrStr ? `<p>${escapeHtml(addrStr)}</p>` : ""}
       ${gstNo ? `<p class="strong">GSTIN ${escapeHtml(gstNo)}</p>` : ""}
       ${contactLine ? `<p class="strong">Contact: ${escapeHtml(contactLine)}</p>` : ""}

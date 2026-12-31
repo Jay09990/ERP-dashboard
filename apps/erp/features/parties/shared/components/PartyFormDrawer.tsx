@@ -147,6 +147,7 @@ export function PartyFormDrawer({
       authorized_signature: data.authorized_signature || "",
       addresses: addressesToSave(
         data.addresses || [],
+        data.party_name,
         party?.addresses || party?.tbl_party_addresses,
       ).map((addr) => ({
         ...addr,

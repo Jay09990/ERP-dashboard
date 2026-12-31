@@ -54,13 +54,13 @@ const AddressItem = React.memo(function AddressItem({
   // useWatch (not watch) so this memoised card re-renders itself when a value
   // changes; watch() only re-renders the parent form, which this card skips,
   // so the selects snapped back to blank after picking a country.
-  const [countryId, stateId, cityId, addressLabel] = useWatch({
+  const [countryId, stateId, cityId, heading] = useWatch({
     control,
     name: [
       `addresses.${index}.country_id`,
       `addresses.${index}.state_id`,
       `addresses.${index}.city_id`,
-      `addresses.${index}.address_label`,
+      isShipping ? `addresses.${index}.address_label` : "party_name",
     ],
   });
 
@@ -150,7 +150,7 @@ const AddressItem = React.memo(function AddressItem({
               color: "var(--altrex-text)",
             }}
           >
-            {addressLabel ||
+            {heading ||
               (isShipping ? `Shipping address ${index}` : "Billing address")}
           </span>
         </div>
@@ -187,34 +187,32 @@ const AddressItem = React.memo(function AddressItem({
           gap: FORM_GAP,
         }}
       >
-        <label
-          className="altrex-field"
-          style={isShipping ? undefined : { gridColumn: "1 / -1" }}
-        >
-          <span>Address Label *</span>
-          <input
-            type="text"
-            className="altrex-input"
-            placeholder="e.g. Head Office, Warehouse"
-            {...register(`addresses.${index}.address_label`)}
-          />
-          {errors?.addresses?.[index]?.address_label && (
-            <span className="altrex-field-error">
-              {errors.addresses[index].address_label.message}
-            </span>
-          )}
-        </label>
-
         {isShipping && (
-          <label className="altrex-field">
-            <span>GST Number</span>
-            <input
-              type="text"
-              className="altrex-input"
-              placeholder="This location's GSTIN"
-              {...register(`addresses.${index}.gst_no`)}
-            />
-          </label>
+          <>
+            <label className="altrex-field">
+              <span>Address Label *</span>
+              <input
+                type="text"
+                className="altrex-input"
+                placeholder="Name printed under Shipped To"
+                {...register(`addresses.${index}.address_label`)}
+              />
+              {errors?.addresses?.[index]?.address_label && (
+                <span className="altrex-field-error">
+                  {errors.addresses[index].address_label.message}
+                </span>
+              )}
+            </label>
+            <label className="altrex-field">
+              <span>GST Number</span>
+              <input
+                type="text"
+                className="altrex-input"
+                placeholder="This location's GSTIN"
+                {...register(`addresses.${index}.gst_no`)}
+              />
+            </label>
+          </>
         )}
 
         <label className="altrex-field">
@@ -315,7 +313,7 @@ export function AddressRepeater({
     <>
       <AddressSection
         title="Billing Address"
-        hint="Printed as Bill To on documents"
+        hint="Printed as Bill To, under the party's name"
         action={
           fields.length === 0 && (
             <AddButton

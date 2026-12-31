@@ -459,7 +459,9 @@ export function CustomerDetail({ id }: CustomerDetailProps) {
                           color: "var(--altrex-text)",
                         }}
                       >
-                        {addr.address_label || `Address ${i + 1}`}
+                        {(addr.address_type === "billing"
+                          ? customer.party_name
+                          : addr.address_label) || `Address ${i + 1}`}
                       </span>
                       <span
                         style={{

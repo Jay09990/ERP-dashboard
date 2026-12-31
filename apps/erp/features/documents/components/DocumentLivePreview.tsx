@@ -621,7 +621,7 @@ export function DocumentLivePreview({
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{blockTitle}</div>
         <div className="sheet-party-name">
-          {addressHeading(addr, customerName)}
+          {addressHeading(addr, billingAddress, customerName)}
         </div>
         {addressText(addr) && <p>{addressText(addr)}</p>}
         {gstNo && <p className="strong">GSTIN {gstNo}</p>}
