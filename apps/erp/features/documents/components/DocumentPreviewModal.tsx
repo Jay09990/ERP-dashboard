@@ -36,7 +36,10 @@ import {
   taxRowLabel,
   lineColumnWidths,
 } from "@/features/documents/sheet-content";
-import { pickPartyAddresses } from "@/features/documents/party-addresses";
+import {
+  addressHeading,
+  pickPartyAddresses,
+} from "@/features/documents/party-addresses";
 import { useItems } from "@/features/items/api";
 
 import { apiClient } from "@/lib/api/client";
@@ -697,7 +700,9 @@ export function DocumentPreviewModal({
     return (
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{title}</div>
-        <div className="sheet-party-name">{customerName}</div>
+        <div className="sheet-party-name">
+          {addressHeading(addr, customerName)}
+        </div>
         {addressText(addr) && <p>{addressText(addr)}</p>}
         {customerData.gst_no && (
           <p className="strong">GSTIN {customerData.gst_no}</p>

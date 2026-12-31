@@ -62,6 +62,13 @@ export function addressLabel(a: Rec): string {
 }
 
 /**
+ * The heading of a Bill To / Ship To block: the address's own label, which
+ * can differ from the party's name. The party's name when it has no label.
+ */
+export const addressHeading = (a: Rec, partyName: string) =>
+  String(a.address_label ?? "").trim() || partyName;
+
+/**
  * Billing and shipping addresses. A document's own address ids win when
  * they are among the choices for that kind. Otherwise the one marked
  * primary, else: billing is the first billing address (else "both", else
