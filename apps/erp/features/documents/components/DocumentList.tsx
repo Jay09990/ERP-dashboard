@@ -10,7 +10,11 @@ import {
   documentLabelOf,
   documentNumberOf,
 } from "@/features/documents/document-ref";
-import { gstRegime, partyPlace } from "@/features/documents/gst";
+import {
+  gstCodeOfState,
+  gstRegime,
+  partyPlace,
+} from "@/features/documents/gst";
 import { fetchDocumentParty } from "@/features/documents/document-party";
 import {
   type PageFormat,
@@ -654,7 +658,10 @@ async function printDocument(
   // GST regime (company state against the party's), to split plain GST.
   const docRegime = gstRegime(
     partyPlace(company),
-    partyPlace(customerData),
+    partyPlace(
+      customerData,
+      pickPartyAddresses(customerData, quotation).billing,
+    ),
     new Map(
       stateRows.map((st: any) => [
         String(st.state_id ?? st.id),
@@ -861,14 +868,16 @@ async function printDocument(
       billingAddress.state_id ?? company.state_id,
     );
     const name = stateObj.state_name ?? stateObj.name ?? "";
-    // GST state code: digits from the state master, else the GSTIN of
+    // GST state code: from the state master, else by name, else the GSTIN of
     // whoever the state came from (the party, or the company as fallback).
     const gstin =
       billingAddress.state_id != null ? customerData.gst_no : company.gst_no;
     const digits =
       /\d{1,2}/.exec(
         String(stateObj.gst_state_code ?? stateObj.state_code ?? ""),
-      )?.[0] ?? /^\d{2}/.exec(String(gstin ?? ""))?.[0];
+      )?.[0] ??
+      gstCodeOfState(name) ??
+      /^\d{2}/.exec(String(gstin ?? ""))?.[0];
     return digits ? `${name} (${digits})`.trim() : name;
   };
 

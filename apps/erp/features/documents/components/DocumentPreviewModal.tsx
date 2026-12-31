@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { fetchDocumentParty } from "@/features/documents/document-party";
+import { documentRecord } from "@/features/documents/status-update";
 import {
   documentIdOf,
   documentLabelOf,
@@ -12,7 +13,11 @@ import {
   pageFormatSpec,
   usePageFormat,
 } from "@/features/documents/page-format";
-import { gstRegime, partyPlace } from "@/features/documents/gst";
+import {
+  gstCodeOfState,
+  gstRegime,
+  partyPlace,
+} from "@/features/documents/gst";
 import {
   fetchMissingLineItems,
   itemDisplayName,
@@ -171,6 +176,7 @@ export function DocumentPreviewModal({
           : docSummary;
 
         const docDetail =
+          documentRecord(detRes, config.keys) ??
           extractList(
             detRes,
             config.keys.concat([
@@ -433,14 +439,16 @@ export function DocumentPreviewModal({
       billingAddress.state_id ?? company.state_id,
     );
     const name = stateObj.state_name ?? stateObj.name ?? "";
-    // GST state code: digits from the state master, else the GSTIN of
+    // GST state code: from the state master, else by name, else the GSTIN of
     // whoever the state came from (the party, or the company as fallback).
     const gstin =
       billingAddress.state_id != null ? customerData.gst_no : company.gst_no;
     const digits =
       /\d{1,2}/.exec(
         String(stateObj.gst_state_code ?? stateObj.state_code ?? ""),
-      )?.[0] ?? /^\d{2}/.exec(String(gstin ?? ""))?.[0];
+      )?.[0] ??
+      gstCodeOfState(name) ??
+      /^\d{2}/.exec(String(gstin ?? ""))?.[0];
     return digits ? `${name} (${digits})`.trim() : name;
   };
 
@@ -488,7 +496,7 @@ export function DocumentPreviewModal({
   // GST regime (company state against the party's), to split plain GST.
   const docRegime = gstRegime(
     partyPlace(company),
-    partyPlace(customerData),
+    partyPlace(customerData, pickPartyAddresses(customerData, detail).billing),
     new Map(
       stateRows.map((st: any) => [
         String(st.state_id ?? st.id),

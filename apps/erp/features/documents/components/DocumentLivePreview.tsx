@@ -8,6 +8,7 @@ import {
 } from "@/features/documents/document-ref";
 import {
   type GstRegime,
+  gstCodeOfState,
   gstRegime,
   partyPlace,
 } from "@/features/documents/gst";
@@ -100,6 +101,8 @@ interface DocumentLivePreviewProps {
   partyId: string;
   listedParty?: Rec;
   partyDetail?: Rec;
+  /** The billing and shipping addresses picked in the form. */
+  addressIds: Rec;
   isVendorDoc: boolean;
   docDate: string;
   validUntil: string;
@@ -131,6 +134,7 @@ export function DocumentLivePreview({
   partyId,
   listedParty,
   partyDetail,
+  addressIds,
   isVendorDoc,
   docDate,
   validUntil,
@@ -250,7 +254,7 @@ export function DocumentLivePreview({
     : "";
 
   const { billing: billingAddress, shipping: shippingAddress } =
-    pickPartyAddresses(customerData, initialData);
+    pickPartyAddresses(customerData, addressIds);
 
   const contactPersons: Rec[] = Array.isArray(customerData.contactpersons)
     ? customerData.contactpersons.map(asRec)
@@ -297,16 +301,24 @@ export function DocumentLivePreview({
     const digits =
       /\d{1,2}/.exec(
         str(stateObj.gst_state_code ?? stateObj.state_code),
-      )?.[0] ?? /^\d{2}/.exec(str(gstin))?.[0];
+      )?.[0] ??
+      gstCodeOfState(name) ??
+      /^\d{2}/.exec(str(gstin))?.[0];
     return digits ? `${name} (${digits})`.trim() : name;
   };
 
   const docRegime = useMemo(
     () =>
       gst.regime ??
-      gstRegime(partyPlace(company), partyPlace(customerData), stateNames)
-        .regime,
-    [gst.regime, company, customerData, stateNames],
+      gstRegime(
+        partyPlace(company),
+        partyPlace(
+          customerData,
+          pickPartyAddresses(customerData, addressIds).billing,
+        ),
+        stateNames,
+      ).regime,
+    [gst.regime, company, customerData, addressIds, stateNames],
   );
 
   // Determine which lines to render on the live sheet:

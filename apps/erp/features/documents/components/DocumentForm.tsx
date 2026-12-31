@@ -18,7 +18,10 @@ import type { ApiErrorInfo } from "@/lib/api/error-message";
 import { useCanOpen } from "@/lib/auth/use-can-open";
 import { useSessionStore } from "@/stores/session-store";
 import { Button, StatusPill, statusLabel, toast } from "@altrex/ui";
-import { documentLabelOf } from "@/features/documents/document-ref";
+import {
+  documentIdOf,
+  documentLabelOf,
+} from "@/features/documents/document-ref";
 import { nextStatuses } from "@/features/documents/status-flows";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -34,7 +37,16 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
-import { pickPartyAddresses } from "../party-addresses";
+import {
+  type AddressKind,
+  addressChoices,
+  addressIdOf,
+  addressLabel,
+  pickPartyAddresses,
+} from "../party-addresses";
+import { fetchDocumentParty } from "../document-party";
+import { documentRecord } from "../status-update";
+import { DOCUMENT_PRINT_CONFIG } from "./DocumentList";
 import { newPartyId } from "../new-party";
 import { DocumentLivePreview } from "./DocumentLivePreview";
 import { NewPartyDrawer } from "./NewPartyDrawer";
@@ -77,6 +89,9 @@ export type DocumentFormLineItemDraft = {
 export type DocumentFormDraft = {
   partyId: string;
   partyName: string;
+  /** Missing in drafts saved before addresses could be picked. */
+  billingAddressId?: string;
+  shippingAddressId?: string;
   selectedInvoiceId: string;
   reasonId: string;
   reasonText: string;
@@ -590,6 +605,8 @@ export function DocumentForm({
           selectedParty?.party_name ??
           selectedParty?.name ??
           "",
+        billingAddressId: addressIdOf(addresses.billing),
+        shippingAddressId: addressIdOf(addresses.shipping),
         selectedInvoiceId,
         reasonId,
         reasonText,
@@ -689,8 +706,6 @@ export function DocumentForm({
     ]);
   };
 
-  // The party's state: from the list when it carries addresses, otherwise
-  // from the party's own record.
   const listedParty = useMemo(
     () =>
       partiesData.find(
@@ -698,47 +713,105 @@ export function DocumentForm({
       ),
     [partiesData, partyId],
   );
-  const listedPlace = useMemo(() => partyPlace(listedParty), [listedParty]);
-  const needsPartyDetail =
-    Boolean(partyId) &&
-    !listedPlace.stateId &&
-    !listedPlace.stateName &&
-    !listedPlace.gstin;
-  const { data: partyDetail } = useQuery({
-    queryKey: [isVendorDoc ? "vendor" : "customer", "gst-place", partyId],
-    queryFn: async () => {
-      const res = await apiClient.get<any>(
-        isVendorDoc
-          ? endpoints.party.vendor(partyId)
-          : endpoints.party.customer(partyId),
-      );
-      return (res?.data ??
-        res?.vendor ??
-        res?.customer ??
-        res?.party ??
-        res) as any;
-    },
-    enabled: needsPartyDetail,
+  // The party's own record has all its addresses; the list may not. The
+  // live preview reads the same cached record.
+  const { data: partyDetail, isLoading: isPartyLoading } = useQuery({
+    queryKey: ["doc-live-party", isVendorDoc ? "vendor" : "customer", partyId],
+    queryFn: () => fetchDocumentParty(partyId, isVendorDoc),
+    enabled: Boolean(partyId),
     staleTime: 60_000,
   });
-  const partyAddressIds = useMemo(() => {
-    const { billing, shipping } = pickPartyAddresses(
-      partyDetail ?? listedParty,
-      initialData,
-    );
-    const id = (a: Record<string, unknown>) =>
-      (a.address_id ?? a.id ?? undefined) as number | string | undefined;
-    return { billing: id(billing), shipping: id(shipping) };
-  }, [partyDetail, listedParty, initialData]);
+  const party = useMemo(
+    () => (partyId ? { ...listedParty, ...partyDetail } : {}),
+    [partyId, listedParty, partyDetail],
+  );
+
+  // The backend stores addresses on every document but credit / debit notes.
+  const takesAddresses = docType !== "credit_note" && docType !== "debit_note";
+  // An edit opens from the list row. When that row has no address ids, read
+  // them from the document, so saving doesn't reset the ones picked before.
+  const savedId = initialData ? documentIdOf(initialData, docType) : "";
+  const lacksSavedAddresses =
+    takesAddresses &&
+    Boolean(savedId) &&
+    initialData?.billing_address_id === undefined &&
+    initialData?.shipping_address_id === undefined;
+  const { data: savedDetail } = useQuery({
+    queryKey: ["document-addresses", docType, String(savedId)],
+    queryFn: async () => {
+      const config = DOCUMENT_PRINT_CONFIG[docType];
+      const res = await apiClient.get<unknown>(config.endpoint(savedId));
+      return documentRecord(res, config.keys) as Record<string, any> | null;
+    },
+    enabled: lacksSavedAddresses,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const savedAddresses = lacksSavedAddresses ? savedDetail : initialData;
+
+  // Addresses picked by hand; they only count for the party they are of.
+  const [picked, setPicked] = useState<{
+    partyId: string;
+    billing?: string;
+    shipping?: string;
+  }>({
+    partyId: draftData?.partyId ?? "",
+    billing: draftData?.billingAddressId,
+    shipping: draftData?.shippingAddressId,
+  });
+  const pickedHere = picked.partyId === partyId ? picked : undefined;
+  const addressIds = useMemo(
+    () => ({
+      billing_address_id:
+        pickedHere?.billing || savedAddresses?.billing_address_id,
+      shipping_address_id:
+        pickedHere?.shipping || savedAddresses?.shipping_address_id,
+    }),
+    [pickedHere, savedAddresses],
+  );
+  const addresses = useMemo(
+    () => pickPartyAddresses(party, addressIds),
+    [party, addressIds],
+  );
+  /** The address id to save; undefined leaves the saved one as it is. */
+  const addressIdToSave = (kind: AddressKind) => {
+    const sameParty = partyId === String(initialData?.party_id ?? "");
+    if (
+      lacksSavedAddresses &&
+      !savedDetail &&
+      sameParty &&
+      !pickedHere?.[kind]
+    ) {
+      return undefined;
+    }
+    const id = addressIdOf(addresses[kind]);
+    if (id) return Number(id) || id;
+    const saved = sameParty
+      ? savedAddresses?.[`${kind}_address_id`]
+      : undefined;
+    // 1 is a placeholder the backend may require on a sales order whose
+    // party has no address.
+    return saved ?? (docType === "sales_order" ? 1 : undefined);
+  };
   const gst = useMemo(
     () =>
-      gstRegime(
-        companyPlace,
-        needsPartyDetail ? partyPlace(partyDetail) : listedPlace,
-        stateNames,
-      ),
-    [companyPlace, needsPartyDetail, partyDetail, listedPlace, stateNames],
+      gstRegime(companyPlace, partyPlace(party, addresses.billing), stateNames),
+    [companyPlace, party, addresses.billing, stateNames],
   );
+  const handleAddressPick = (kind: AddressKind, id: string) => {
+    const next = { ...pickedHere, partyId, [kind]: id };
+    if (kind === "billing") {
+      const { billing } = pickPartyAddresses(party, { billing_address_id: id });
+      const { regime } = gstRegime(
+        companyPlace,
+        partyPlace(party, billing),
+        stateNames,
+      );
+      // Another state: a saved document's taxes need splitting again too.
+      if (regime && regime !== gst.regime) openedPartyId.current = null;
+    }
+    setPicked(next);
+  };
 
   /** A line's taxes with GST split for the party, when the states are known. */
   const withGst = (taxIds: number[]) =>
@@ -1278,12 +1351,6 @@ export function DocumentForm({
             quotation_no: initialData?.quotation_no ?? null,
             customer_po_no: customerPoNo || null,
             customer_po_date: customerPoDate || null,
-            // The party's real billing and shipping addresses (1 was a
-            // placeholder the backend may require when none is known).
-            billing_address_id:
-              partyAddressIds.billing ?? initialData?.billing_address_id ?? 1,
-            shipping_address_id:
-              partyAddressIds.shipping ?? initialData?.shipping_address_id ?? 1,
             shipping_charges: Number(initialData?.shipping_charges ?? 0),
             paid_amount: Number(initialData?.paid_amount ?? 0),
             payment_term_id: initialData?.payment_term_id ?? null,
@@ -1297,6 +1364,12 @@ export function DocumentForm({
         : {}),
       ...(docType === "delivery_challan"
         ? { expected_delivery_date: validUntil || undefined }
+        : {}),
+      ...(takesAddresses
+        ? {
+            billing_address_id: addressIdToSave("billing"),
+            shipping_address_id: addressIdToSave("shipping"),
+          }
         : {}),
       currency_id: 1,
       round_off: Number(
@@ -1456,6 +1529,42 @@ export function DocumentForm({
                   ))}
                 </Select>
               </label>
+
+              {takesAddresses &&
+                partyId &&
+                (["billing", "shipping"] as const).map((kind) => {
+                  const choices = addressChoices(party, kind);
+                  return (
+                    <label key={kind} className="altrex-field doc-top-address">
+                      <span>
+                        {kind === "billing"
+                          ? "Billing Address"
+                          : "Shipping Address"}
+                      </span>
+                      <Select
+                        className="altrex-input altrex-select"
+                        value={addressIdOf(addresses[kind])}
+                        disabled={choices.length === 0}
+                        onChange={(e) =>
+                          handleAddressPick(kind, e.target.value)
+                        }
+                      >
+                        {choices.length === 0 && (
+                          <option value="">
+                            {isPartyLoading
+                              ? "Loading addresses..."
+                              : `No address saved for this ${partyType}`}
+                          </option>
+                        )}
+                        {choices.map((a) => (
+                          <option key={addressIdOf(a)} value={addressIdOf(a)}>
+                            {addressLabel(a)}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                  );
+                })}
 
               <label className="altrex-field">
                 <span>
@@ -2129,6 +2238,7 @@ export function DocumentForm({
               partyId={partyId}
               listedParty={listedParty}
               partyDetail={partyDetail}
+              addressIds={addressIds}
               isVendorDoc={isVendorDoc}
               docDate={docDate}
               validUntil={validUntil}

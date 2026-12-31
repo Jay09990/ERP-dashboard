@@ -2694,6 +2694,7 @@ input.altrex-input::-webkit-calendar-picker-indicator {
 /* Party and the due-date pair need two columns once there are two to span. */
 @container docform (min-width: 22rem) {
   .doc-top-party,
+  .doc-top-address,
   .doc-top-due { grid-column: span 2; }
 }
 
