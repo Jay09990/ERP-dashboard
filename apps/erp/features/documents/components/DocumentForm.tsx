@@ -40,6 +40,7 @@ import { applyGst, gstRegime, gstTaxesFor, partyPlace } from "../gst";
 import {
   type AddressKind,
   addressChoices,
+  addressHeading,
   addressIdOf,
   addressLabel,
   pickPartyAddresses,
@@ -772,6 +773,9 @@ export function DocumentForm({
   const addresses = useMemo(
     () => pickPartyAddresses(party, addressIds),
     [party, addressIds],
+  );
+  const partyName = String(
+    party?.party_name ?? party?.company_name ?? party?.name ?? "",
   );
   /** The address id to save; undefined leaves the saved one as it is. */
   const addressIdToSave = (kind: AddressKind) => {
@@ -1558,7 +1562,16 @@ export function DocumentForm({
                         )}
                         {choices.map((a) => (
                           <option key={addressIdOf(a)} value={addressIdOf(a)}>
-                            {addressLabel(a)}
+                            {addressLabel(
+                              a,
+                              kind === "billing"
+                                ? partyName
+                                : addressHeading(
+                                    a,
+                                    addresses.billing,
+                                    partyName,
+                                  ),
+                            )}
                           </option>
                         ))}
                       </Select>

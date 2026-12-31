@@ -710,7 +710,7 @@ export function DocumentPreviewModal({
       <div className={`sheet-party${className ? ` ${className}` : ""}`}>
         <div className="sheet-label">{title}</div>
         <div className="sheet-party-name">
-          {addressHeading(addr, customerName)}
+          {addressHeading(addr, billingAddress, customerName)}
         </div>
         {addressText(addr) && <p>{addressText(addr)}</p>}
         {gstNo && <p className="strong">GSTIN {gstNo}</p>}

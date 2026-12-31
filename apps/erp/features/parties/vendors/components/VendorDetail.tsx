@@ -412,7 +412,9 @@ export function VendorDetail({ id }: VendorDetailProps) {
                           color: "var(--altrex-text)",
                         }}
                       >
-                        {addr.address_label || `Address ${i + 1}`}
+                        {(addr.address_type === "billing"
+                          ? vendor.party_name
+                          : addr.address_label) || `Address ${i + 1}`}
                       </span>
                       <span
                         style={{

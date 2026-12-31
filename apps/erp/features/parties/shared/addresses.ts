@@ -13,11 +13,14 @@ type AddressSlot = "billing" | "shipping";
 const slotOf = (index: number): AddressSlot =>
   index === 0 ? "billing" : "shipping";
 
+/** Stands in until saving, when the billing label becomes the party name. */
+const BILLING_LABEL = "Billing Address";
+
 /** An empty address for the billing or the shipping section. */
 export function blankAddress(slot: AddressSlot): PartyAddressFormValues {
   return {
     address_type: slot,
-    address_label: slot === "billing" ? "Head Office" : "",
+    address_label: slot === "billing" ? BILLING_LABEL : "",
     attention_to: "",
     phone: "",
     gst_no: "",
@@ -56,7 +59,8 @@ export function addressesForForm(
 }
 
 /**
- * The form's addresses as they are saved. Each takes its section's type,
+ * The form's addresses as they are saved. The billing address is labelled
+ * with the party's name; the form does not ask for one. Each address takes its section's type,
  * except an already saved address of another type: that becomes "both", so
  * documents that use it keep their address. `gst_no` goes along only when
  * filled in, or when the backend already returns the field, because a
@@ -64,6 +68,7 @@ export function addressesForForm(
  */
 export function addressesToSave(
   addresses: PartyAddressFormValues[],
+  partyName: string,
   saved: SavedAddress[] = [],
 ): PartyAddressFormValues[] {
   const backendHasGst = saved.some((a) => "gst_no" in a);
@@ -72,6 +77,8 @@ export function addressesToSave(
     const gst = gst_no?.trim().toUpperCase() ?? "";
     return {
       ...address,
+      address_label:
+        slot === "billing" ? partyName.trim() : address.address_label,
       address_type:
         address.address_id && address.address_type !== slot ? "both" : slot,
       ...(gst || backendHasGst ? { gst_no: gst } : {}),

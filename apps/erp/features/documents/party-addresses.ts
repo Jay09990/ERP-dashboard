@@ -48,25 +48,26 @@ export function addressChoices(
   return fitting.length > 0 ? fitting : list;
 }
 
-/** One line for a dropdown: "Head Office – 12 GIDC Estate, 382445". */
-export function addressLabel(a: Rec): string {
+/** One line for a dropdown: "Pune Works – 12 GIDC Estate, 382445". */
+export function addressLabel(a: Rec, heading: string): string {
   const text = (v: unknown) => String(v ?? "").trim();
   const where = [a.address_line1, a.address_line2, a.pincode]
     .map(text)
     .filter(Boolean)
     .join(", ");
   return (
-    [text(a.address_label), where].filter(Boolean).join(" – ") ||
+    [heading.trim(), where].filter(Boolean).join(" – ") ||
     `Address ${addressIdOf(a)}`.trim()
   );
 }
 
 /**
- * The heading of a Bill To / Ship To block: the address's own label, which
- * can differ from the party's name. The party's name when it has no label.
+ * The heading of a Bill To / Ship To block. The billing address is headed by
+ * the party's name, also when goods ship to it. A shipping address has its
+ * own label, else the party's name.
  */
-export const addressHeading = (a: Rec, partyName: string) =>
-  String(a.address_label ?? "").trim() || partyName;
+export const addressHeading = (a: Rec, billing: Rec, partyName: string) =>
+  (a === billing ? "" : String(a.address_label ?? "").trim()) || partyName;
 
 /** The GST number a block prints: the address's own, else the party's. */
 export const addressGstNo = (a: Rec, partyGstNo: unknown) =>
