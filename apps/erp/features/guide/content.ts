@@ -392,6 +392,10 @@ export const guideSections: GuideSection[] = [
         text: "Open the project and add Sites, BOQ items (material / service / labour), Milestones and Tasks.",
       },
       {
+        text: "For a full BOQ with sections and subsections, open Projects → BOQ, build it, and download it as Excel or PDF.",
+        href: "/projects/boq",
+      },
+      {
         text: "Move status Planning → Approved → In progress. Site issues are only allowed on approved or in-progress projects.",
       },
       {

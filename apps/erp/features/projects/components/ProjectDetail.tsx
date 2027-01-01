@@ -32,6 +32,7 @@ import {
   extractRecords,
   recordId,
 } from "./ProjectUi";
+import { ProjectBoqs } from "@/features/boq/components/ProjectBoqs";
 
 type Section =
   | "overview"
@@ -773,6 +774,10 @@ export function ProjectDetail({ id }: { id: string }) {
         ))}
       </nav>
 
+      {section === "boq" && (
+        <ProjectBoqs projectId={String(project.project_id ?? id)} />
+      )}
+
       {section === "overview" ? (
         <>
           <ProjectCockpit
@@ -855,8 +860,12 @@ export function ProjectDetail({ id }: { id: string }) {
             style={{ marginBottom: "0.75rem" }}
           >
             <div>
-              <h2>{sectionLabels[section]}</h2>
-              {section === "boq" && <p>Budget categories</p>}
+              <h2>
+                {section === "boq" ? "Material plan" : sectionLabels[section]}
+              </h2>
+              {section === "boq" && (
+                <p>Budget, and the items requisitions and site issues use.</p>
+              )}
             </div>
             {allowCreate && (
               <Button

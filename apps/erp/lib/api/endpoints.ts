@@ -181,6 +181,11 @@ export const endpoints = {
     document: (id: string | number, documentId: string | number) =>
       `/api/projects/${id}/documents/${documentId}`,
   },
+  boq: {
+    list: "/api/boq",
+    detail: (id: string | number) => `/api/boq/${id}`,
+    revision: (id: string | number) => `/api/boq/${id}/revision`,
+  },
   manpower: {
     trades: "/api/manpower/trades",
     logs: (projectId: string | number) => `/api/manpower/${projectId}/logs`,

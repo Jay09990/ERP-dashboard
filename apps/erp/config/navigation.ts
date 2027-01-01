@@ -25,6 +25,7 @@ import {
   HelpCircle,
   Landmark,
   LayoutDashboard,
+  ListTree,
   type LucideIcon,
   Map,
   MapPin,
@@ -179,6 +180,12 @@ export const navigationConfig: NavParentItem[] = [
         label: "Projects",
         href: "/projects",
         icon: Building2,
+      },
+      {
+        id: "project-boq",
+        label: "BOQ",
+        href: "/projects/boq",
+        icon: ListTree,
       },
       {
         id: "project-requisitions",

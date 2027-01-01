@@ -335,6 +335,43 @@ export const pageRequirements: Record<string, PageRequirement> = {
     ],
     guide: "projects",
   },
+  "/projects/boq": {
+    creates: "a bill of quantities",
+    needs: [
+      withNote(L.uom, "for the unit of each row"),
+      withNote(L.customers, "optional"),
+      withNote({ label: "Project", href: "/projects" }, "optional"),
+    ],
+    steps: [
+      "Click New BOQ and fill in the heading once: project name, architect, document title and date.",
+      "Add sections, then subsections inside them, as deep as you need. Numbers such as 1.1.2 are given for you.",
+      "Save, then download it as Excel or PDF.",
+    ],
+    notes: [
+      "New revision locks the current one and starts a copy; older revisions can still be opened and exported.",
+    ],
+    guide: "projects",
+  },
+  "/projects/boq/new": {
+    creates: "a bill of quantities",
+    needs: [withNote(L.uom, "for the unit of each row")],
+    steps: [
+      "Fill in the heading, then give Section 1 a title. A heading row needs only a description.",
+      "Add subsection adds the next numbered row; the arrow button on a row adds one under it.",
+      "Add description line adds text without a number. Tick R.O. for a rate-only row, which is left out of the totals.",
+    ],
+    guide: "projects",
+  },
+  "/projects/boq/[id]": {
+    creates: "changes to this BOQ",
+    needs: [withNote(L.uom, "for the unit of each row")],
+    steps: [
+      "Edit any row and click Save BOQ. Use the ⋮ menu on a row to move, duplicate or delete it.",
+      "Use New revision before changing a BOQ that has already been sent.",
+    ],
+    notes: ["Only the latest revision can be edited."],
+    guide: "projects",
+  },
   "/projects/equipment": {
     creates: "an equipment record",
     needs: [withNote(L.vendors, "only for rented equipment")],

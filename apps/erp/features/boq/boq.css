@@ -1,0 +1,393 @@
+/* BOQ editor: each row is one line of inputs, like a table being filled in. */
+.boq-section {
+  padding: 0;
+  overflow: clip;
+  margin-bottom: 16px;
+}
+.boq-section:hover {
+  border-color: var(--altrex-border);
+}
+.boq-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--altrex-bg-subtle);
+  border-bottom: 1px solid var(--altrex-border);
+}
+.boq-section-head.is-collapsed {
+  border-bottom: 0;
+}
+.boq-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--altrex-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.boq-section-toggle:focus-visible {
+  outline: 2px solid var(--altrex-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.boq-section-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boq-section-total {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.boq-scroll {
+  overflow-x: auto;
+}
+.boq-grid {
+  min-width: 1020px;
+}
+.boq-columns,
+.boq-row {
+  display: grid;
+  grid-template-columns: 76px minmax(260px, 1fr) 92px 44px 116px 108px 108px 124px 68px;
+  gap: 8px;
+  padding: 6px 14px;
+  align-items: start;
+}
+.boq-columns {
+  padding-block: 8px;
+  color: var(--altrex-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--altrex-line);
+}
+.boq-columns .is-number {
+  text-align: right;
+}
+.boq-row {
+  border-bottom: 1px solid var(--altrex-line);
+}
+.boq-row.is-main {
+  background: color-mix(in srgb, var(--altrex-bg-subtle) 55%, transparent);
+}
+.boq-row.has-error {
+  background: color-mix(in srgb, var(--altrex-danger-text) 8%, transparent);
+}
+.boq-number {
+  padding-top: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.boq-description {
+  padding-left: calc(var(--boq-indent, 0) * 14px);
+  min-width: 0;
+}
+.boq-row .altrex-input {
+  width: 100%;
+  min-height: 38px;
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.boq-row textarea.altrex-input {
+  display: block;
+  min-height: 38px;
+  padding-block: 8px;
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+.boq-row input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.boq-row input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.boq-row.is-main textarea {
+  font-weight: 700;
+}
+.boq-row.is-note textarea {
+  background: transparent;
+  border-style: dashed;
+}
+.boq-row.is-note .boq-description {
+  grid-column: 2 / 9;
+}
+.boq-note-mark {
+  padding-top: 10px;
+  color: var(--altrex-muted);
+}
+.boq-rate-only {
+  display: grid;
+  place-items: center;
+  height: 38px;
+}
+.boq-rate-only input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--altrex-primary);
+  cursor: pointer;
+}
+.boq-amount {
+  padding-top: 9px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.boq-amount small {
+  display: block;
+  color: var(--altrex-muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.boq-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.boq-actions button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 38px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--altrex-muted);
+  cursor: pointer;
+}
+.boq-actions button:hover {
+  background: var(--altrex-hover);
+  color: var(--altrex-text);
+}
+.boq-actions button:focus-visible {
+  outline: 2px solid var(--altrex-primary);
+}
+.boq-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--altrex-muted);
+}
+.boq-hint.is-error {
+  color: var(--altrex-danger-text);
+  font-weight: 600;
+}
+.boq-cell-label {
+  display: none;
+}
+
+.boq-adders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 14px 6px calc(98px + var(--boq-indent, 0) * 14px);
+  border-bottom: 1px solid var(--altrex-line);
+}
+.boq-adders button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px dashed var(--altrex-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--altrex-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.boq-adders button:hover {
+  border-color: var(--altrex-primary);
+  background: var(--altrex-hover);
+}
+.boq-adders button:focus-visible {
+  outline: 2px solid var(--altrex-primary);
+}
+
+.boq-section-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--altrex-bg-subtle);
+}
+.boq-section-foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.boq-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.boq-totals > div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.boq-totals dt {
+  color: var(--altrex-muted);
+  font-size: 13px;
+}
+.boq-totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.boq-header-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.boq-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--altrex-border);
+  border-radius: 12px;
+  background: var(--altrex-surface);
+  box-shadow: 0 -4px 20px -6px rgba(0, 0, 0, 0.25);
+}
+.boq-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.boq-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid
+    color-mix(in srgb, var(--altrex-primary) 40%, var(--altrex-border));
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--altrex-primary) 8%,
+    var(--altrex-surface)
+  );
+  font-size: 14px;
+}
+.boq-banner.is-error {
+  border-color: color-mix(
+    in srgb,
+    var(--altrex-danger-text) 50%,
+    var(--altrex-border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--altrex-danger-text) 8%,
+    var(--altrex-surface)
+  );
+}
+.boq-banner > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* Read-only view of a locked revision. */
+.boq-view td {
+  vertical-align: top;
+  white-space: normal;
+}
+.boq-view td.is-number,
+.boq-view th.is-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.boq-view .is-text {
+  white-space: pre-line;
+  min-width: 320px;
+}
+.boq-view tr.is-main td,
+.boq-view tr.is-total td {
+  font-weight: 700;
+  background: var(--altrex-bg-subtle);
+}
+
+@media (max-width: 900px) {
+  .boq-header-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .boq-grid {
+    min-width: 0;
+  }
+  .boq-columns {
+    display: none;
+  }
+  .boq-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding-block: 12px;
+  }
+  .boq-number,
+  .boq-note-mark {
+    padding-top: 6px;
+  }
+  .boq-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .boq-actions button {
+    height: 32px;
+  }
+  .boq-description,
+  .boq-row.is-note .boq-description {
+    grid-column: 1 / -1;
+    padding-left: calc(var(--boq-indent, 0) * 6px);
+  }
+  .boq-cell-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--altrex-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .boq-rate-only {
+    justify-items: start;
+    height: auto;
+  }
+  .boq-amount {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+  .boq-adders {
+    padding-left: 14px;
+  }
+}
+.boq-header-grid .altrex-field {
+  grid-template-columns: minmax(0, 1fr);
+}

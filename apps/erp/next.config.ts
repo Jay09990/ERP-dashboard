@@ -26,6 +26,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  env: {
+    // Where BOQs are kept: "api" (the backend) or "browser" (this browser
+    // only). Preview deployments use the browser until the backend has the
+    // BOQ routes; set NEXT_PUBLIC_BOQ_STORE=api in Vercel to switch them.
+    NEXT_PUBLIC_BOQ_STORE:
+      process.env.NEXT_PUBLIC_BOQ_STORE ||
+      (process.env.VERCEL_ENV === "preview" ? "browser" : "api"),
+  },
   compress: true,
   poweredByHeader: false,
   experimental: {
