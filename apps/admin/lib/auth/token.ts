@@ -51,6 +51,9 @@ export function decodeTokenPayload(
 
 export function isTokenExpired(token: string): boolean {
   const payload = decodeTokenPayload(token);
-  if (!payload?.exp) return true;
+  if (!payload) return true;
+  // The backend may issue tokens without `exp`; such a token is good until
+  // the backend answers 401.
+  if (typeof payload.exp !== "number") return false;
   return Date.now() >= payload.exp * 1000;
 }
